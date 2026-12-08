@@ -34,9 +34,7 @@ if (typeof process.loadEnvFile === 'function') {
   } catch (e) {}
 }
 
-const DB_DRIVER = process.env.DB_DRIVER || 'supabase';
-const supabaseAdapter = require('./supabase-adapter');
-const db = DB_DRIVER === 'mysql' ? require('./mysql-adapter') : supabaseAdapter;
+const db = require('./sqlite-adapter');
 const sqliteDb = db;
 
 const app = express();
@@ -66,17 +64,35 @@ const TEMPLATE_DIR = path.join(DATA_DIR, 'uploads', 'templates');
   }
 });
 
-// Static File Serving - Frontend Berada di PUBLIC_DIR
-app.use(express.static(PUBLIC_DIR));
-app.use('/azia', express.static(PUBLIC_DIR));
-app.use('/uploads/lpti', express.static(UPLOAD_DIR));
-app.use('/uploads/templates', express.static(TEMPLATE_DIR));
+// Static File Serving - Frontend Berada di PUBLIC_DIR dengan Cache-Control terukur
+const staticCacheOptions = {
+  etag: true,
+  setHeaders(res, filePath) {
+    if (/\.(png|jpg|jpeg|webp|svg|woff2?|ttf|eot|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    } else if (/\.(css|js)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    } else {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+};
+app.use('/vendor', express.static(path.join(PUBLIC_DIR, 'vendor'), { maxAge: '7d', immutable: true }));
+app.use('/lib', express.static(path.join(PUBLIC_DIR, 'lib'), { maxAge: '7d', immutable: true }));
+// Guard HTML proyektor SEBELUM express.static agar /proyektor.html dan /azia/proyektor.html tidak bisa diakses tanpa peran Kepegawaian
+app.get(['/proyektor', '/proyektor.html', '/qr', '/qr/', '/azia/proyektor.html'], (req, res, next) => requireProjectorPageMiddleware(req, res, next), (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, 'proyektor.html'));
+});
+app.use(express.static(PUBLIC_DIR, staticCacheOptions));
+app.use('/azia', express.static(PUBLIC_DIR, staticCacheOptions));
+app.use('/uploads/lpti', express.static(UPLOAD_DIR, { maxAge: '1h' }));
+app.use('/uploads/templates', express.static(TEMPLATE_DIR, { maxAge: '1d' }));
 if (IS_VERCEL) {
   app.use('/uploads/lpti', express.static(path.join(BASE_DIR, 'uploads', 'lpti')));
   app.use('/uploads/templates', express.static(path.join(BASE_DIR, 'uploads', 'templates')));
 }
 
-// Melayani file yang disimpan langsung di database (MySQL / Cloud Database)
+// Melayani file yang disimpan langsung di database SQLite (tabel files)
 app.get('/api/files/:bucket/:filename', async (req, res) => {
   try {
     if (typeof db.getFile === 'function') {
@@ -95,11 +111,18 @@ app.get('/api/files/:bucket/:filename', async (req, res) => {
 
 // Admin session store (Stateless HMAC-signed token + fallback memory map)
 const JWT_SECRET = process.env.SESSION_SECRET || 'bpmp-senin-berseri-secret-key-2026';
+const QR_SECRET = process.env.QR_SECRET || crypto.createHmac('sha256', JWT_SECRET).update('bpmp-aula-qr-key-v2').digest('hex');
+const ADMIN_SESSION_TTL_SEC = 30 * 24 * 60 * 60; // 30 hari
+const PROJECTOR_SESSION_TTL_SEC = 12 * 60 * 60; // 12 jam khusus komputer proyektor aula
+const EMPLOYEE_SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 hari
 const adminSessions = new Map();
 
-function createAdminToken(admin) {
+function createAdminToken(admin, customTtlSec = ADMIN_SESSION_TTL_SEC) {
   const peran = admin.peran || admin.role || (admin.username === 'superadmin' ? 'superadmin' : 'kepegawaian');
   const isSuper = peran === 'superadmin' || admin.username === 'superadmin';
+  const ttlSec = Number(customTtlSec) > 0 ? Number(customTtlSec) : ADMIN_SESSION_TTL_SEC;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const exp = nowSec + ttlSec;
   const payload = {
     id: admin.id,
     u: admin.username,
@@ -107,14 +130,29 @@ function createAdminToken(admin) {
     peran: isSuper ? 'superadmin' : 'kepegawaian',
     n: admin.name || (isSuper ? 'Super Administrator BPMP Sultra' : 'Petugas Kepegawaian'),
     wajib_ganti_password: Boolean(admin.wajib_ganti_password),
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + (30 * 24 * 60 * 60) // 30 hari persisten
+    iat: nowSec,
+    exp
   };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = crypto.createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
   const token = `adm.${body}.${signature}`;
-  adminSessions.set(token, { admin, createdAt: Date.now() });
+  adminSessions.set(token, { admin, createdAt: Date.now(), exp: exp * 1000 });
   return token;
+}
+
+function getTokenExpiryMs(token) {
+  if (!token || typeof token !== 'string') return null;
+  const clean = token.trim();
+  if (clean.startsWith('adm.') || clean.startsWith('emp.')) {
+    const parts = clean.split('.');
+    if (parts.length === 3) {
+      try {
+        const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+        if (payload.exp) return Number(payload.exp) * 1000;
+      } catch (_) {}
+    }
+  }
+  return null;
 }
 
 function verifyAdminToken(token) {
@@ -138,7 +176,8 @@ function verifyAdminToken(token) {
               role: isSuper ? 'superadmin' : 'kepegawaian',
               peran: isSuper ? 'superadmin' : 'kepegawaian',
               name: payload.n || (isSuper ? 'Super Administrator BPMP Sultra' : 'Petugas Kepegawaian'),
-              wajib_ganti_password: Boolean(payload.wajib_ganti_password)
+              wajib_ganti_password: Boolean(payload.wajib_ganti_password),
+              exp: payload.exp ? Number(payload.exp) * 1000 : null
             };
           }
         } catch (e) {}
@@ -149,8 +188,11 @@ function verifyAdminToken(token) {
   // Fallback ke memori map jika ada token sesi lama
   if (adminSessions.has(clean)) {
     const session = adminSessions.get(clean);
-    if (Date.now() - session.createdAt < 30 * 24 * 60 * 60 * 1000) {
-      return session.admin;
+    if (Date.now() - session.createdAt < ADMIN_SESSION_TTL_SEC * 1000) {
+      return {
+        ...session.admin,
+        exp: session.createdAt + ADMIN_SESSION_TTL_SEC * 1000
+      };
     }
   }
 
@@ -171,25 +213,176 @@ function getAdminFromToken(authHeader, cookieHeader) {
 
 function createEmployeeSessionToken(employee) {
   if (!employee || !employee.nip) return '';
-  const hash = crypto.createHmac('sha256', JWT_SECRET).update(`${employee.nip}:${employee.id}`).digest('hex');
-  return `${employee.nip}:${hash}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload = {
+    nip: String(employee.nip).trim(),
+    id: String(employee.id || employee.nip).trim(),
+    iat: nowSec,
+    exp: nowSec + EMPLOYEE_SESSION_TTL_SEC
+  };
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
+  return `emp.${body}.${sig}`;
 }
 
-function getEmployeeFromRequest(req) {
+function verifyEmployeeSessionToken(rawToken) {
+  if (!rawToken || typeof rawToken !== 'string') return null;
+  const clean = rawToken.trim();
+  if (clean.startsWith('emp.')) {
+    const parts = clean.split('.');
+    if (parts.length === 3) {
+      const [, body, sig] = parts;
+      const expectedSig = crypto.createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
+      if (sig === expectedSig) {
+        try {
+          const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+          if (!payload.exp || payload.exp > Math.floor(Date.now() / 1000)) {
+            return {
+              nip: payload.nip,
+              id: payload.id,
+              exp: payload.exp ? Number(payload.exp) * 1000 : Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000
+            };
+          }
+          return null;
+        } catch (_) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+  // Kompatibilitas mundur format lama nip:hash
+  if (clean.includes(':')) {
+    const nip = clean.split(':')[0];
+    if (nip) return { nip, id: nip, exp: Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000 };
+  }
+  return null;
+}
+
+function getEmployeeSessionDetails(req) {
   const cookieHeader = req.headers.cookie || '';
   const matchCookie = cookieHeader.match(/employee_session=([^;]+)/);
   if (matchCookie) {
     const raw = decodeURIComponent(matchCookie[1].trim());
-    const nip = raw.split(':')[0];
-    if (nip) return nip;
+    const verified = verifyEmployeeSessionToken(raw);
+    if (verified && verified.nip) return verified;
+  }
+  const headerToken = req.headers['x-employee-session'];
+  if (headerToken) {
+    const verified = verifyEmployeeSessionToken(String(headerToken));
+    if (verified && verified.nip) return verified;
   }
   if (req.headers['x-employee-nip']) {
-    return String(req.headers['x-employee-nip']).trim();
+    const nip = String(req.headers['x-employee-nip']).trim();
+    return { nip, id: nip, exp: null };
   }
   if (req.query.sessionNip) {
-    return String(req.query.sessionNip).trim();
+    const nip = String(req.query.sessionNip).trim();
+    return { nip, id: nip, exp: null };
   }
   return null;
+}
+
+function getEmployeeFromRequest(req) {
+  const details = getEmployeeSessionDetails(req);
+  return details ? details.nip : null;
+}
+
+function isAuthorizedProjectorRole(admin) {
+  if (!admin) return false;
+  const role = String(admin.peran || admin.role || '').toLowerCase();
+  return role === 'kepegawaian' || role === 'superadmin' || role === 'admin';
+}
+
+async function getProjectorDeviceFromRequest(req) {
+  let rawToken = null;
+  if (req.headers['x-projector-device']) {
+    rawToken = String(req.headers['x-projector-device']).trim();
+  } else if (req.headers.cookie) {
+    const match = req.headers.cookie.match(/projector_device=([^;]+)/);
+    if (match) rawToken = decodeURIComponent(match[1].trim());
+  }
+  if (!rawToken || typeof db.verifyProjectorDeviceToken !== 'function') return null;
+  try {
+    return await db.verifyProjectorDeviceToken(rawToken);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function requireProjectorApiMiddleware(req, res, next) {
+  const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+  if (isAuthorizedProjectorRole(admin)) {
+    req.admin = admin;
+    return next();
+  }
+  const device = await getProjectorDeviceFromRequest(req);
+  if (device) {
+    req.projectorDevice = device;
+    return next();
+  }
+  const empSession = getEmployeeSessionDetails(req);
+  if (empSession && empSession.nip) {
+    return res.status(403).json({
+      success: false,
+      code: 'FORBIDDEN_ROLE',
+      message: 'Akses ditolak: Layar QR Aula hanya dapat diakses oleh Bagian Kepegawaian atau Superadmin.'
+    });
+  }
+  return res.status(401).json({
+    success: false,
+    code: 'UNAUTHORIZED',
+    message: 'Autentikasi Bagian Kepegawaian atau perangkat proyektor terpasang diperlukan untuk mengakses QR Aula.'
+  });
+}
+
+async function requireProjectorPageMiddleware(req, res, next) {
+  const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+  if (isAuthorizedProjectorRole(admin)) {
+    req.admin = admin;
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    return next();
+  }
+  const device = await getProjectorDeviceFromRequest(req);
+  if (device) {
+    req.projectorDevice = device;
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    return next();
+  }
+  const wantsJson = Boolean(
+    req.xhr ||
+    (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))
+  );
+  const empSession = getEmployeeSessionDetails(req);
+  if (empSession && empSession.nip) {
+    if (wantsJson) {
+      return res.status(403).json({
+        success: false,
+        code: 'FORBIDDEN_ROLE',
+        message: 'Akses ditolak: Akun ASN tidak memiliki wewenang membuka Layar QR Aula.'
+      });
+    }
+    return res.status(403).send(`<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akses Ditolak — Layar QR Aula</title>
+<link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css"></head>
+<body style="background:#0A2240;color:#FFFFFF;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+<div class="card p-4 p-md-5 text-center shadow-lg" style="max-width:520px;background:#FFFFFF;color:#0A2240;border-top:4px solid #F2A900;">
+<h1 class="h2 fw-bold mb-2">Akses Ditolak (403)</h1>
+<p class="text-secondary mb-4">Halaman <strong>Layar QR Aula</strong> hanya diperuntukkan bagi Bagian Kepegawaian dan Superadmin.</p>
+<div class="d-flex flex-wrap justify-content-center gap-2">
+<a href="/pegawai" class="btn btn-primary fw-bold">Kembali ke Portal ASN</a>
+<a href="/admin/login?redirect=/proyektor" class="btn btn-outline-primary">Masuk sebagai Kepegawaian</a>
+</div></div></body></html>`);
+  }
+  if (wantsJson) {
+    return res.status(401).json({
+      success: false,
+      code: 'UNAUTHORIZED',
+      message: 'Silakan masuk sebagai Bagian Kepegawaian untuk membuka Layar QR Aula.'
+    });
+  }
+  return res.redirect('/admin/login?redirect=' + encodeURIComponent('/proyektor'));
 }
 
 // Multer Storage for LPTI PDFs
@@ -247,23 +440,25 @@ const uploadTemplate = multer({
 });
 
 // ========================================================
-// STATELESS DYNAMIC QR CODE ENGINE (30s Window)
+// STATELESS DYNAMIC QR CODE ENGINE (30s Window + 10s Transition Grace)
 // ========================================================
 const TOKEN_WINDOW_SECONDS = 30;
+const QR_PREVIOUS_GRACE_SECONDS = 10;
 
 function getTokenForTimeWindow(windowIndex, eventId = 'EVT-001') {
-  const secretKey = 'BKPSDM-LPTI-KEY-' + (eventId || 'EVT-DEFAULT');
-  const hmac = crypto.createHmac('sha256', secretKey);
-  hmac.update(String(windowIndex));
+  const hmac = crypto.createHmac('sha256', QR_SECRET);
+  hmac.update(`${String(eventId || 'EVT-DEFAULT')}:${String(windowIndex)}`);
   const hash = hmac.digest('hex').toUpperCase();
   return 'LPTI-' + hash.substring(0, 6);
 }
 
 function getCurrentQrState(eventId = 'EVT-001') {
   const now = Date.now();
-  const currentWindow = Math.floor(now / (TOKEN_WINDOW_SECONDS * 1000));
-  const remainingSeconds = Math.max(0, TOKEN_WINDOW_SECONDS - Math.floor((now % (TOKEN_WINDOW_SECONDS * 1000)) / 1000));
-  const validUntil = (currentWindow + 1) * (TOKEN_WINDOW_SECONDS * 1000);
+  const windowMs = TOKEN_WINDOW_SECONDS * 1000;
+  const currentWindow = Math.floor(now / windowMs);
+  const elapsedSeconds = Math.floor((now % windowMs) / 1000);
+  const remainingSeconds = Math.max(1, TOKEN_WINDOW_SECONDS - elapsedSeconds);
+  const validUntil = (currentWindow + 1) * windowMs;
 
   const token = getTokenForTimeWindow(currentWindow, eventId);
   const previousToken = getTokenForTimeWindow(currentWindow - 1, eventId);
@@ -271,15 +466,27 @@ function getCurrentQrState(eventId = 'EVT-001') {
   return {
     token,
     previousToken,
+    elapsedSeconds,
+    withinPreviousGrace: elapsedSeconds <= QR_PREVIOUS_GRACE_SECONDS,
     remainingSeconds,
     validUntil,
     duration: TOKEN_WINDOW_SECONDS
   };
 }
 
-// Endpoint Current Dynamic QR Code
-app.get('/api/qr/current', async (req, res) => {
+async function getProjectorAttendanceSummary(eventId) {
+  const allEmployees = (await db.getAllEmployees()) || [];
+  const total = allEmployees.length;
+  const present = allEmployees.filter(e =>
+    Boolean(e.attended) && (!eventId || !e.eventId || String(e.eventId) === String(eventId))
+  ).length;
+  return { present, total };
+}
+
+// Endpoint Current Dynamic QR Code (Wajib Kepegawaian/Superadmin + 423 di luar jam berlangsung)
+app.get('/api/qr/current', requireProjectorApiMiddleware, async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     let targetEvent = null;
     const requestedId = req.query.eventId || req.query.id;
     if (requestedId) {
@@ -289,16 +496,33 @@ app.get('/api/qr/current', async (req, res) => {
       targetEvent = await db.getActiveEvent();
     }
 
-    if (!targetEvent || !targetEvent.title || !targetEvent.active || targetEvent.status === 'completed') {
-      return res.json({
-        success: true,
+    const nowMs = Date.now();
+    const derivedStatus = getEventDerivedStatus(targetEvent, nowMs);
+    const attendance = await getProjectorAttendanceSummary(targetEvent ? targetEvent.id : null);
+
+    if (!targetEvent || !targetEvent.title || derivedStatus.code !== 'berlangsung' || !derivedStatus.isPresensiAllowed) {
+      return res.status(423).json({
+        success: false,
         active: false,
-        status: targetEvent ? targetEvent.status : 'inactive',
-        message: (targetEvent && targetEvent.status === 'completed')
-          ? `Kegiatan pelatihan "${targetEvent.title}" (${targetEvent.id}) telah SELESAI. Presensi mandiri ditutup.`
-          : 'Belum ada event pelatihan yang aktif di layar presensi aula.',
+        code: derivedStatus.code === 'selesai' ? 'EVENT_ENDED' : 'EVENT_NOT_STARTED',
+        status: derivedStatus.code,
+        derivedStatus,
+        serverTimeMs: nowMs,
+        opensAtText: derivedStatus.opensAtText,
+        closesAtText: derivedStatus.closesAtText,
+        startsInSeconds: derivedStatus.startsInSeconds,
+        jamMulai: derivedStatus.jamMulai,
+        jamSelesai: derivedStatus.jamSelesai,
+        message: derivedStatus.reason || 'QR presensi belum dibuka karena kegiatan belum berlangsung.',
         eventId: targetEvent ? targetEvent.id : null,
-        eventTitle: targetEvent ? targetEvent.title : ''
+        eventTitle: targetEvent ? targetEvent.title : '',
+        eventCategory: targetEvent ? (targetEvent.category || '') : '',
+        eventSchedule: targetEvent ? (targetEvent.schedule || '') : '',
+        eventLocation: targetEvent ? (targetEvent.location || '') : '',
+        eventJp: targetEvent ? Number(targetEvent.jp || 2) : 2,
+        attendance,
+        operatorMode: req.admin ? 'admin' : 'device',
+        deviceLabel: req.projectorDevice ? req.projectorDevice.label : null
       });
     }
 
@@ -317,31 +541,143 @@ app.get('/api/qr/current', async (req, res) => {
     const host = req.headers['x-forwarded-host'] || req.get('host') || `localhost:${PORT}`;
     const scanUrl = `${protocol}://${host}/pegawai?token=${qrState.token}&event=${targetEvent.id}&action=presensi`;
 
-    const qrDataUrl = await QRCode.toDataURL(scanUrl, {
+    const qrOptions = {
       errorCorrectionLevel: 'M',
-      margin: 2,
-      width: 340,
+      margin: 4,
       color: {
-        dark: '#064e3b',
-        light: '#ffffff'
+        dark: '#000000',
+        light: '#FFFFFF'
       }
-    });
+    };
+    const [qrSvg, qrDataUrl] = await Promise.all([
+      QRCode.toString(scanUrl, { ...qrOptions, type: 'svg' }),
+      QRCode.toDataURL(scanUrl, { ...qrOptions, width: 480 })
+    ]);
 
     res.json({
       success: true,
       active: true,
+      status: 'berlangsung',
+      derivedStatus,
+      serverTimeMs: nowMs,
       token: qrState.token,
       duration: qrState.duration,
       remainingSeconds: qrState.remainingSeconds,
       validUntil: qrState.validUntil,
       eventId: targetEvent.id,
       eventTitle: targetEvent.title,
-      eventJp: targetEvent.jp,
+      eventCategory: targetEvent.category || '',
+      eventSchedule: targetEvent.schedule || '',
+      eventLocation: targetEvent.location || '',
+      eventJp: Number(targetEvent.jp || 2),
+      attendance,
+      operatorMode: req.admin ? 'admin' : 'device',
+      deviceLabel: req.projectorDevice ? req.projectorDevice.label : null,
       scanUrl: scanUrl,
+      qrSvg: qrSvg,
       qrImage: qrDataUrl
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Gagal menghasilkan QR Code: ' + error.message });
+  }
+});
+
+// ========================================================
+// PAIRING PERANGKAT PROYEKTOR (6-DIGIT SEKALI PAKAI + CABUT)
+// ========================================================
+app.post('/api/projector/pairing-codes', requireAdminMiddleware, async (req, res) => {
+  try {
+    const label = String(req.body?.label || 'Proyektor Aula Utama').trim();
+    const createdBy = req.admin?.username || req.admin?.name || 'kepegawaian';
+    const created = await db.createProjectorPairingCode({ label, createdBy, ttlMinutes: 15 });
+    if (typeof db.recordActivityLog === 'function') {
+      const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+      await db.recordActivityLog({
+        aktor_id: createdBy,
+        aktor_nama: req.admin?.name || createdBy,
+        aksi: 'buat_kode_proyektor',
+        target: created.id,
+        keterangan: `Membuat kode pemasangan 6-digit sekali pakai untuk "${created.label}"`,
+        ip: clientIp
+      });
+    }
+    res.json({ success: true, pairing: created });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal membuat kode pemasangan: ' + err.message });
+  }
+});
+
+app.get('/api/projector/devices', requireAdminMiddleware, async (req, res) => {
+  try {
+    const result = await db.listProjectorDevices();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memuat daftar perangkat proyektor: ' + err.message });
+  }
+});
+
+app.post('/api/projector/devices/:id/revoke', requireAdminMiddleware, async (req, res) => {
+  try {
+    const actor = req.admin?.username || req.admin?.name || 'kepegawaian';
+    const ok = await db.revokeProjectorDevice(req.params.id, actor);
+    if (!ok) {
+      return res.status(404).json({ success: false, message: 'Perangkat proyektor tidak ditemukan.' });
+    }
+    if (typeof db.recordActivityLog === 'function') {
+      const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+      await db.recordActivityLog({
+        aktor_id: actor,
+        aktor_nama: req.admin?.name || actor,
+        aksi: 'cabut_perangkat_proyektor',
+        target: req.params.id,
+        keterangan: `Mencabut akses perangkat proyektor ${req.params.id}`,
+        ip: clientIp
+      });
+    }
+    res.json({ success: true, message: 'Akses perangkat proyektor berhasil dicabut.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal mencabut perangkat: ' + err.message });
+  }
+});
+
+app.post('/api/projector/pair', async (req, res) => {
+  try {
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    const rateKey = `pair_${ip}`;
+    const rateCheck = checkLoginRateLimit(rateKey);
+    if (!rateCheck.allowed) {
+      return res.status(429).json({ success: false, message: rateCheck.message });
+    }
+
+    const code = String(req.body?.code || '').replace(/\D/g, '');
+    if (code.length !== 6) {
+      return res.status(400).json({ success: false, message: 'Masukkan tepat 6 digit kode pemasangan dari Bagian Kepegawaian.' });
+    }
+
+    const redeemed = await db.redeemProjectorPairingCode(code, req.headers['user-agent'] || '');
+    if (!redeemed) {
+      recordLoginFailure(rateKey);
+      return res.status(401).json({
+        success: false,
+        message: 'Kode pemasangan tidak valid, sudah terpakai, atau telah kedaluwarsa.'
+      });
+    }
+
+    clearLoginAttempts(rateKey);
+    res.setHeader(
+      'Set-Cookie',
+      `projector_device=${encodeURIComponent(redeemed.deviceToken)}; Path=/; Max-Age=${PROJECTOR_SESSION_TTL_SEC}; HttpOnly; SameSite=Lax`
+    );
+    return res.json({
+      success: true,
+      message: `Perangkat "${redeemed.label}" berhasil dipasang ke Layar QR Aula.`,
+      deviceId: redeemed.deviceId,
+      label: redeemed.label,
+      redirectUrl: '/proyektor',
+      ttlSeconds: PROJECTOR_SESSION_TTL_SEC
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memverifikasi kode pemasangan: ' + err.message });
   }
 });
 
@@ -395,10 +731,13 @@ app.post('/api/auth/admin-login', async (req, res) => {
   clearLoginAttempts(ipKey);
   clearLoginAttempts(accountKey);
 
-  const token = createAdminToken(admin);
+  const isProjectorMode = String(req.body?.mode || '').toLowerCase() === 'projector' || Boolean(req.body?.projector);
+  const ttlSec = isProjectorMode ? PROJECTOR_SESSION_TTL_SEC : ADMIN_SESSION_TTL_SEC;
+  const token = createAdminToken(admin, ttlSec);
+  const sessionExpiresAt = getTokenExpiryMs(token) || (Date.now() + ttlSec * 1000);
 
-  // Set HTTP Cookie untuk keamanan ganda dan persistensi lintas serverless Vercel
-  res.setHeader('Set-Cookie', `admin_token=${token}; Path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`);
+  // Set HTTP Cookie untuk keamanan ganda dan persistensi
+  res.setHeader('Set-Cookie', `admin_token=${token}; Path=/; Max-Age=${ttlSec}; SameSite=Lax`);
 
   const isSuper = admin.role === 'superadmin' || admin.username === 'superadmin';
 
@@ -406,6 +745,8 @@ app.post('/api/auth/admin-login', async (req, res) => {
     success: true,
     message: `Selamat datang, ${admin.name}!`,
     token: token,
+    sessionExpiresAt,
+    ttlSeconds: ttlSec,
     admin: {
       id: admin.id,
       username: admin.username,
@@ -426,7 +767,13 @@ app.get('/api/auth/admin-check', (req, res) => {
     return res.status(401).json({ success: false, authenticated: false, message: 'Sesi admin tidak valid atau telah berakhir.' });
   }
   const isProduction = process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production' || Boolean(process.env.VERCEL);
-  res.json({ success: true, authenticated: true, admin, isProduction });
+  res.json({
+    success: true,
+    authenticated: true,
+    admin,
+    isProduction,
+    sessionExpiresAt: admin.exp || (Date.now() + ADMIN_SESSION_TTL_SEC * 1000)
+  });
 });
 
 // 3. Admin Logout (Support both POST, GET, and direct browser redirect)
@@ -508,52 +855,203 @@ function clearLoginAttempts(identifier) {
 // ==============================================================
 // 0. EVENT STATUS DERIVATION & TIME WINDOW HELPERS
 // ==============================================================
-function getEventDerivedStatus(event) {
-  if (!event) return { status: 'none', label: 'Tidak Ada Kegiatan', isPresensiAllowed: false, reason: 'Belum ada kegiatan pelatihan yang aktif.' };
+function formatWitaTimeShort(isoOrMs) {
+  if (!isoOrMs) return null;
+  const d = new Date(isoOrMs);
+  if (isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Makassar',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(d);
+  const hh = parts.find(p => p.type === 'hour')?.value || '08';
+  const mm = parts.find(p => p.type === 'minute')?.value || '00';
+  return `${hh}.${mm} WITA`;
+}
 
-  // Status Selesai / Arsip
-  if (event.status === 'completed') {
+function getEventDerivedStatus(event, nowMs = Date.now()) {
+  const serverWitaTime = formatWitaTimeShort(nowMs);
+  if (!event) {
     return {
-      status: 'Selesai',
-      label: 'Selesai (Arsip Kegiatan)',
+      code: 'belum_dimulai',
+      status: 'Belum Dimulai',
+      label: 'Belum Ada Kegiatan',
       isPresensiAllowed: false,
-      reason: 'Kegiatan pelatihan telah selesai dilaksanakan dan diarsipkan oleh Administrator.'
+      isManualOverride: false,
+      statusManual: null,
+      jamMulai: null,
+      jamSelesai: null,
+      opensAtText: null,
+      closesAtText: null,
+      startsInSeconds: null,
+      endsInSeconds: null,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: 'Belum ada kegiatan pelatihan yang aktif.'
     };
   }
 
-  const now = new Date();
-  const scheduleStr = String(event.schedule || '');
+  const jamMulai = event.jamMulai || event.jam_mulai || null;
+  const jamSelesai = event.jamSelesai || event.jam_selesai || null;
+  const statusManual = event.statusManual || event.status_manual || null;
+  const startMs = jamMulai ? Date.parse(jamMulai) : NaN;
+  const endMs = jamSelesai ? Date.parse(jamSelesai) : NaN;
+  const opensAtText = !isNaN(startMs) ? formatWitaTimeShort(startMs) : null;
+  const closesAtText = !isNaN(endMs) ? formatWitaTimeShort(endMs) : null;
 
-  // Deteksi tahun / tanggal masa depan dalam jadwal
+  // 1. Penimpaan Manual oleh Kepegawaian ("Mulai Sekarang" / "Tutup Presensi")
+  if (statusManual === 'selesai' || event.status === 'completed') {
+    return {
+      code: 'selesai',
+      status: 'Selesai',
+      label: statusManual === 'selesai' ? 'Selesai (Ditutup Manual)' : 'Selesai',
+      isPresensiAllowed: false,
+      isManualOverride: statusManual === 'selesai',
+      statusManual,
+      jamMulai,
+      jamSelesai,
+      opensAtText,
+      closesAtText,
+      startsInSeconds: null,
+      endsInSeconds: 0,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: 'Presensi sudah ditutup untuk kegiatan ini.'
+    };
+  }
+
+  if (statusManual === 'berlangsung') {
+    return {
+      code: 'berlangsung',
+      status: 'Berlangsung',
+      label: 'Sedang Berlangsung (Dibuka Manual)',
+      isPresensiAllowed: true,
+      isManualOverride: true,
+      statusManual,
+      jamMulai,
+      jamSelesai,
+      opensAtText,
+      closesAtText,
+      startsInSeconds: 0,
+      endsInSeconds: !isNaN(endMs) && endMs > nowMs ? Math.ceil((endMs - nowMs) / 1000) : null,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: 'Sesi presensi sedang berlangsung (dibuka manual oleh Kepegawaian).'
+    };
+  }
+
+  // 2. Perhitungan Otomatis Berdasarkan Jam Server (zona Asia/Makassar)
+  if (!isNaN(startMs) && nowMs < startMs) {
+    const startsInSeconds = Math.max(1, Math.ceil((startMs - nowMs) / 1000));
+    return {
+      code: 'belum_dimulai',
+      status: 'Belum Dimulai',
+      label: 'Belum Dimulai',
+      isPresensiAllowed: false,
+      isManualOverride: false,
+      statusManual: null,
+      jamMulai,
+      jamSelesai,
+      opensAtText,
+      closesAtText,
+      startsInSeconds,
+      endsInSeconds: !isNaN(endMs) ? Math.max(0, Math.ceil((endMs - nowMs) / 1000)) : null,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: opensAtText
+        ? `Presensi dibuka pukul ${opensAtText}.`
+        : 'Kegiatan belum dimulai. Presensi akan aktif otomatis saat kegiatan dimulai.'
+    };
+  }
+
+  if (!isNaN(endMs) && nowMs > endMs) {
+    return {
+      code: 'selesai',
+      status: 'Selesai',
+      label: 'Selesai',
+      isPresensiAllowed: false,
+      isManualOverride: false,
+      statusManual: null,
+      jamMulai,
+      jamSelesai,
+      opensAtText,
+      closesAtText,
+      startsInSeconds: null,
+      endsInSeconds: 0,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: closesAtText
+        ? `Presensi sudah ditutup (jadwal berakhir pukul ${closesAtText}).`
+        : 'Presensi sudah ditutup karena waktu kegiatan telah berakhir.'
+    };
+  }
+
+  // 3. Fallback untuk jadwal tahun depan pada acara lama tanpa jamMulai
+  const nowDate = new Date(nowMs);
+  const scheduleStr = String(event.schedule || '');
   const matchYear = scheduleStr.match(/\b(20\d\d)\b/);
-  if (matchYear) {
+  if (isNaN(startMs) && matchYear) {
     const year = parseInt(matchYear[1], 10);
-    if (year > now.getFullYear()) {
+    if (year > nowDate.getFullYear()) {
       return {
-        status: 'Akan Datang',
-        label: 'Akan Datang',
+        code: 'belum_dimulai',
+        status: 'Belum Dimulai',
+        label: 'Belum Dimulai',
         isPresensiAllowed: false,
-        reason: `Kegiatan pelatihan dijadwalkan pada ${event.schedule}. Sesi presensi belum dibuka.`
+        isManualOverride: false,
+        statusManual: null,
+        jamMulai,
+        jamSelesai,
+        opensAtText: null,
+        closesAtText: null,
+        startsInSeconds: null,
+        endsInSeconds: null,
+        serverTimeMs: nowMs,
+        serverWitaTime,
+        reason: `Kegiatan pelatihan dijadwalkan pada ${event.schedule}. Presensi belum dibuka.`
       };
     }
   }
 
-  // Jika status dinonaktifkan / jeda oleh admin
+  // 4. Jika kegiatan tidak aktif (dijeda)
   if (!event.active) {
     return {
-      status: 'Akan Datang',
-      label: 'Akan Datang (Presensi Ditutup)',
+      code: 'belum_dimulai',
+      status: 'Belum Dimulai',
+      label: 'Belum Dimulai (Menunggu Aktivasi)',
       isPresensiAllowed: false,
-      reason: 'Sesi presensi aula saat ini sedang dijeda atau belum dibuka oleh Administrator.'
+      isManualOverride: false,
+      statusManual: null,
+      jamMulai,
+      jamSelesai,
+      opensAtText,
+      closesAtText,
+      startsInSeconds: null,
+      endsInSeconds: null,
+      serverTimeMs: nowMs,
+      serverWitaTime,
+      reason: 'Sesi presensi belum dibuka oleh Bagian Kepegawaian.'
     };
   }
 
-  // Sedang berlangsung
+  // 5. Sedang berlangsung (di dalam jendela jam mulai s.d. jam selesai)
   return {
+    code: 'berlangsung',
     status: 'Berlangsung',
     label: 'Sedang Berlangsung',
     isPresensiAllowed: true,
-    reason: 'Sesi presensi di aula sedang aktif.'
+    isManualOverride: false,
+    statusManual: null,
+    jamMulai,
+    jamSelesai,
+    opensAtText,
+    closesAtText,
+    startsInSeconds: 0,
+    endsInSeconds: !isNaN(endMs) ? Math.max(0, Math.ceil((endMs - nowMs) / 1000)) : null,
+    serverTimeMs: nowMs,
+    serverWitaTime,
+    reason: 'Presensi sedang dibuka.'
   };
 }
 
@@ -631,7 +1129,13 @@ app.post('/api/auth/login', async (req, res) => {
     const activeEvent = await db.getActiveEvent();
     const { password: _, password_hash: __, ...safeEmployee } = employee;
     const employeeSessionToken = createEmployeeSessionToken(employee);
-    res.cookie('employee_session', employeeSessionToken, { httpOnly: true, sameSite: 'lax', path: '/' });
+    const sessionExpiresAt = getTokenExpiryMs(employeeSessionToken) || (Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000);
+    res.cookie('employee_session', employeeSessionToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: EMPLOYEE_SESSION_TTL_SEC * 1000
+    });
 
     return res.json({
       success: true,
@@ -640,6 +1144,7 @@ app.post('/api/auth/login', async (req, res) => {
       wajib_ganti_password: mustChangePassword,
       isProduction,
       sessionToken: employeeSessionToken,
+      sessionExpiresAt,
       employee: {
         ...safeEmployee,
         wajib_ganti_password: mustChangePassword,
@@ -651,6 +1156,122 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) {
     console.error('Error in /api/auth/login:', err);
     return res.status(500).json({ success: false, message: 'Terjadi kesalahan sistem. Silakan coba kembali.' });
+  }
+});
+
+// 4b. Cek Sesi Pegawai & Perpanjang Sesi (Admin / Pegawai)
+app.get('/api/auth/employee-check', async (req, res) => {
+  try {
+    const session = getEmployeeSessionDetails(req);
+    if (!session || !session.nip) {
+      return res.status(401).json({ success: false, authenticated: false, message: 'Sesi masuk pegawai belum aktif atau telah habis.' });
+    }
+    const employee = await db.getEmployeeByIdOrNip(session.nip);
+    if (!employee) {
+      return res.status(401).json({ success: false, authenticated: false, message: 'Data pegawai tidak ditemukan.' });
+    }
+    const { password: _, password_hash: __, ...safeEmployee } = employee;
+    return res.json({
+      success: true,
+      authenticated: true,
+      sessionExpiresAt: session.exp || (Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000),
+      employee: safeEmployee
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Gagal memeriksa sesi pegawai.' });
+  }
+});
+
+app.post('/api/auth/refresh-session', async (req, res) => {
+  try {
+    const roleHint = req.body?.role || '';
+    // 1. Cek sesi admin jika bukan eksplisit pegawai
+    if (roleHint !== 'pegawai') {
+      const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+      if (admin) {
+        const isProjectorMode = String(req.body?.mode || '').toLowerCase() === 'projector' || Boolean(req.body?.projector);
+        const ttlSec = isProjectorMode ? PROJECTOR_SESSION_TTL_SEC : ADMIN_SESSION_TTL_SEC;
+        const newToken = createAdminToken(admin, ttlSec);
+        const sessionExpiresAt = getTokenExpiryMs(newToken) || (Date.now() + ttlSec * 1000);
+        res.setHeader('Set-Cookie', `admin_token=${newToken}; Path=/; Max-Age=${ttlSec}; SameSite=Lax`);
+        return res.json({ success: true, role: 'admin', token: newToken, sessionExpiresAt, ttlSeconds: ttlSec, message: 'Sesi admin berhasil diperpanjang.' });
+      }
+    }
+    // 2. Cek sesi pegawai
+    const empSession = getEmployeeSessionDetails(req);
+    if (empSession && empSession.nip) {
+      const employee = await db.getEmployeeByIdOrNip(empSession.nip);
+      if (employee) {
+        const newToken = createEmployeeSessionToken(employee);
+        const sessionExpiresAt = getTokenExpiryMs(newToken) || (Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000);
+        res.cookie('employee_session', newToken, {
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          maxAge: EMPLOYEE_SESSION_TTL_SEC * 1000
+        });
+        return res.json({ success: true, role: 'pegawai', sessionToken: newToken, sessionExpiresAt, message: 'Sesi pegawai berhasil diperpanjang.' });
+      }
+    }
+    return res.status(401).json({ success: false, message: 'Sesi Anda sudah habis. Silakan masuk kembali.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Gagal memperpanjang sesi: ' + err.message });
+  }
+});
+
+// 4c. Pengaturan Bantuan WhatsApp Publik & Admin
+app.get('/api/settings/public', async (req, res) => {
+  try {
+    const settings = typeof db.getAppSettings === 'function'
+      ? await db.getAppSettings()
+      : { whatsappNumber: '628114000000', contactName: 'Bagian Kepegawaian BPMP Sultra', serviceHours: 'Senin - Jumat, 08.00 - 16.00 WITA', helpNote: '' };
+    return res.json({ success: true, settings });
+  } catch (err) {
+    return res.json({
+      success: true,
+      settings: {
+        whatsappNumber: '628114000000',
+        contactName: 'Bagian Kepegawaian BPMP Sultra',
+        serviceHours: 'Senin - Jumat, 08.00 - 16.00 WITA',
+        helpNote: 'Hubungi petugas bila mengalami kendala masuk akun atau presensi.'
+      }
+    });
+  }
+});
+
+app.post('/api/admin/settings', async (req, res) => {
+  try {
+    const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+    if (!admin) {
+      return res.status(401).json({ success: false, message: 'Sesi admin telah berakhir. Silakan masuk kembali.' });
+    }
+    const { whatsappNumber, contactName, serviceHours, helpNote } = req.body || {};
+    if (whatsappNumber !== undefined && String(whatsappNumber).replace(/[^\d]/g, '').length < 9) {
+      return res.status(400).json({ success: false, message: 'Nomor WhatsApp tidak valid. Masukkan minimal 9 digit angka.' });
+    }
+    const saved = typeof db.saveAppSettings === 'function'
+      ? await db.saveAppSettings({ whatsappNumber, contactName, serviceHours, helpNote }, admin.username || admin.name)
+      : { whatsappNumber, contactName, serviceHours, helpNote };
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: admin.username || String(admin.id || 'admin'),
+        aktor_nama: admin.name || admin.username || 'Admin',
+        aksi: 'ubah_pengaturan_bantuan',
+        target: 'app_settings',
+        keterangan: `Memperbarui kontak WhatsApp bantuan (${saved.whatsappNumber} - ${saved.contactName}).`,
+        ip: clientIp
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Pengaturan kontak WhatsApp bantuan berhasil disimpan.',
+      settings: saved
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Gagal menyimpan pengaturan: ' + err.message });
   }
 });
 
@@ -740,11 +1361,15 @@ app.post(['/api/presensi/verify-token', '/api/attendance/verify'], async (req, r
       });
     }
 
-    // Validasi status turunan event & jendela waktu presensi (Server-Side)
-    const derivedStatus = getEventDerivedStatus(activeEvent);
-    if (!derivedStatus.isPresensiAllowed) {
-      return res.status(400).json({
+    // Validasi status turunan event & jendela waktu presensi (Server-Side, tidak percaya jam perangkat)
+    const nowMs = Date.now();
+    const derivedStatus = getEventDerivedStatus(activeEvent, nowMs);
+    if (derivedStatus.code !== 'berlangsung' || !derivedStatus.isPresensiAllowed) {
+      return res.status(423).json({
         success: false,
+        code: derivedStatus.code === 'selesai' ? 'PRESENSI_CLOSED' : 'PRESENSI_NOT_OPEN',
+        derivedStatus,
+        serverTimeMs: nowMs,
         message: `Presensi ditolak: ${derivedStatus.reason}`
       });
     }
@@ -755,7 +1380,7 @@ app.post(['/api/presensi/verify-token', '/api/attendance/verify'], async (req, r
     if (!cleanToken.startsWith('LPTI-') && cleanToken.length === 6) {
       cleanToken = 'LPTI-' + cleanToken;
     }
-    let isValid = (cleanToken === qrState.token || cleanToken === qrState.previousToken);
+    let isValid = cleanToken === qrState.token || (qrState.withinPreviousGrace && cleanToken === qrState.previousToken);
     if (!isValid && typeof db.isQrTokenValid === 'function') {
       try {
         isValid = await db.isQrTokenValid(activeEvent.id, cleanToken);
@@ -780,7 +1405,7 @@ app.post(['/api/presensi/verify-token', '/api/attendance/verify'], async (req, r
       let finalEmp = employee;
       if (!employee.accumulatedJp || employee.accumulatedJp === 0) {
         if (typeof db.ensureEmployeeJp === 'function') {
-          finalEmp = await db.ensureEmployeeJp(employee.id, activeEvent.jp || 32);
+          finalEmp = await db.ensureEmployeeJp(employee.id, activeEvent.jp || 2);
         }
       }
       return res.json({
@@ -796,7 +1421,7 @@ app.post(['/api/presensi/verify-token', '/api/attendance/verify'], async (req, r
       employee.id,
       activeEvent.id,
       activeEvent.title,
-      activeEvent.jp || 32,
+      activeEvent.jp || 2,
       null,
       cleanToken
     );
@@ -827,14 +1452,108 @@ app.get('/api/event', async (req, res) => {
   if (!targetEvent) {
     targetEvent = await db.getActiveEvent();
   }
-  const allEvents = await db.getAllEvents();
-  res.json({ success: true, event: targetEvent, events: allEvents });
+  const nowMs = Date.now();
+  const allEvents = (await db.getAllEvents() || []).map(ev => ({
+    ...ev,
+    derivedStatus: getEventDerivedStatus(ev, nowMs)
+  }));
+  const derivedStatus = getEventDerivedStatus(targetEvent, nowMs);
+  const enrichedTarget = targetEvent ? { ...targetEvent, derivedStatus } : null;
+  res.json({ success: true, event: enrichedTarget, derivedStatus, serverTimeMs: nowMs, events: allEvents });
 });
 
 app.get('/api/events', async (req, res) => {
-  const allEvents = await db.getAllEvents();
+  const nowMs = Date.now();
+  const allEvents = (await db.getAllEvents() || []).map(ev => ({
+    ...ev,
+    derivedStatus: getEventDerivedStatus(ev, nowMs)
+  }));
   const activeEvent = await db.getActiveEvent();
-  res.json({ success: true, events: allEvents, currentEvent: activeEvent });
+  const derivedStatus = getEventDerivedStatus(activeEvent, nowMs);
+  res.json({
+    success: true,
+    events: allEvents,
+    currentEvent: activeEvent ? { ...activeEvent, derivedStatus } : null,
+    derivedStatus,
+    serverTimeMs: nowMs
+  });
+});
+
+// Override status manual Kepegawaian ("Mulai Sekarang" / "Tutup Presensi") — tercatat di Audit Log
+app.post('/api/events/:id/status-override', async (req, res) => {
+  try {
+    const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+    if (!admin) {
+      return res.status(401).json({ success: false, message: 'Autentikasi admin diperlukan untuk mengubah status presensi.' });
+    }
+    const action = String(req.body?.action || '').trim().toLowerCase();
+    const actionMap = {
+      'mulai_sekarang': 'berlangsung',
+      'tutup_presensi': 'selesai',
+      'reset_jadwal': null
+    };
+    if (!(action in actionMap)) {
+      return res.status(400).json({ success: false, message: 'Aksi tidak dikenal. Gunakan mulai_sekarang, tutup_presensi, atau reset_jadwal.' });
+    }
+
+    const beforeEvent = await db.getEventById(req.params.id);
+    if (!beforeEvent) {
+      return res.status(404).json({ success: false, message: 'Kegiatan tidak ditemukan.' });
+    }
+    const beforeDerived = getEventDerivedStatus(beforeEvent);
+    const nextManual = actionMap[action];
+
+    const updated = typeof db.setEventManualOverride === 'function'
+      ? await db.setEventManualOverride(req.params.id, nextManual)
+      : (nextManual === 'selesai' ? await db.completeEventById(req.params.id) : await db.activateEventById(req.params.id));
+
+    const nowMs = Date.now();
+    const afterDerived = getEventDerivedStatus(updated, nowMs);
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    const aksiName = action === 'mulai_sekarang'
+      ? 'mulai_presensi_manual'
+      : (action === 'tutup_presensi' ? 'tutup_presensi_manual' : 'reset_jadwal_presensi');
+
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: admin.username || String(admin.id || 'admin'),
+        aktor_nama: admin.name || admin.username || 'Admin Kepegawaian',
+        aksi: aksiName,
+        target: req.params.id,
+        keterangan: `Override status presensi "${beforeEvent.title}": ${beforeDerived.code} -> ${afterDerived.code} (${action}).`,
+        ip: clientIp
+      });
+    }
+
+    if (typeof multiEventService !== 'undefined' && typeof multiEventService.recordAuditLog === 'function') {
+      try {
+        await multiEventService.recordAuditLog(
+          admin.username || admin.name || 'admin',
+          aksiName,
+          'events',
+          req.params.id,
+          { status: beforeDerived.code, statusManual: beforeEvent.statusManual || null },
+          { status: afterDerived.code, statusManual: nextManual }
+        );
+      } catch (_) {}
+    }
+
+    const allEvents = await db.getAllEvents();
+    res.json({
+      success: true,
+      message: action === 'mulai_sekarang'
+        ? `Presensi untuk "${updated.title}" resmi DIBUKA sekarang!`
+        : (action === 'tutup_presensi'
+          ? `Presensi untuk "${updated.title}" telah DITUTUP.`
+          : `Status presensi "${updated.title}" dikembalikan ke jadwal otomatis.`),
+      event: { ...updated, derivedStatus: afterDerived },
+      derivedStatus: afterDerived,
+      serverTimeMs: nowMs,
+      events: allEvents
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal mengubah status presensi: ' + err.message });
+  }
 });
 
 const handleSaveEvent = async (req, res) => {
@@ -921,21 +1640,6 @@ app.post('/api/events/sync', async (req, res) => {
   }
 });
 
-app.delete('/api/events/:id', async (req, res) => {
-  const deleted = await db.deleteEventById(req.params.id);
-  if (!deleted) {
-    return res.status(404).json({ success: false, message: 'Event tidak ditemukan.' });
-  }
-  const allEvents = await db.getAllEvents();
-  const activeEvent = await db.getActiveEvent();
-  res.json({
-    success: true,
-    message: `Event "${deleted.title}" berhasil dihapus dari sistem.`,
-    event: activeEvent,
-    events: allEvents
-  });
-});
-
 app.post('/api/event/toggle-status', async (req, res) => {
   const toggled = await db.toggleActiveEventStatus();
   const isActive = Boolean(toggled && toggled.active);
@@ -970,13 +1674,13 @@ app.post('/api/event/upload-template', (req, res) => {
       const fileType = ext === '.pdf' ? 'pdf' : 'image';
 
       let templateFilePath = `/uploads/templates/${req.file.filename}`;
-      if (supabaseAdapter && typeof supabaseAdapter.isSupabaseAvailable === 'function' && supabaseAdapter.isSupabaseAvailable() && req.file.path && fs.existsSync(req.file.path)) {
+      if (typeof db.uploadToStorage === 'function' && req.file.path && fs.existsSync(req.file.path)) {
         try {
           const fileBuffer = fs.readFileSync(req.file.path);
-          const storageUrl = await supabaseAdapter.uploadToStorage('templates', req.file.filename, fileBuffer, req.file.mimetype);
+          const storageUrl = await db.uploadToStorage('templates', req.file.filename, fileBuffer, req.file.mimetype);
           if (storageUrl) templateFilePath = storageUrl;
         } catch (storageErr) {
-          console.warn('Gagal upload template ke Supabase Storage:', storageErr.message);
+          console.warn('Gagal menyimpan template ke database SQLite:', storageErr.message);
         }
       }
 
@@ -1014,7 +1718,7 @@ app.post('/api/event/upload-template', (req, res) => {
 function resolveTemplatePath(filePath) {
   if (!filePath) return null;
   if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
-    return filePath; // Supabase Cloud Storage public URL
+    return filePath; // URL eksternal
   }
   const cleanPath = String(filePath).replace(/^\//, '');
   const basename = path.basename(filePath);
@@ -1194,7 +1898,7 @@ app.get('/api/admin/certificate-templates/preview-sample.pdf', async (req, res) 
       instansi: 'Balai Penjaminan Mutu Pendidikan Provinsi Sulawesi Tenggara',
       judul: 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN BPMP Sultra',
       tanggal: '18 - 20 November 2026',
-      jp: 32,
+      jp: 2,
       lokasi: 'BPMP Provinsi Sulawesi Tenggara',
       issuedAt: new Date().toISOString()
     };
@@ -1443,7 +2147,7 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
       employeeNip: '197606122002121004',
       employeeName: 'Junaiddin Pagala, ST, M.T.',
       eventTitle: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
-      eventJp: event.jp || 32,
+      eventJp: event.jp || 2,
       issuedAt: new Date().toISOString()
     });
     const sampleVerifyUrl = `${protocol}://${host}/sertifikat/${sampleCrypto.certId}`;
@@ -1457,7 +2161,7 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
       employeeJabatan: 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
       employeeInstansi: 'BPMP Provinsi Sulawesi Tenggara',
       eventTitle: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
-      eventJp: event.jp || 32,
+      eventJp: event.jp || 2,
       eventSchedule: event.schedule || '18 - 20 November 2026',
       verifier: 'Junaiddin Pagala, ST, M.T.',
       verifierTitle: 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
@@ -1495,14 +2199,72 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
 // SYSTEM HEALTH CHECK
 // ========================================================
 app.get('/api/system/status', async (req, res) => {
-  const isAvailable = Boolean(db.isSupabaseAvailable && db.isSupabaseAvailable());
+  const isAvailable = Boolean(db.isDatabaseAvailable && db.isDatabaseAvailable());
   res.json({
     status: 'healthy',
     time: new Date().toISOString(),
-    isVercel: Boolean(process.env.VERCEL),
-    database: isAvailable ? 'Supabase PostgreSQL (Cloud)' : 'Local Storage Fallback',
-    supabaseConnected: isAvailable
+    driver: 'sqlite',
+    database: isAvailable ? 'SQLite Lokal' : 'Tidak Terhubung',
+    sqliteConnected: isAvailable
   });
+});
+
+// Kueri terpusat ringkasan pegawai & kegiatan aktif (dipakai bersama oleh Beranda, Dashboard, & Portal)
+async function getSystemOverviewMetrics() {
+  const isAvailable = Boolean(db.isDatabaseAvailable && db.isDatabaseAvailable());
+  const [allEmployees, allEvents, activeEvent] = await Promise.all([
+    db.getAllEmployees(),
+    db.getAllEvents(),
+    db.getActiveEvent()
+  ]);
+  const employees = allEmployees || [];
+  const events = allEvents || [];
+  const nowMs = Date.now();
+  const activeEventsCount = events.filter(ev => {
+    const d = getEventDerivedStatus(ev, nowMs);
+    return ev.status !== 'completed' && (Boolean(ev.active) || d.code === 'berlangsung');
+  }).length;
+  return {
+    isAvailable,
+    nowMs,
+    employees,
+    events,
+    activeEvent,
+    totalEmployees: employees.length,
+    activeEventsCount
+  };
+}
+
+// Ringkasan Publik untuk Beranda (tanpa PII pegawai & tanpa token QR)
+app.get('/api/public/summary', async (req, res) => {
+  try {
+    const metrics = await getSystemOverviewMetrics();
+    const derivedStatus = metrics.activeEvent ? getEventDerivedStatus(metrics.activeEvent, metrics.nowMs) : null;
+    res.json({
+      success: true,
+      status: metrics.isAvailable ? 'healthy' : 'degraded',
+      sqliteConnected: metrics.isAvailable,
+      serverTimeMs: metrics.nowMs,
+      registeredEmployees: metrics.totalEmployees,
+      activeEventsCount: metrics.activeEventsCount,
+      defaultJp: 2,
+      activeEvent: metrics.activeEvent ? {
+        id: metrics.activeEvent.id,
+        title: metrics.activeEvent.title,
+        jp: Number(metrics.activeEvent.jp || 2),
+        schedule: metrics.activeEvent.schedule || '',
+        location: metrics.activeEvent.location || '',
+        derivedStatus
+      } : null
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      status: 'degraded',
+      sqliteConnected: false,
+      message: 'Gagal memuat ringkasan sistem.'
+    });
+  }
 });
 
 // ========================================================
@@ -1533,8 +2295,15 @@ app.get('/api/employees/:id', async (req, res) => {
   if (!targetEvent) {
     targetEvent = await db.getActiveEvent();
   }
-  const derivedStatus = getEventDerivedStatus(targetEvent);
-  res.json({ success: true, employee: sanitizeEmployeeResponse(emp), event: targetEvent, derivedStatus });
+  const nowMs = Date.now();
+  const derivedStatus = getEventDerivedStatus(targetEvent, nowMs);
+  res.json({
+    success: true,
+    employee: sanitizeEmployeeResponse(emp),
+    event: targetEvent ? { ...targetEvent, derivedStatus } : null,
+    derivedStatus,
+    serverTimeMs: nowMs
+  });
 });
 
 // Endpoint Event Mendatang (Akan Datang)
@@ -1666,13 +2435,13 @@ app.post('/api/employees/:id/upload-lpti', (req, res) => {
       }
 
       let uploadedFilePath = `/uploads/lpti/${req.file.filename}`;
-      if (supabaseAdapter && typeof supabaseAdapter.isSupabaseAvailable === 'function' && supabaseAdapter.isSupabaseAvailable() && req.file.path && fs.existsSync(req.file.path)) {
+      if (typeof db.uploadToStorage === 'function' && req.file.path && fs.existsSync(req.file.path)) {
         try {
           const fileBuffer = fs.readFileSync(req.file.path);
-          const storageUrl = await supabaseAdapter.uploadToStorage('lpti', req.file.filename, fileBuffer, req.file.mimetype);
+          const storageUrl = await db.uploadToStorage('lpti', req.file.filename, fileBuffer, req.file.mimetype);
           if (storageUrl) uploadedFilePath = storageUrl;
         } catch (storageErr) {
-          console.warn('Gagal upload LPTI ke Supabase Storage:', storageErr.message);
+          console.warn('Gagal menyimpan berkas LPTI ke SQLite:', storageErr.message);
         }
       }
 
@@ -2564,45 +3333,18 @@ function requireAdminMiddleware(req, res, next) {
 // 0. Endpoint Diagnostik Khusus Admin (Mode Penyimpanan, Env Status)
 app.get(['/api/admin/diagnostik', '/api/diagnostik'], requireAdminMiddleware, async (req, res) => {
   try {
-    const isDbActive = typeof db.isDatabaseAvailable === 'function' ? db.isDatabaseAvailable() : db.isSupabaseAvailable();
-    const isVercel = Boolean(process.env.VERCEL);
+    const isDbActive = typeof db.isDatabaseAvailable === 'function' ? db.isDatabaseAvailable() : false;
     const nodeEnv = process.env.NODE_ENV || 'development';
 
     const envStatus = {
-      DATABASE_URL: Boolean(process.env.DATABASE_URL || process.env.MYSQL_URL),
-      MYSQL_HOST: Boolean(process.env.MYSQL_HOST),
-      SUPABASE_URL: Boolean(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL),
-      SUPABASE_KEY: Boolean(process.env.SUPABASE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+      SQLITE_PATH: typeof db.getDbPath === 'function' ? db.getDbPath() : 'data/senin_berseri.db',
       SESSION_SECRET: Boolean(process.env.SESSION_SECRET),
       ADMIN_PASSWORD: Boolean(process.env.ADMIN_PASSWORD),
       SUPERADMIN_PASSWORD: Boolean(process.env.SUPERADMIN_PASSWORD)
     };
 
-    let storageBucketStatus = 'ready';
-    let storageBucketError = null;
-
-    if (DB_DRIVER === 'supabase') {
-      try {
-        const client = typeof db.getClient === 'function' ? db.getClient() : null;
-        if (client) {
-          const { data, error } = await client.storage.from('lpti').list('', { limit: 1 });
-          if (error) {
-            storageBucketStatus = 'error';
-            storageBucketError = error.message;
-          } else {
-            storageBucketStatus = 'ready';
-          }
-        } else {
-          storageBucketStatus = isVercel ? 'disabled' : 'local_disk';
-        }
-      } catch (e) {
-        storageBucketStatus = 'exception';
-        storageBucketError = e.message;
-      }
-    } else {
-      // Driver MySQL: Berkas disimpan langsung di MySQL (tabel files / column longblob)
-      storageBucketStatus = isDbActive ? 'mysql_database_blob' : (isVercel ? 'disabled' : 'local_disk');
-    }
+    const storageBucketStatus = isDbActive ? 'sqlite_database_blob' : 'local_disk';
+    const storageBucketError = null;
 
     let targetEmployeeStatus = null;
     const nipQuery = req.query.nip || req.query.id;
@@ -2626,10 +3368,9 @@ app.get(['/api/admin/diagnostik', '/api/diagnostik'], requireAdminMiddleware, as
       success: true,
       timestamp: new Date().toISOString(),
       environment: {
-        isVercel,
         nodeEnv,
-        driver: DB_DRIVER,
-        storageMode: isDbActive ? DB_DRIVER : 'in-memory'
+        driver: 'sqlite',
+        storageMode: isDbActive ? 'sqlite' : 'unavailable'
       },
       envStatus,
       storageBucket: {
@@ -2648,12 +3389,15 @@ app.get(['/api/admin/diagnostik', '/api/diagnostik'], requireAdminMiddleware, as
 // 1. Ringkasan Statistik untuk SB Admin 2 Dashboard
 app.get('/api/superadmin/summary', requireSuperAdminMiddleware, async (req, res) => {
   try {
-    const employees = await db.getAllEmployees();
-    const events = await db.getAllEvents();
-    const activeEvent = await db.getActiveEvent();
-    const admins = await db.getAllAdmins();
+    const [metrics, admins] = await Promise.all([
+      getSystemOverviewMetrics(),
+      db.getAllAdmins()
+    ]);
+    const employees = metrics.employees;
+    const events = metrics.events;
+    const activeEvent = metrics.activeEvent;
 
-    const totalEmployees = employees.length;
+    const totalEmployees = metrics.totalEmployees;
     const totalPresent = employees.filter(e => e.attended).length;
     const totalPendingLpti = employees.filter(e => e.lpti && e.lpti.status === 'pending').length;
     const totalApprovedLpti = employees.filter(e => e.lpti && e.lpti.status === 'approved').length;
@@ -2668,9 +3412,10 @@ app.get('/api/superadmin/summary', requireSuperAdminMiddleware, async (req, res)
         totalApprovedLpti,
         totalCertificates,
         totalEvents: events.length,
+        activeEventsCount: metrics.activeEventsCount,
         activeEvent,
         totalAdmins: admins.length,
-        isCloudConnected: db.isSupabaseAvailable()
+        isCloudConnected: metrics.isAvailable
       }
     });
   } catch (err) {
@@ -3057,11 +3802,11 @@ app.get('/admin', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
 });
 
-app.get('/proyektor', (req, res) => {
+app.get('/proyektor', requireProjectorPageMiddleware, (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'proyektor.html'));
 });
 
-app.get('/qr', (req, res) => {
+app.get('/qr', requireProjectorPageMiddleware, (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'proyektor.html'));
 });
 
@@ -3084,6 +3829,7 @@ app.use((req, res) => {
 });
 
 // Export Express app untuk Vercel Serverless Function (@vercel/node)
+app.getEventDerivedStatus = getEventDerivedStatus;
 module.exports = app;
 
 // Jalankan standalone server jika file dieksekusi langsung
@@ -3092,7 +3838,7 @@ if (require.main === module) {
     app.listen(PORT, () => {
       console.log(`====================================================`);
       console.log(`🚀 BPMP Sultra - Senin Berseri running on port ${PORT}`);
-      console.log(`💾 Storage: ${db.isSupabaseAvailable() ? 'Supabase PostgreSQL (Cloud Database & Storage)' : 'Local In-Memory Cache (db.json)'}`);
+      console.log(`💾 Storage: SQLite Database Lokal (${db.getDbPath()})`);
       console.log(`🔐 Admin Login: http://localhost:${PORT}/admin/login`);
       console.log(`📊 Dashboard Admin: http://localhost:${PORT}/admin`);
       console.log(`📽️ Layar Proyektor: http://localhost:${PORT}/proyektor`);

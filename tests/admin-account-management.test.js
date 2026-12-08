@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 test('SUITE: Langkah (c) - Manajemen Akun Individu & Halaman Akun Admin', async (t) => {
-  db.setSupabaseInstance(null); // Isolated in-memory fallback
+  db.setDatabasePath(':memory:'); // Isolated SQLite :memory:
 
   const app = require('../server');
   const server = http.createServer(app);

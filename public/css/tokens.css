@@ -5,71 +5,70 @@
  */
 
 /* ======================================================
-   1. GOOGLE INTER FONT (Offline-safe via system fallback)
+   1. FONT LOKAL / SISTEM (Tanpa blokir render jaringan)
    ====================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  /* ---- Warna Utama Institusional Kemendikdasmen ---- */
-  --tblr-primary:        #0056b3;
-  --tblr-primary-rgb:    0, 86, 179;
+  /* ---- Warna Utama Institusional BPMP Sultra (Selaras dengan theme-bpmp.css) ---- */
+  --tblr-primary:        #0070C0;
+  --tblr-primary-rgb:    0, 112, 192;
   --tblr-primary-fg:     #ffffff;
-  --tblr-primary-darken: #004085;
-  --tblr-primary-lighten:#0d6efd;
+  --tblr-primary-darken: #00558F;
+  --tblr-primary-lighten:#0070C0;
 
   /* ---- Warna Aksen ---- */
-  --tblr-secondary:      #64748b;
-  --tblr-secondary-rgb:  100, 116, 139;
+  --tblr-secondary:      #404040;
+  --tblr-secondary-rgb:  64, 64, 64;
 
   /* ---- Warna Status ---- */
-  --tblr-success:        #16a34a;   /* Disetujui / Hadir */
-  --tblr-success-rgb:    22, 163, 74;
-  --tblr-warning:        #d97706;   /* Pending / Menunggu */
-  --tblr-warning-rgb:    217, 119, 6;
-  --tblr-danger:         #dc2626;   /* Revisi / Ditolak */
-  --tblr-danger-rgb:     220, 38, 38;
-  --tblr-info:           #0284c7;   /* Informasi */
-  --tblr-info-rgb:       2, 132, 199;
+  --tblr-success:        #1E7B34;   /* Disetujui / Hadir */
+  --tblr-success-rgb:    30, 123, 52;
+  --tblr-warning:        #F2A900;   /* Pending / Menunggu */
+  --tblr-warning-rgb:    242, 169, 0;
+  --tblr-danger:         #B3261E;   /* Revisi / Ditolak */
+  --tblr-danger-rgb:     179, 38, 30;
+  --tblr-info:           #00558F;   /* Informasi */
+  --tblr-info-rgb:       0, 85, 143;
 
-  /* ---- Background & Surface (Bersih & Terang Tanpa Celah Hitam) ---- */
-  --tblr-body-bg:        #ffffff;
+  /* ---- Background & Surface ---- */
+  --tblr-body-bg:        #F5F5F5;
   --tblr-card-bg:        #ffffff;
-  --tblr-border-color:   #e2e8f0;
+  --tblr-border-color:   #C0C0C0;
 
   /* ---- Font ---- */
-  --tblr-font-sans-serif: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --tblr-font-sans-serif: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --tblr-body-font-family: var(--tblr-font-sans-serif);
-  --tblr-body-font-size:   0.875rem;
-  --tblr-body-color:       #1e293b;
+  --tblr-body-font-size:   1rem;
+  --tblr-body-color:       #121212;
 
   /* ---- Radius & Shadow ---- */
   --tblr-border-radius:    0.5rem;
   --tblr-border-radius-sm: 0.375rem;
   --tblr-border-radius-lg: 0.75rem;
-  --tblr-shadow-card:      0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
-  --tblr-shadow-dropdown:  0 10px 25px rgba(0,0,0,0.1);
+  --tblr-shadow-card:      0 1px 3px rgba(10, 34, 64, 0.06), 0 1px 2px rgba(10, 34, 64, 0.04);
+  --tblr-shadow-dropdown:  0 10px 25px rgba(10, 34, 64, 0.14);
 
-  /* ---- BPMP Custom Tokens (Terang & Bersih) ---- */
-  --bpmp-gov-strip-bg:   #f8fafc;
-  --bpmp-gov-strip-border: #e2e8f0;
-  --bpmp-gold:           #d97706;
-  --bpmp-gold-bg:        #fef3c7;
-  --bpmp-teal:           #0f766e;
-  --bpmp-teal-bg:        #ccfbf1;
-  --bpmp-sidebar-bg:          #ffffff;
-  --bpmp-sidebar-active:      #E8F0FE;
-  --bpmp-sidebar-text:        #374151;
-  --bpmp-sidebar-text-active: #1D4ED8;
+  /* ---- BPMP Custom Tokens ---- */
+  --bpmp-gov-strip-bg:     #0A2240;
+  --bpmp-gov-strip-border: #F2A900;
+  --bpmp-gold:             #F2A900;
+  --bpmp-gold-bg:          rgba(242, 169, 0, 0.14);
+  --bpmp-teal:             #1E7B34;
+  --bpmp-teal-bg:          rgba(30, 123, 52, 0.10);
+  --bpmp-sidebar-bg:       #FFFFFF;
+  --bpmp-sidebar-active:   #EBF4FC;
+  --bpmp-sidebar-text:     #121212;
+  --bpmp-sidebar-text-active: #0A2240;
 }
 
 /* ======================================================
    2. GLOBAL OVERRIDES & ANTI-CELAH HITAM
    ====================================================== */
-html, body {
+html, body:not([data-bs-theme="dark"]) {
   font-family: var(--tblr-body-font-family);
-  background-color: #ffffff !important;
-  background: #ffffff !important;
-  color: var(--tblr-body-color);
+  background-color: #F5F5F5 !important;
+  background: #F5F5F5 !important;
+  color: #121212;
   margin: 0 !important;
   padding: 0 !important;
   width: 100% !important;
@@ -80,72 +79,71 @@ html, body {
 html[data-bs-layout=boxed] body {
   padding: 0 !important;
   margin: 0 !important;
-  background: #ffffff !important;
-  background-color: #ffffff !important;
+  background: #F5F5F5 !important;
+  background-color: #F5F5F5 !important;
   background-image: none !important;
   --tblr-theme-boxed-border-radius: 0 !important;
 }
 
 .layout-boxed .page, 
 html[data-bs-layout=boxed] .page,
-.page {
+body:not([data-bs-theme="dark"]) .page {
   box-shadow: none !important;
   border-radius: 0 !important;
   max-width: 100% !important;
   border: none !important;
   margin: 0 !important;
-  background-color: #ffffff !important;
+  background-color: #F5F5F5 !important;
   min-height: 100vh;
 }
 
 /* Card shadows */
 .card {
   box-shadow: var(--tblr-shadow-card);
-  border: 1px solid var(--tblr-border-color);
+  border: 1px solid #C0C0C0;
 }
 
 /* Primary button */
 .btn-primary {
-  --tblr-btn-bg: var(--tblr-primary);
-  --tblr-btn-border-color: var(--tblr-primary);
-  --tblr-btn-hover-bg: var(--tblr-primary-darken);
-  --tblr-btn-hover-border-color: var(--tblr-primary-darken);
+  --tblr-btn-bg: #0070C0;
+  --tblr-btn-border-color: #0070C0;
+  --tblr-btn-hover-bg: #00558F;
+  --tblr-btn-hover-border-color: #00558F;
+  --tblr-btn-color: #ffffff;
 }
 
-/* Gov gold button */
+/* Gov gold button (WAJIB teks #121212) */
 .btn-gov-gold {
-  background: linear-gradient(135deg, var(--bpmp-gold) 0%, #b45309 100%);
-  color: #ffffff;
-  border: none;
-  font-weight: 600;
-  letter-spacing: 0.3px;
+  background: #F2A900;
+  color: #121212;
+  border: 1px solid #F2A900;
+  font-weight: 700;
 }
 .btn-gov-gold:hover {
-  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
-  color: #ffffff;
+  background: #F2A900;
+  color: #121212;
 }
 
 /* ======================================================
-   3. STATUS BADGES
+   3. STATUS BADGES (Kontras Tinggi WCAG AA)
    ====================================================== */
-.badge-status-hadir    { background-color: rgba(var(--tblr-success-rgb), 0.1); color: var(--tblr-success); font-weight: 600; }
-.badge-status-pending  { background-color: rgba(var(--tblr-warning-rgb), 0.1); color: var(--tblr-warning); font-weight: 600; }
-.badge-status-ditolak  { background-color: rgba(var(--tblr-danger-rgb), 0.1);  color: var(--tblr-danger);  font-weight: 600; }
-.badge-status-disetujui{ background-color: rgba(var(--tblr-success-rgb), 0.1); color: var(--tblr-success); font-weight: 600; }
-.badge-status-revisi   { background-color: rgba(var(--tblr-danger-rgb), 0.1);  color: var(--tblr-danger);  font-weight: 600; }
-.badge-status-none     { background-color: rgba(var(--tblr-secondary-rgb), 0.1); color: var(--tblr-secondary); font-weight: 600; }
+.badge-status-hadir    { background-color: rgba(30, 123, 52, 0.10); color: #1E7B34; border: 1px solid #1E7B34; font-weight: 600; }
+.badge-status-pending  { background-color: rgba(242, 169, 0, 0.16); color: #121212; border: 1px solid #F2A900; font-weight: 600; }
+.badge-status-ditolak  { background-color: rgba(179, 38, 30, 0.10); color: #B3261E; border: 1px solid #B3261E; font-weight: 600; }
+.badge-status-disetujui{ background-color: rgba(30, 123, 52, 0.10); color: #1E7B34; border: 1px solid #1E7B34; font-weight: 600; }
+.badge-status-revisi   { background-color: rgba(179, 38, 30, 0.10); color: #B3261E; border: 1px solid #B3261E; font-weight: 600; }
+.badge-status-none     { background-color: #F5F5F5; color: #404040; border: 1px solid #C0C0C0; font-weight: 600; }
 
 /* ======================================================
-   4. GOV TOP STRIP (Shared across all pages except proyektor)
+   4. GOV TOP STRIP (Shared across login strip)
    ====================================================== */
 .gov-top-strip {
-  background: #f8fafc;
-  color: #475569;
+  background: #0A2240;
+  color: #FFFFFF;
   padding: 6px 20px;
-  font-size: 0.6875rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 3px solid #F2A900;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -184,14 +182,13 @@ html[data-bs-layout=boxed] .page,
 }
 .stat-card .stat-value {
   font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 .stat-card .stat-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--tblr-secondary);
 }
 
@@ -209,14 +206,14 @@ html[data-bs-layout=boxed] .page,
   opacity: 0.4;
 }
 .empty-state .empty-title {
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--tblr-body-color);
   margin-bottom: 0.5rem;
 }
 .empty-state .empty-text {
-  font-size: 0.875rem;
-  max-width: 400px;
+  font-size: 1rem;
+  max-width: 70ch;
   margin: 0 auto;
 }
 
@@ -232,34 +229,21 @@ html[data-bs-layout=boxed] .page,
   gap: 0.75rem;
 }
 .page-header-custom .page-title {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.75rem;
+  font-weight: 700;
   margin: 0;
 }
 
 /* ======================================================
-   9. SIDEBAR OVERRIDES (Tabler vertical navbar - PURE WHITE THEME)
+   9. SIDEBAR OVERRIDES (Kerangka Terang #FFFFFF + Aksen #EBF4FC / #F2A900)
    ====================================================== */
 .navbar-vertical,
 .navbar-vertical.navbar-dark,
 .navbar-vertical.navbar-light,
 #sidebarMenu {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-  border-right: 1px solid #E5E7EB !important;
-}
-.navbar-vertical .nav-link,
-.navbar-vertical.navbar-dark .nav-link,
-.navbar-vertical.navbar-light .nav-link {
-  color: #374151 !important;
-}
-.navbar-vertical .nav-link.active,
-.navbar-vertical.navbar-dark .nav-link.active,
-.navbar-vertical.navbar-light .nav-link.active,
-.navbar-vertical .nav-link:hover,
-.navbar-vertical.navbar-dark .nav-link:hover {
-  color: #1D4ED8 !important;
-  background: #E8F0FE !important;
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border-right: 1px solid #C0C0C0 !important;
 }
 
 /* ======================================================
@@ -295,38 +279,38 @@ html[data-bs-layout=boxed] .page,
 }
 
 .alert-primary {
-  background-color: #f0f7ff !important;
-  border-color: #bcdbfc !important;
-  border-left: 4px solid #1a3a5c !important;
-  color: #0f2740 !important;
+  background-color: #EBF4FC !important;
+  border-color: #0070C0 !important;
+  border-left: 4px solid #00558F !important;
+  color: #0A2240 !important;
 }
 
 .alert-info {
-  background-color: #f0fdfa !important;
-  border-color: #99f6e4 !important;
-  border-left: 4px solid #0d9488 !important;
-  color: #115e59 !important;
+  background-color: #EBF4FC !important;
+  border-color: #0070C0 !important;
+  border-left: 4px solid #11458A !important;
+  color: #0A2240 !important;
 }
 
 .alert-success {
-  background-color: #f0fdf4 !important;
-  border-color: #bbf7d0 !important;
-  border-left: 4px solid #16a34a !important;
-  color: #166534 !important;
+  background-color: rgba(30, 123, 52, 0.10) !important;
+  border-color: #1E7B34 !important;
+  border-left: 4px solid #1E7B34 !important;
+  color: #1E7B34 !important;
 }
 
 .alert-warning {
-  background-color: #fffbeb !important;
-  border-color: #fde68a !important;
-  border-left: 4px solid #d97706 !important;
-  color: #92400e !important;
+  background-color: rgba(242, 169, 0, 0.16) !important;
+  border-color: #F2A900 !important;
+  border-left: 4px solid #F2A900 !important;
+  color: #121212 !important;
 }
 
 .alert-danger {
-  background-color: #fef2f2 !important;
-  border-color: #fecaca !important;
-  border-left: 4px solid #dc2626 !important;
-  color: #991b1b !important;
+  background-color: rgba(179, 38, 30, 0.10) !important;
+  border-color: #B3261E !important;
+  border-left: 4px solid #B3261E !important;
+  color: #B3261E !important;
 }
 
 .alert-icon-box {
@@ -345,16 +329,15 @@ html[data-bs-layout=boxed] .page,
    Sesuai desain bpmpsultra.kemendikdasmen.go.id
    ====================================================== */
 .bpmp-badge-pill {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #EBF4FC;
+  color: #00558F;
   font-weight: 700;
   border-radius: 50rem;
   padding: 0.35rem 0.85rem;
   display: inline-flex;
   align-items: center;
-  font-size: 0.75rem;
-  letter-spacing: 0.5px;
-  border: 1px solid rgba(2, 132, 199, 0.15);
+  font-size: 0.9rem;
+  border: 1px solid #0070C0;
 }
 
 .bpmp-heading-accent {
@@ -369,7 +352,7 @@ html[data-bs-layout=boxed] .page,
   bottom: 0;
   width: 65px;
   height: 4px;
-  background: #0056b3;
+  background: #0070C0;
   border-radius: 3px;
 }
 
@@ -377,9 +360,9 @@ html[data-bs-layout=boxed] .page,
   width: 320px;
   height: 320px;
   border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 60%, #f0f7ff 100%);
+  background: radial-gradient(circle, #ffffff 60%, #EBF4FC 100%);
   border: 8px solid #ffffff;
-  box-shadow: 0 15px 35px rgba(26, 58, 92, 0.12);
+  box-shadow: 0 15px 35px rgba(10, 34, 64, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -391,13 +374,13 @@ html[data-bs-layout=boxed] .page,
   position: absolute;
   inset: -12px;
   border-radius: 50%;
-  border: 2px dashed rgba(2, 132, 199, 0.25);
+  border: 2px dashed rgba(0, 112, 192, 0.28);
   pointer-events: none;
 }
 
 .bpmp-feature-box {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #C0C0C0;
   border-radius: 12px;
   padding: 1rem 1.25rem;
   transition: all 0.2s ease;
@@ -407,16 +390,17 @@ html[data-bs-layout=boxed] .page,
 }
 .bpmp-feature-box:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 45, 91, 0.06);
-  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px rgba(10, 34, 64, 0.08);
+  border-color: #0070C0;
+  background: #EBF4FC;
 }
 
 .bpmp-feature-icon {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #EBF4FC;
+  color: #00558F;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -437,13 +421,13 @@ html[data-bs-layout=boxed] .page,
 }
 .bpmp-floating-bubble {
   background: #ffffff;
-  color: #1e293b;
+  color: #121212;
   padding: 8px 14px;
   border-radius: 20px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 15px rgba(10, 34, 64, 0.12);
+  border: 1px solid #C0C0C0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -453,20 +437,20 @@ html[data-bs-layout=boxed] .page,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #1E7B34;
   display: inline-block;
 }
 .bpmp-floating-btn {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #25d366;
+  background: #1E7B34;
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
-  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.35);
+  box-shadow: 0 6px 18px rgba(30, 123, 52, 0.35);
   transition: transform 0.2s ease;
 }
 
@@ -480,17 +464,17 @@ html[data-bs-layout=boxed] .page,
 }
 
 .navbar-nav .nav-link {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .navbar-nav .nav-link.active {
-  color: #0056b3 !important;
+  color: #00558F !important;
 }
 
 .navbar-nav .nav-link:hover {
-  color: #0056b3 !important;
+  color: #00558F !important;
 }
 .bpmp-floating-help:hover .bpmp-floating-btn {
   transform: scale(1.08);
@@ -498,26 +482,24 @@ html[data-bs-layout=boxed] .page,
 }
 
 /* ======================================================
-   TABLER VERTICAL SIDEBAR (THEME LIGHT) & PAGE OFFSET
-   HANYA UNTUK HALAMAN ADMIN (body.has-admin-sidebar)
+   TABLER VERTICAL SIDEBAR (KERANGKA TERANG & DRAWER RESPONSIF)
+   Detail penuh diatur oleh theme-bpmp.css dan layout.js
    ====================================================== */
 :root {
-  --bpmp-sidebar-w: 260px;
-  --bpmp-sidebar-collapsed-w: 72px;
+  --bpmp-sidebar-w: 17rem;
+  --bpmp-sidebar-collapsed-w: 4.5rem;
 }
 
 html, body {
   overflow-x: hidden !important;
 }
 
-/* Sidebar HANYA tampil jika di halaman admin (body.has-admin-sidebar) */
 body.has-admin-sidebar #app-sidebar,
 body.has-admin-sidebar #sidebar-container,
 body.has-admin-sidebar #bpmp-sidebar {
   display: block;
 }
 
-/* Halaman non-admin (landing page, portal pegawai, login, sertifikat): SEMBUNYIKAN SIDEBAR */
 body:not(.has-admin-sidebar) #app-sidebar,
 body:not(.has-admin-sidebar) #sidebar-container,
 body:not(.has-admin-sidebar) #bpmp-sidebar,
@@ -526,164 +508,58 @@ body:not(.has-admin-sidebar) aside.navbar-vertical {
   display: none !important;
 }
 
-/* Halaman non-admin: page-wrapper 100% lebar, tanpa margin kiri */
 body:not(.has-admin-sidebar) .page-wrapper {
   margin-left: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
 }
 
-/* Sidebar Admin (Latar Putih Bersih / Theme Light) */
-#sidebarMenu,
-.navbar-vertical.navbar-expand-lg {
-  background-color: #ffffff !important;
-  border-right: 1px solid #E5E7EB !important;
-}
-
-@media (min-width: 992px) {
-  body.has-admin-sidebar #sidebarMenu,
-  body.has-admin-sidebar .navbar-vertical.navbar-expand-lg {
-    width: var(--bpmp-sidebar-w) !important;
-    position: fixed !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    z-index: 1030 !important;
-    background-color: #ffffff !important;
-    border-right: 1px solid #E5E7EB !important;
-    box-shadow: none !important;
-    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-  }
-
-  body.has-admin-sidebar .page-wrapper {
-    margin-left: var(--bpmp-sidebar-w) !important;
-    width: calc(100% - var(--bpmp-sidebar-w)) !important;
-    max-width: calc(100% - var(--bpmp-sidebar-w)) !important;
-    min-height: 100vh;
-    transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1), width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Mode Ikon (Collapsed) */
-  body.has-admin-sidebar.sidebar-collapsed #sidebarMenu,
-  body.has-admin-sidebar.sidebar-collapsed .navbar-vertical.navbar-expand-lg {
-    width: var(--bpmp-sidebar-collapsed-w) !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .page-wrapper {
-    margin-left: var(--bpmp-sidebar-collapsed-w) !important;
-    width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
-    max-width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .sidebar-hide-collapsed,
-  body.has-admin-sidebar.sidebar-collapsed .bpmp-group-title,
-  body.has-admin-sidebar.sidebar-collapsed .sidebar-event-selector,
-  body.has-admin-sidebar.sidebar-collapsed .sidebar-user-details,
-  body.has-admin-sidebar.sidebar-collapsed .nav-link-title,
-  body.has-admin-sidebar.sidebar-collapsed #sidebarBadgeLptiPending {
-    display: none !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .navbar-brand {
-    justify-content: center !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .navbar-brand .brand-text-hide {
-    display: none !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link {
-    justify-content: center !important;
-    padding: 0.65rem 0.5rem !important;
-    margin: 0.15rem 0.35rem !important;
-    border-left: 3px solid transparent !important;
-    border-radius: 6px !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link.active {
-    border-left: 3px solid #1D4ED8 !important;
-    border-radius: 0 6px 6px 0 !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link .nav-link-icon {
-    margin-right: 0 !important;
-  }
-
-  body.has-admin-sidebar.sidebar-collapsed .sidebar-footer {
-    padding: 0.75rem 0.25rem !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-  }
-}
-
-@media (max-width: 991.98px) {
-  body.has-admin-sidebar .page-wrapper {
-    margin-left: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  body.has-admin-sidebar #sidebarMenu,
-  body.has-admin-sidebar .navbar-vertical.navbar-expand-lg {
-    width: 260px !important;
-    background-color: #ffffff !important;
-    border-right: 1px solid #E5E7EB !important;
-  }
-}
-
-/* Nav Item Link Styling */
 .bpmp-nav-link {
-  color: #374151 !important;
-  font-weight: 500;
-  font-size: 0.85rem;
-  padding: 0.55rem 0.75rem !important;
-  border-radius: 0.375rem;
-  margin: 0.1rem 0.5rem;
-  transition: all 0.15s ease;
-  border-left: 3px solid transparent;
+  color: #121212 !important;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem !important;
+  border-radius: 0 8px 8px 0;
+  margin: 0.12rem 0.5rem 0.12rem 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  border-left: 4px solid transparent;
   display: flex;
   align-items: center;
   text-decoration: none !important;
 }
 
 .bpmp-nav-link .nav-link-icon {
-  color: #6B7280 !important;
+  color: #00558F !important;
   transition: color 0.15s ease;
 }
 
 .bpmp-nav-link:hover {
-  background-color: #F3F4F6 !important;
-  color: #111827 !important;
+  background-color: #F5F5F5 !important;
+  color: #0A2240 !important;
 }
 
 .bpmp-nav-link:hover .nav-link-icon {
-  color: #374151 !important;
+  color: #0A2240 !important;
 }
 
-.bpmp-nav-link.active {
-  background-color: #E8F0FE !important;
-  color: #1D4ED8 !important;
-  border-left: 3px solid #1D4ED8 !important;
-  font-weight: 600 !important;
-  border-radius: 0 0.375rem 0.375rem 0 !important;
+.bpmp-nav-link.active,
+.bpmp-nav-link[aria-current="page"] {
+  background-color: #EBF4FC !important;
+  color: #0A2240 !important;
+  border-left: 4px solid #F2A900 !important;
+  font-weight: 700 !important;
+  border-radius: 0 8px 8px 0 !important;
 }
 
-.bpmp-nav-link.active .nav-link-icon {
-  color: #1D4ED8 !important;
+.bpmp-nav-link.active .nav-link-icon,
+.bpmp-nav-link[aria-current="page"] .nav-link-icon {
+  color: #0A2240 !important;
 }
 
 .bpmp-group-title {
-  text-transform: uppercase;
-  color: #9CA3AF !important;
-  font-size: 10px !important;
-  letter-spacing: 0.8px;
+  color: #404040 !important;
+  font-size: 0.9rem !important;
   font-weight: 700;
   padding: 0.85rem 1rem 0.25rem 1rem;
   user-select: none;

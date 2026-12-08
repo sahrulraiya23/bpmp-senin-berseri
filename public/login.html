@@ -8,7 +8,7 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,8 +22,10 @@
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
   <!-- ApexCharts CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/apexcharts/apexcharts.css">
-  <!-- Design Tokens BPMP Sultra -->
-  <link rel="stylesheet" href="/css/tokens.css">
+  <!-- Tema Warna & Design Tokens BPMP Sultra -->
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/navbar-public.css?v=2.0">
 
   <style>
     /* Styling Sentuh Mobile & Stepper Portal */
@@ -36,8 +38,8 @@
 
     /* Horizontal Stepper Styling */
     .stepper-container {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bpmp-navy-50, #EAF1F8);
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 8px;
       padding: 1rem 0.5rem;
     }
@@ -64,8 +66,8 @@
       height: 36px;
       border-radius: 50%;
       background: #ffffff;
-      border: 2px solid #cbd5e1;
-      color: #64748b;
+      border: 2px solid #C0C0C0;
+      color: #404040;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -76,44 +78,44 @@
     }
 
     .step-node.completed .step-circle {
-      background: #10b981;
-      border-color: #10b981;
+      background: #1E7B34;
+      border-color: #1E7B34;
       color: #ffffff;
     }
 
     .step-node.active .step-circle {
-      background: #2563eb;
-      border-color: #2563eb;
+      background: #0070C0;
+      border-color: #0070C0;
       color: #ffffff;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      box-shadow: 0 0 0 3px rgba(0, 112, 192, 0.22);
     }
 
     .step-label {
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 600;
-      color: #64748b;
+      color: #404040;
       line-height: 1.2;
     }
 
     .step-node.active .step-label {
-      color: #1e293b;
+      color: #0A2240;
       font-weight: 700;
     }
 
     .step-node.completed .step-label {
-      color: #059669;
+      color: #1E7B34;
     }
 
     .step-line {
       flex: 1;
       height: 2px;
-      background: #e2e8f0;
+      background: #C0C0C0;
       margin-top: -1.2rem;
       z-index: 1;
     }
 
     .step-line.completed {
-      background: #10b981;
+      background: #1E7B34;
     }
 
     /* Step Card Accordion / Section */
@@ -122,8 +124,8 @@
     }
 
     .step-card.locked {
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1 !important;
+      background: #EAF1F8;
+      border: 1px dashed #C0C0C0 !important;
     }
 
     /* Print View Riwayat */
@@ -149,8 +151,10 @@
     }
   </style>
 </head>
-<body class="bg-white">
+<body>
   <div class="page">
+    <!-- Navbar Resmi Publik & Portal ASN (Terpusat) -->
+    <div id="bpmp-public-navbar"></div>
     <!-- Page Body -->
     <div class="page-wrapper">
       <div class="container-xl py-3">
@@ -209,12 +213,13 @@
                           Lupa kata sandi?
                         </a>
                       </div>
-                      <div class="input-group input-group-flat">
+                      <div class="input-group">
                         <span class="input-group-text bg-white"><i class="ti ti-key text-muted"></i></span>
                         <input type="password" id="asnPasswordInput" class="form-control" placeholder="Masukkan kata sandi akun..." required>
-                        <span class="input-group-text bg-white cursor-pointer" onclick="togglePasswordVisibility()">
+                        <button type="button" class="btn bpmp-pw-toggle-btn" onclick="togglePasswordVisibility()" aria-label="Tampilkan password">
                           <i id="eyeIcon" class="ti ti-eye"></i>
-                        </span>
+                          <span id="eyeLabel" class="bpmp-pw-text">Tampilkan</span>
+                        </button>
                       </div>
                     </div>
 
@@ -224,27 +229,6 @@
                         <span>Masuk ke Portal Pegawai</span>
                         <i class="ti ti-arrow-right"></i>
                       </button>
-                    </div>
-
-                    <!-- Tombol Cepat Pengujian Smartphone (Hanya Tampil di Dev/Local) -->
-                    <div id="boxOneClickTesting" class="card bg-light-subtle border-primary-subtle p-2.5 rounded-3 mb-2 d-none">
-                      <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="fw-bold text-primary small d-flex align-items-center gap-1">
-                          <i class="ti ti-device-mobile"></i> Uji Coba Cepat di HP (1-Klik):
-                        </span>
-                        <span class="badge bg-primary-lt" style="font-size: 0.65rem;">Dev Only</span>
-                      </div>
-                      <div class="d-flex gap-1.5 flex-wrap">
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 flex-fill" onclick="fillTestUser('199508232024011001', 'Bpmp2026!')">
-                          <i class="ti ti-user-check me-0.5"></i> Sahrul
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 flex-fill" onclick="fillTestUser('198705122010011003', 'Bpmp2026!')">
-                          <i class="ti ti-user-check me-0.5"></i> ASN 1
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 flex-fill" onclick="fillTestUser('198902142014022001', 'Bpmp2026!')">
-                          <i class="ti ti-user-check me-0.5"></i> ASN 2
-                        </button>
-                      </div>
                     </div>
 
                   </form>
@@ -296,11 +280,11 @@
                   </div>
                 </div>
                 <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
-                  <a href="/peserta/riwayat" class="btn btn-outline-primary btn-sm" title="Buka Riwayat Pelatihan & Sertifikat">
+                  <a href="/peserta/riwayat" class="btn btn-outline-primary btn-sm">
                     <i class="ti ti-award me-1"></i> Riwayat Pelatihan
                   </a>
-                  <button type="button" class="btn btn-outline-secondary btn-sm" onclick="openChangePasswordModal()" title="Ubah Kata Sandi">
-                    <i class="ti ti-key me-1"></i> Ganti Password
+                  <button type="button" class="btn btn-outline-secondary btn-sm" onclick="openChangePasswordModal()">
+                    <i class="ti ti-key me-1"></i> Ubah Kata Sandi
                   </button>
                   <button type="button" class="btn btn-outline-danger btn-sm" onclick="handleLogout()">
                     <i class="ti ti-logout me-1"></i> Keluar
@@ -376,88 +360,100 @@
 
             <!-- Pesan Peringatan jika Kegiatan Belum/Sudah Lewat Waktu -->
             <div id="eventWindowAlert" class="alert alert-warning d-none mb-3" role="alert">
-              <div class="d-flex align-items-center">
-                <i class="ti ti-clock-pause font-24 me-2"></i>
-                <div>
-                  <h4 class="alert-title mb-0" id="eventWindowTitle">Sesi Presensi Belum Dibuka</h4>
-                  <div class="small" id="eventWindowMessage">Presensi mandiri hanya dapat dilakukan saat sesi kegiatan sedang berlangsung di aula.</div>
+              <div class="d-flex align-items-start gap-2">
+                <i class="ti ti-clock-pause fs-2 mt-0.5"></i>
+                <div class="flex-fill">
+                  <h4 class="alert-title mb-1" id="eventWindowTitle">Presensi Belum Dibuka</h4>
+                  <div id="eventWindowMessage">Presensi hanya dapat dilakukan saat kegiatan sedang berlangsung di aula.</div>
+                  <div id="eventWindowCountdown" class="mt-2 fw-bold font-monospace d-none" style="font-size: 1.25rem;">--:--:--</div>
                 </div>
               </div>
             </div>
 
-            <!-- 3. STEPPER HORIZONTAL -->
-            <div class="stepper-container mb-3 shadow-xs">
+            <!-- 3. STEPPER BESAR: "LANGKAH X DARI 3" -->
+            <div class="stepper-container mb-3 shadow-xs p-3 p-md-4">
+              <div class="text-center mb-3">
+                <span id="stepperProgressTitle" class="badge px-3 py-2 fw-bold" style="background-color: #EBF4FC; color: #00558F; border: 1px solid #4D9ED9; font-size: 1.05rem;">
+                  Langkah 1 dari 3 — Catat Kehadiran di Aula
+                </span>
+              </div>
               <div class="stepper-wrapper">
                 <!-- Step 1 -->
                 <div class="step-node active" id="stepperNode1">
                   <div class="step-circle" id="stepperCircle1">1</div>
-                  <div class="step-label">Presensi Aula</div>
+                  <div class="step-label" style="font-size: 0.95rem;">1. Kehadiran</div>
                 </div>
                 <div class="step-line" id="stepperLine1"></div>
                 <!-- Step 2 -->
                 <div class="step-node" id="stepperNode2">
                   <div class="step-circle" id="stepperCircle2">2</div>
-                  <div class="step-label">Laporan LPTI</div>
+                  <div class="step-label" style="font-size: 0.95rem;">2. Berkas LPTI</div>
                 </div>
                 <div class="step-line" id="stepperLine2"></div>
                 <!-- Step 3 -->
                 <div class="step-node" id="stepperNode3">
                   <div class="step-circle" id="stepperCircle3">3</div>
-                  <div class="step-label">E-Sertifikat</div>
+                  <div class="step-label" style="font-size: 0.95rem;">3. Sertifikat</div>
                 </div>
               </div>
             </div>
 
-            <!-- STEP 1 CONTENT: PRESENSI AULA -->
+            <!-- STEP 1 CONTENT: PRESENSI AULA (1 AKSI UTAMA + TAUTAN SEKUNDER) -->
             <div class="card mb-3 shadow-sm step-card" id="cardStep1">
-              <div class="card-header py-2.5 bg-light d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 small fw-bold text-primary">
-                  <i class="ti ti-qrcode me-1"></i> Langkah 1: Presensi Kehadiran di Aula BPMP
-                </h4>
+              <div class="card-header py-3 bg-light d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0 fw-bold text-primary">
+                  <i class="ti ti-qrcode me-1"></i> Langkah 1: Catat Kehadiran di Aula
+                </h3>
                 <span class="badge bg-primary text-white" id="badgeStep1Status">Aktif</span>
               </div>
-              <div class="card-body p-3">
+              <div class="card-body p-4">
                 
                 <!-- Box Interaktif Presensi (Hanya Buka Jika Belum Hadir) -->
                 <div id="attendanceActionBox">
-                  <div class="text-center py-2 mb-3">
-                    <i class="ti ti-device-projector text-primary font-40 mb-2"></i>
-                    <h5 class="mb-1">Konfirmasi Kehadiran Fisik di Aula</h5>
-                    <p class="text-secondary small mb-0">Arahkan kamera ke layar proyektor aula untuk memindai kode QR atau ketik token aktif 6-karakter.</p>
+                  <div class="text-center mb-3">
+                    <h4 class="fw-bold text-dark mb-1">Arahkan kamera ke Kode QR di Layar Aula</h4>
+                    <p class="text-secondary mb-0">QR adalah kode kotak hitam-putih yang tampil di layar depan aula.</p>
                   </div>
 
-                  <div class="row g-2 justify-content-center mb-3">
-                    <!-- Aksi Utama: Tombol Besar Pindai QR Live -->
+                  <!-- Satu Aksi Utama: Tombol Besar Catat Kehadiran -->
+                  <div class="row justify-content-center mb-3">
                     <div class="col-12 col-md-8">
-                      <button type="button" class="btn btn-primary w-100 py-2.5 touch-btn fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow-sm font-16" onclick="openCameraScanner()">
-                        <i class="ti ti-camera font-22"></i> <span>Pindai Kode QR Aula (Kamera Live)</span>
+                      <button type="button" id="btnOpenCameraScan" class="btn btn-primary w-100 fw-bold shadow-sm" onclick="openCameraScanner()">
+                        <i class="ti ti-camera fs-2 me-1"></i> <span>Catat Kehadiran</span>
                       </button>
                     </div>
-
-                    <!-- Aksi Sekunder: Foto QR via Kamera HP -->
-                    <div class="col-12 col-md-8">
-                      <label for="directQrFileInput" class="btn btn-outline-primary w-100 py-2 touch-btn fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow-xs cursor-pointer mb-0">
-                        <i class="ti ti-photo-camera font-20"></i> <span>Foto QR Proyektor via Kamera HP</span>
-                      </label>
-                      <input type="file" id="directQrFileInput" accept="image/*" capture="environment" class="d-none" onchange="handleQrFileSelected(this)">
-                    </div>
                   </div>
 
-                  <div class="hr-text my-2">atau ketik token numerik proyektor</div>
+                  <!-- Cara Lain sebagai Tautan Sekunder -->
+                  <div class="text-center d-flex flex-column align-items-center gap-2 mb-2">
+                    <label for="directQrFileInput" id="lblPhotoQrScan" class="btn btn-link fw-bold text-decoration-underline p-2 mb-0 cursor-pointer" style="color: #00558F; min-height: 44px !important;">
+                      <i class="ti ti-photo-camera me-1"></i> Cara lain: Foto QR dengan kamera HP
+                    </label>
+                    <input type="file" id="directQrFileInput" accept="image/*" capture="environment" class="d-none" onchange="handleQrFileSelected(this)">
 
-                  <div class="row justify-content-center">
-                    <div class="col-12 col-md-8">
-                      <div class="input-group mb-2">
-                        <input type="text" id="inputPresenceToken" class="form-control text-center font-monospace fw-bold font-18 text-uppercase" placeholder="Contoh: LPTI-27DD43" maxlength="15" autocomplete="off" autocapitalize="characters">
-                        <button class="btn btn-primary px-3 fw-bold touch-btn" type="button" id="btnSubmitPresence" onclick="submitPresenceToken()">
-                          Kirim Presensi
-                        </button>
+                    <button type="button" id="btnToggleManualCode" class="btn btn-link fw-bold text-decoration-underline p-2" style="color: #00558F; min-height: 44px !important;" onclick="toggleManualCodeInput(true)">
+                      <i class="ti ti-keyboard me-1"></i> Cara lain: Ketik kode angka/huruf dari layar aula
+                    </button>
+                  </div>
+
+                  <!-- Panel Ketik Kode Manual (Tampil saat dipilih atau dari parameter URL) -->
+                  <div id="manualCodePanel" class="d-none mt-3 p-3 rounded border" style="background-color: #EBF4FC;">
+                    <div class="row justify-content-center">
+                      <div class="col-12 col-md-8">
+                        <label for="inputPresenceToken" class="form-label">Ketik Kode yang Tampil di Layar Aula</label>
+                        <div class="input-group mb-2">
+                          <input type="text" id="inputPresenceToken" class="form-control text-center font-monospace fw-bold text-uppercase" placeholder="Contoh: LPTI-27DD43" maxlength="15" autocomplete="off" autocapitalize="characters">
+                          <button class="btn btn-primary fw-bold" type="button" id="btnSubmitPresence" onclick="submitPresenceToken()">
+                            Kirim Kode
+                          </button>
+                        </div>
+                        <div class="form-hint">Ketik 6 huruf/angka setelah tanda hubung (contoh: 27DD43) lalu tekan Kirim Kode.</div>
                       </div>
                     </div>
                   </div>
 
-                  <div id="alertDetectedToken" class="alert alert-info py-2 px-3 small d-none mx-auto" style="max-width: 500px;">
-                    <i class="ti ti-info-circle me-1"></i> Token aula terdeteksi dari tautan QR proyektor. Tekan Kirim untuk konfirmasi.
+                  <div id="alertDetectedToken" class="alert alert-info py-2 px-3 mt-3 d-none mx-auto" style="max-width: 560px;">
+                    <i class="ti ti-info-circle me-1"></i> Kode presensi dari layar aula sudah terisi otomatis. Tekan tombol <strong>Kirim Kode</strong> untuk menyimpan kehadiran.
                   </div>
                 </div>
 
@@ -761,42 +757,60 @@
   </div>
 
 
-  <!-- MODAL 1: KAMERA PEMINDAI QR AULA -->
-  <div class="modal modal-blur fade" id="cameraScannerModal" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+  <!-- MODAL 1: KAMERA PEMINDAI QR AULA (PANDUAN IZIN KAMERA & FALLBACK KETIK KODE) -->
+  <div class="modal modal-blur fade" id="cameraScannerModal" tabindex="-1" role="dialog" aria-modal="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
-        <div class="modal-header bg-primary text-white py-2">
-          <h5 class="modal-title small fw-bold">
+        <div class="modal-header py-3" style="background-color: #0A2240; color: #FFFFFF; border-bottom: 3px solid #F2A900;">
+          <h4 class="modal-title fw-bold text-white mb-0">
             <i class="ti ti-camera me-1"></i> Pindai Kode QR Aula
-          </h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="stopCameraScanner()" aria-label="Close"></button>
+          </h4>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="stopCameraScanner()" aria-label="Tutup"></button>
         </div>
-        <div class="modal-body p-2 text-center">
-          <div id="cameraQrReader" style="width: 100%; min-height: 250px; background: #000; border-radius: 8px; overflow: hidden; position: relative;"></div>
-          <div id="scannerLoadingStatus" class="small text-secondary mt-2">
-            Mengaktifkan kamera pemindai...
-          </div>
-          <div id="scannerErrorMessage" class="alert alert-danger py-1 px-2 small mt-2 d-none">
-            <span id="scannerErrorText">Kamera tidak dapat diakses.</span>
+        <div class="modal-body p-3">
+          <!-- Panduan Izin Kamera Jelas untuk Lansia -->
+          <div class="alert alert-warning mb-3" id="cameraPermissionGuide">
+            <div class="fw-bold mb-1"><i class="ti ti-shield-check me-1"></i> Cara Mengizinkan Kamera HP:</div>
+            <ol class="mb-0 ps-3" style="line-height: 1.55;">
+              <li>Bila muncul pertanyaan izin kamera di layar HP, ketuk tombol <strong>Izinkan (Allow)</strong>.</li>
+              <li>Arahkan kamera ke kotak QR di layar depan aula sampai berbunyi/terbaca otomatis.</li>
+              <li>Jika kamera tidak muncul atau diblokir, pilih tombol <strong>Ketik Kode dari Layar</strong> di bawah.</li>
+            </ol>
           </div>
 
-          <!-- Pilihan Buka Kamera HP Langsung -->
-          <div class="mt-2 pt-2 border-top">
-            <label for="qrFileInput" class="btn btn-primary btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-1 cursor-pointer shadow-xs mb-1 touch-btn">
-              <i class="ti ti-camera font-20"></i> <span>Buka Kamera HP / Foto QR Proyektor</span>
+          <div id="cameraQrReader" style="width: 100%; min-height: 340px; background: #051329; border-radius: 12px; overflow: hidden; position: relative; border: 2px solid #0A2240;"></div>
+          <div id="scannerLoadingStatus" class="text-dark fw-bold text-center mt-2 fs-4">
+            Arahkan ke kode di layar
+          </div>
+
+          <div id="scannerErrorMessage" class="alert alert-danger mt-3 d-none">
+            <div class="fw-bold mb-1"><i class="ti ti-camera-off me-1"></i> Kamera Tidak Dapat Dibuka</div>
+            <div id="scannerErrorText" class="mb-2">Izin kamera belum diberikan atau browser tidak mengizinkan kamera.</div>
+            <div class="fw-semibold">Langkah berikutnya: Gunakan tombol <strong>Ketik Kode dari Layar</strong> atau <strong>Foto QR dengan Kamera HP</strong> di bawah ini.</div>
+          </div>
+
+          <!-- Tombol Fallback Jelas -->
+          <div class="d-grid gap-2 mt-3 pt-3 border-top">
+            <button type="button" class="btn btn-primary fw-bold" onclick="fallbackToManualCodeFromCamera()">
+              <i class="ti ti-keyboard me-1"></i> Ketik Kode dari Layar Aula (Tanpa Kamera)
+            </button>
+            <label for="qrFileInput" class="btn btn-outline-primary fw-bold cursor-pointer mb-0">
+              <i class="ti ti-photo-camera me-1"></i> Foto QR dengan Kamera HP
             </label>
             <input type="file" id="qrFileInput" accept="image/*" capture="environment" class="d-none" onchange="handleQrFileSelected(this)">
-            <div class="text-muted small" style="font-size: 0.72rem;">
-              Solusi cepat: Foto langsung layar proyektor aula dari kamera HP Anda.
-            </div>
           </div>
         </div>
-        <div class="modal-footer py-1 d-flex justify-content-between align-items-center">
-          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="switchCameraFacing()">
-            <i class="ti ti-switch-horizontal me-1"></i> Ganti Kamera
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" onclick="stopCameraScanner()">
-            Tutup
+        <div class="modal-footer p-3 bg-light d-flex flex-wrap justify-content-between gap-2">
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary fw-semibold" id="btnScannerTorch" onclick="toggleScannerTorch()" aria-pressed="false">
+              <i class="ti ti-bulb me-1"></i> <span id="scannerTorchLabel">Nyalakan Senter</span>
+            </button>
+            <button type="button" class="btn btn-outline-secondary" onclick="switchCameraFacing()">
+              <i class="ti ti-switch-horizontal me-1"></i> Ganti Kamera
+            </button>
+          </div>
+          <button type="button" class="btn btn-outline-dark fw-bold" data-bs-dismiss="modal" onclick="stopCameraScanner()">
+            <i class="ti ti-arrow-left me-1"></i> Kembali
           </button>
         </div>
       </div>
@@ -877,8 +891,9 @@
     }
   </script>
   <!-- Components & Layout Helpers -->
-  <script src="/js/components.js"></script>
-  <script src="/js/layout.js"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/public-navbar.js?v=2.0"></script>
+  <script src="/js/layout.js?v=3.1"></script>
   <script src="/pwa-install.js"></script>
 
   <!-- Fallback loader untuk html5-qrcode -->
@@ -1005,8 +1020,11 @@
           localStorage.setItem('bpmp_auth_nip', currentAuthUser.nip);
           localStorage.setItem('bpmp_auth_user', JSON.stringify(currentAuthUser));
           sessionStorage.setItem('bpmp_auth_user', JSON.stringify(currentAuthUser));
+          if (data.sessionExpiresAt && window.BPMPComponents) {
+            BPMPComponents.setSessionExpiry('pegawai', data.sessionExpiresAt);
+          }
+          window.dispatchEvent(new CustomEvent('bpmp:userChanged'));
 
-          // Cek apakah pegawai WAJIB ganti kata sandi
           // Cek apakah pegawai WAJIB ganti kata sandi
           if (data.mustChangePassword || data.wajib_ganti_password || currentAuthUser.wajib_ganti_password) {
             openChangePasswordModal(true);
@@ -1172,17 +1190,55 @@
       }
     }
 
+    let serverOffsetMs = 0;
+    let empCountdownTimer = null;
+
+    function getServerNowMs() {
+      return Date.now() + serverOffsetMs;
+    }
+
+    function formatServerCountdown(ms) {
+      if (!ms || ms <= 0) return '00:00:00';
+      const sec = Math.floor(ms / 1000);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return [h, m, s].map(x => String(x).padStart(2, '0')).join(':');
+    }
+
+    function setPresenceButtonsEnabled(enabled) {
+      const btnCam = document.getElementById('btnOpenCameraScan');
+      const lblPhoto = document.getElementById('lblPhotoQrScan');
+      const btnManual = document.getElementById('btnToggleManualCode');
+      const fileInp = document.getElementById('directQrFileInput');
+      const tokenInp = document.getElementById('inputPresenceToken');
+      const btnSubmit = document.getElementById('btnSubmitPresence');
+      if (btnCam) btnCam.disabled = !enabled;
+      if (btnManual) btnManual.disabled = !enabled;
+      if (fileInp) fileInp.disabled = !enabled;
+      if (tokenInp) tokenInp.disabled = !enabled;
+      if (btnSubmit) btnSubmit.disabled = !enabled;
+      if (lblPhoto) {
+        lblPhoto.classList.toggle('disabled', !enabled);
+        lblPhoto.style.pointerEvents = enabled ? 'auto' : 'none';
+        lblPhoto.style.opacity = enabled ? '1' : '0.55';
+      }
+    }
+
     async function syncCurrentProfile() {
       if (!currentAuthUser) return;
       try {
         const queryEv = currentEvent?.id ? '?eventId=' + encodeURIComponent(currentEvent.id) : '';
         const res = await fetch('/api/employees/' + currentAuthUser.nip + queryEv);
         const data = await res.json();
+        if (typeof data.serverTimeMs === 'number') {
+          serverOffsetMs = data.serverTimeMs - Date.now();
+        }
         if (data.success && data.employee) {
           currentAuthUser = { ...currentAuthUser, ...data.employee };
           if (data.event) {
             currentEvent = data.event;
-            derivedEventStatus = data.derivedStatus;
+            derivedEventStatus = data.derivedStatus || data.event.derivedStatus;
             renderEventBanner(currentEvent, derivedEventStatus);
           }
           renderEmployeeProfile(currentAuthUser);
@@ -1195,48 +1251,79 @@
       document.getElementById('eventCategoryBadge').textContent = evt.category || 'Pelatihan ASN';
       document.getElementById('eventTitleBanner').textContent = evt.title;
       document.getElementById('eventScheduleBanner').innerHTML = '<i class="ti ti-calendar me-1"></i> ' + (evt.schedule || 'Setiap Senin, Pukul 07.30 WITA') + ' &bull; ' + (evt.location || 'Aula Utama BPMP Sultra');
-      document.getElementById('eventJpBadge').textContent = (evt.jp || 2) + ' JP';
+      document.getElementById('eventJpBadge').textContent = (evt.jp || 2) + ' JP (Jam Pelajaran)';
 
-      // Status Turunan Event
       const statusBadge = document.getElementById('eventDerivedStatusBadge');
       const windowAlert = document.getElementById('eventWindowAlert');
       const windowTitle = document.getElementById('eventWindowTitle');
       const windowMsg = document.getElementById('eventWindowMessage');
+      const countdownEl = document.getElementById('eventWindowCountdown');
 
-      const isCompleted = evt.status === 'completed';
-      const isOngoing = derived ? derived.status === 'Berlangsung' : (evt.active && !isCompleted);
+      const code = derived?.code || (evt.status === 'completed' ? 'selesai' : (evt.active ? 'berlangsung' : 'belum_dimulai'));
+      const isCompleted = code === 'selesai';
+      const isOngoing = code === 'berlangsung';
 
       if (statusBadge) {
         if (isCompleted) {
-          statusBadge.className = 'badge bg-secondary text-white';
-          statusBadge.innerHTML = '<i class="ti ti-lock me-1"></i> Selesai (Arsip)';
+          statusBadge.className = 'badge bg-primary-lt';
+          statusBadge.innerHTML = '<i class="ti ti-flag-check me-1"></i> Selesai';
         } else if (isOngoing) {
-          statusBadge.className = 'badge bg-green text-green-fg';
-          statusBadge.innerHTML = '<i class="ti ti-circle-filled me-1"></i> Sedang Berlangsung';
+          statusBadge.className = 'badge bg-success text-white';
+          statusBadge.innerHTML = '<i class="ti ti-player-play me-1"></i> Sedang Berlangsung';
         } else {
-          statusBadge.className = 'badge bg-azure text-white';
-          statusBadge.innerHTML = '<i class="ti ti-calendar me-1"></i> Akan Datang';
+          statusBadge.className = 'badge bg-warning-lt';
+          statusBadge.innerHTML = '<i class="ti ti-calendar-time me-1"></i> Belum Dimulai';
         }
       }
 
-      // Kunci presensi di UI jika di luar jendela waktu
-      const attendanceBtn = document.getElementById('btnSubmitPresence');
+      if (empCountdownTimer) {
+        clearInterval(empCountdownTimer);
+        empCountdownTimer = null;
+      }
+
       if (windowAlert) {
         if (isCompleted) {
-          windowAlert.className = 'alert alert-secondary mb-3';
+          windowAlert.className = 'alert alert-danger mb-3';
           windowAlert.classList.remove('d-none');
-          if (windowTitle) windowTitle.textContent = 'Kegiatan Selesai (Arsip Resmi)';
-          if (windowMsg) windowMsg.textContent = 'Sesi presensi mandiri telah ditutup karena kegiatan telah selesai dilaksanakan.';
-          if (attendanceBtn) attendanceBtn.disabled = true;
+          if (windowTitle) windowTitle.textContent = 'Presensi Sudah Ditutup';
+          if (windowMsg) windowMsg.textContent = derived?.reason || 'Kegiatan telah selesai dilaksanakan. Presensi sudah ditutup.';
+          if (countdownEl) countdownEl.classList.add('d-none');
+          setPresenceButtonsEnabled(false);
         } else if (!isOngoing) {
           windowAlert.className = 'alert alert-warning mb-3';
           windowAlert.classList.remove('d-none');
-          if (windowTitle) windowTitle.textContent = 'Sesi Presensi Belum Dibuka';
-          if (windowMsg) windowMsg.textContent = derived?.reason || 'Presensi aula hanya aktif saat kegiatan sedang berlangsung.';
-          if (attendanceBtn) attendanceBtn.disabled = true;
+          if (windowTitle) {
+            windowTitle.textContent = derived?.opensAtText
+              ? `Presensi Dibuka Pukul ${derived.opensAtText}`
+              : 'Presensi Belum Dibuka';
+          }
+          if (windowMsg) windowMsg.textContent = derived?.reason || 'Tombol catat kehadiran akan aktif otomatis saat kegiatan dimulai.';
+          setPresenceButtonsEnabled(false);
+
+          const startIso = derived?.jamMulai || evt.jamMulai;
+          const startMs = startIso ? Date.parse(startIso) : NaN;
+          if (countdownEl && !isNaN(startMs)) {
+            countdownEl.classList.remove('d-none');
+            const tick = () => {
+              const diff = startMs - getServerNowMs();
+              if (diff <= 0) {
+                countdownEl.textContent = 'Memeriksa pembukaan presensi...';
+                clearInterval(empCountdownTimer);
+                empCountdownTimer = null;
+                syncCurrentProfile();
+              } else {
+                countdownEl.textContent = `Dibuka dalam: ${formatServerCountdown(diff)}`;
+              }
+            };
+            tick();
+            empCountdownTimer = setInterval(tick, 1000);
+          } else if (countdownEl) {
+            countdownEl.classList.add('d-none');
+          }
         } else {
           windowAlert.classList.add('d-none');
-          if (attendanceBtn) attendanceBtn.disabled = false;
+          if (countdownEl) countdownEl.classList.add('d-none');
+          setPresenceButtonsEnabled(true);
         }
       }
     }
@@ -1336,6 +1423,27 @@
       const badge1 = document.getElementById('badgeStep1Status');
       const badge2 = document.getElementById('badgeStep2Status');
       const badge3 = document.getElementById('badgeStep3Status');
+
+      // Update judul besar "Langkah X dari 3"
+      const progTitle = document.getElementById('stepperProgressTitle');
+      if (progTitle) {
+        if (!isAttended) {
+          progTitle.textContent = 'Langkah 1 dari 3 — Catat Kehadiran di Aula';
+          progTitle.style.backgroundColor = '#EBF4FC';
+          progTitle.style.color = '#00558F';
+          progTitle.style.borderColor = '#4D9ED9';
+        } else if (!isLptiApproved) {
+          progTitle.textContent = 'Langkah 2 dari 3 — Unggah Berkas LPTI (Laporan Tindak Lanjut)';
+          progTitle.style.backgroundColor = '#FFF9E6';
+          progTitle.style.color = '#4D3500';
+          progTitle.style.borderColor = '#F2A900';
+        } else {
+          progTitle.textContent = 'Langkah 3 dari 3 — Semua Selesai, Unduh Sertifikat';
+          progTitle.style.backgroundColor = '#EAF6ED';
+          progTitle.style.color = '#1E7B34';
+          progTitle.style.borderColor = '#1E7B34';
+        }
+      }
 
       // Step 1 State
       if (isAttended) {
@@ -1589,18 +1697,21 @@
 
           tbody.innerHTML = history.map(item => {
             const attBadge = item.attended 
-              ? '<span class="badge bg-green-lt text-green fw-bold"><i class="ti ti-check me-0.5"></i> Hadir</span>'
-              : '<span class="badge bg-secondary-lt text-secondary">Tidak Hadir</span>';
+              ? '<span class="badge bg-success-lt fw-bold"><i class="ti ti-circle-check me-1"></i> Hadir</span>'
+              : '<span class="badge bg-secondary-lt"><i class="ti ti-minus me-1"></i> Tidak Hadir</span>';
 
             let lptiBadge = '';
             if (item.lptiStatus === 'approved') {
-              lptiBadge = '<span class="badge bg-teal-lt text-teal fw-bold">Disetujui</span>';
+              lptiBadge = '<span class="badge bg-success-lt fw-bold"><i class="ti ti-check me-1"></i> Disetujui</span>';
             } else if (item.lptiStatus === 'pending') {
-              lptiBadge = '<span class="badge bg-warning-lt text-warning fw-bold">Perlu Dikurasi</span>';
+              lptiBadge = '<span class="badge bg-warning-lt fw-bold"><i class="ti ti-clock me-1"></i> Perlu Dikurasi</span>';
             } else if (item.lptiStatus === 'revision') {
-              lptiBadge = `<span class="badge bg-danger-lt text-danger fw-bold" title="${item.lptiRevisionNote}">Revisi</span>`;
+              const revNoteHtml = item.lptiRevisionNote
+                ? `<div class="text-danger fw-semibold mt-1" style="font-size: 0.85rem;">Catatan perbaikan: ${escapeHtml(item.lptiRevisionNote)}</div>`
+                : '';
+              lptiBadge = `<span class="badge bg-danger-lt fw-bold"><i class="ti ti-alert-triangle me-1"></i> Perlu Diperbaiki</span>${revNoteHtml}`;
             } else {
-              lptiBadge = '<span class="badge bg-secondary-lt text-secondary">Belum Diunggah</span>';
+              lptiBadge = '<span class="badge bg-secondary-lt"><i class="ti ti-minus me-1"></i> Belum Diunggah</span>';
             }
 
             let certAction = '';
@@ -1739,6 +1850,24 @@
       }
     }
 
+    function toggleManualCodeInput(forceOpen) {
+      const panel = document.getElementById('manualCodePanel');
+      if (!panel) return;
+      const shouldShow = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('d-none');
+      panel.classList.toggle('d-none', !shouldShow);
+      if (shouldShow) {
+        const inp = document.getElementById('inputPresenceToken');
+        setTimeout(() => inp?.focus(), 50);
+      }
+    }
+
+    function fallbackToManualCodeFromCamera() {
+      stopCameraScanner();
+      const modal = getBsModal('cameraScannerModal');
+      if (modal) modal.hide();
+      toggleManualCodeInput(true);
+    }
+
     // Kamera Scanner Live
     function openCameraScanner() {
       const modal = getBsModal('cameraScannerModal');
@@ -1746,12 +1875,55 @@
       startCameraScanner();
     }
 
+    let scannerTorchOn = false;
+
+    function updateTorchButtonUi() {
+      const btn = document.getElementById('btnScannerTorch');
+      const lbl = document.getElementById('scannerTorchLabel');
+      if (btn) btn.setAttribute('aria-pressed', scannerTorchOn ? 'true' : 'false');
+      if (btn) btn.className = scannerTorchOn ? 'btn btn-primary fw-semibold' : 'btn btn-outline-primary fw-semibold';
+      if (lbl) lbl.textContent = scannerTorchOn ? 'Matikan Senter' : 'Nyalakan Senter';
+    }
+
+    async function toggleScannerTorch() {
+      const nextState = !scannerTorchOn;
+      try {
+        if (html5QrScanner && typeof html5QrScanner.applyVideoConstraints === 'function') {
+          await html5QrScanner.applyVideoConstraints({
+            torch: nextState,
+            advanced: [{ torch: nextState }]
+          });
+          scannerTorchOn = nextState;
+          updateTorchButtonUi();
+          return;
+        }
+        const videoEl = document.querySelector('#cameraQrReader video');
+        const track = videoEl && videoEl.srcObject ? videoEl.srcObject.getVideoTracks()[0] : null;
+        if (track && typeof track.applyConstraints === 'function') {
+          const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+          if (!caps.torch) {
+            showToast('Perangkat/kamera ini tidak mendukung senter otomatis.', 'warning');
+            return;
+          }
+          await track.applyConstraints({ advanced: [{ torch: nextState }] });
+          scannerTorchOn = nextState;
+          updateTorchButtonUi();
+          return;
+        }
+        showToast('Senter belum tersedia sebelum kamera aktif.', 'warning');
+      } catch (_) {
+        showToast('Senter tidak didukung oleh browser/kamera ini.', 'warning');
+      }
+    }
+
     function startCameraScanner() {
       const readerEl = document.getElementById('cameraQrReader');
       const statusEl = document.getElementById('scannerLoadingStatus');
       const errBox = document.getElementById('scannerErrorMessage');
+      scannerTorchOn = false;
+      updateTorchButtonUi();
       if (errBox) errBox.classList.add('d-none');
-      if (statusEl) statusEl.textContent = 'Mengaktifkan kamera pemindai...';
+      if (statusEl) statusEl.textContent = 'Menyiapkan kamera... Arahkan ke kode di layar';
 
       if (typeof Html5Qrcode === 'undefined') {
         if (errBox) {
@@ -1766,7 +1938,14 @@
       }
 
       html5QrScanner = new Html5Qrcode('cameraQrReader');
-      const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+      const config = {
+        fps: 10,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+          const size = Math.max(240, Math.min(340, Math.floor(minEdge * 0.82)));
+          return { width: size, height: size };
+        }
+      };
 
       html5QrScanner.start(
         { facingMode: currentCameraFacing },
@@ -1780,7 +1959,7 @@
         },
         () => {}
       ).then(() => {
-        if (statusEl) statusEl.textContent = 'Arahkan kamera ke layar proyektor aula.';
+        if (statusEl) statusEl.textContent = 'Arahkan ke kode di layar';
       }).catch(err => {
         if (errBox) {
           errBox.classList.remove('d-none');
@@ -1790,6 +1969,8 @@
     }
 
     function stopCameraScanner() {
+      scannerTorchOn = false;
+      updateTorchButtonUi();
       if (html5QrScanner) {
         try {
           html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
@@ -1966,6 +2147,7 @@
       document.getElementById('loginCardSection')?.classList.remove('d-none');
 
       showToast('Anda telah keluar dari akun pegawai.', 'info');
+      window.dispatchEvent(new CustomEvent('bpmp:userChanged'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (window.BPMPLayout) {
         BPMPLayout.init({ role: 'pegawai', activeMenu: 'dashboard', user: null });
@@ -1981,6 +2163,8 @@
         pendingScannedToken = tokenParam;
         pendingScannedEventId = eventParam;
         document.getElementById('loginQrAlert')?.classList.remove('d-none');
+        document.getElementById('manualCodePanel')?.classList.remove('d-none');
+        document.getElementById('alertDetectedToken')?.classList.remove('d-none');
         const tokenInput = document.getElementById('inputPresenceToken');
         if (tokenInput) tokenInput.value = tokenParam;
       }
@@ -1997,10 +2181,20 @@
             }
             localStorage.setItem('bpmp_auth_user', JSON.stringify(currentAuthUser));
             localStorage.setItem('bpmp_auth_nip', currentAuthUser.nip);
+            window.dispatchEvent(new CustomEvent('bpmp:userChanged'));
             if (data.event) currentEvent = data.event;
             renderEmployeeProfile(currentAuthUser);
           }
         } catch (e) {}
+
+        // Sinkronkan masa berlaku sesi agar peringatan sebelum habis aktif
+        try {
+          const chkRes = await fetch('/api/auth/employee-check');
+          const chkData = await chkRes.json();
+          if (chkData.success && chkData.sessionExpiresAt && window.BPMPComponents) {
+            BPMPComponents.setSessionExpiry('pegawai', chkData.sessionExpiresAt);
+          }
+        } catch (_) {}
 
         if (tokenParam) {
           await submitPresenceDirect(tokenParam, eventParam);
@@ -2012,10 +2206,12 @@
     function togglePasswordVisibility() {
       const pwInput = document.getElementById('asnPasswordInput');
       const icon = document.getElementById('eyeIcon');
+      const lbl = document.getElementById('eyeLabel');
       if (!pwInput) return;
       const isPw = pwInput.type === 'password';
       pwInput.type = isPw ? 'text' : 'password';
       if (icon) icon.className = isPw ? 'ti ti-eye-off' : 'ti ti-eye';
+      if (lbl) lbl.textContent = isPw ? 'Sembunyikan' : 'Tampilkan';
     }
 
     function getBsModal(element) {
@@ -2027,26 +2223,17 @@
       return null;
     }
 
-    function showToast(message, type = 'info') {
+    function showToast(message, type = 'info', nextStep = '') {
+      if (window.BPMPComponents && typeof window.BPMPComponents.showToast === 'function') {
+        window.BPMPComponents.showToast(message, type, nextStep);
+        return;
+      }
       const container = document.getElementById('toastContainer');
       if (!container) return;
       const toast = document.createElement('div');
-      
-      let icon = '<i class="ti ti-info-circle text-info me-2 font-20"></i>';
-      if (type === 'success') icon = '<i class="ti ti-circle-check text-success me-2 font-20"></i>';
-      if (type === 'error') icon = '<i class="ti ti-alert-circle text-danger me-2 font-20"></i>';
-
-      toast.className = 'toast-box p-3 bg-white border shadow-sm rounded mb-2 d-flex align-items-center';
-      toast.style.minWidth = '280px';
-      toast.innerHTML = `${icon} <span class="small fw-bold">${message}</span>`;
-
+      toast.className = 'alert bpmp-persistent-alert p-3 mb-2';
+      toast.innerHTML = `<div class="fw-bold mb-1">${escapeHtml(message)}</div><button type="button" class="btn btn-sm btn-outline-dark" onclick="this.parentElement.remove()">Tutup</button>`;
       container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.transition = 'all 0.3s ease';
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
     }
   </script>
 </body>

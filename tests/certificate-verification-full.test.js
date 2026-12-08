@@ -7,12 +7,12 @@ if (typeof process.loadEnvFile === 'function') {
   try { process.loadEnvFile(); } catch (e) {}
 }
 
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 const certCrypto = require('../cert-crypto');
 const certificateService = require('../services/certificate');
 
-// Isolasi adapter lokal untuk unit test agar instan tanpa timeout jaringan
-db.setSupabaseInstance(null);
+// Isolasi SQLite :memory: untuk unit test agar instan & tidak menyentuh data produksi
+db.setDatabasePath(':memory:');
 
 test('SUITE: Pengujian Fitur Verifikasi E-Sertifikat & Data Dummy Dicoding-Style', async (t) => {
 

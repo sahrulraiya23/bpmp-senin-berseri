@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const fs = require('fs');
 const certificateService = require('../services/certificate');
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 test('SUITE: Fitur E-Sertifikat Terkunci & Keabsahan Verifikasi', async (t) => {
-  db.setSupabaseInstance(null);
+  db.setDatabasePath(':memory:');
 
   await t.test('1. Preset Templates: Menyiapkan preset resmi (A, B, C, D, E) dengan QR kiri/kanan', async () => {
     const presets = certificateService.PRESET_TEMPLATES;

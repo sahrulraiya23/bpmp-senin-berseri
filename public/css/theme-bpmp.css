@@ -1,0 +1,1254 @@
+/*
+ * BPMP Senin Berseri — Tema Warna Resmi & Tipografi Aksesibel (WCAG AA)
+ * Satu berkas tema untuk seluruh peran:
+ * Superadmin, Kepegawaian, Pegawai, Publik (/sertifikat), & Layar Aula (/proyektor).
+ *
+ * Dimuat setelah tabler.min.css untuk menimpa variabel Tabler.
+ */
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-next-latin.woff2') format('woff2');
+}
+
+:root {
+  /* ==============================================================
+     0. TIPOGRAFI TUNGGAL SELF-HOSTED (Atkinson Hyperlegible Next)
+     ============================================================== */
+  --bpmp-font-sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --tblr-font-sans-serif: var(--bpmp-font-sans);
+  --tblr-body-font-family: var(--bpmp-font-sans);
+  --bs-font-sans-serif: var(--bpmp-font-sans);
+  --bs-body-font-family: var(--bpmp-font-sans);
+  --bpmp-sidebar-w: 17rem;
+  --bpmp-sidebar-collapsed-w: 4.5rem;
+
+  /* ==============================================================
+     1. PALET TOKEN WARNA RESMI BPMP SULTRA (STRICT 13 WARNA)
+     ============================================================== */
+  /* Biru Utama */
+  --bpmp-blue-950: #0A2240;
+  --bpmp-blue-700: #00558F;
+  --bpmp-blue-500: #0070C0;
+  --bpmp-blue-300: #0070C0;
+  --bpmp-blue-200: #EBF4FC;
+  --bpmp-blue-100: #EBF4FC;
+  --bpmp-blue-50:  #EBF4FC;
+
+  /* Emas */
+  --bpmp-gold-900: #121212;
+  --bpmp-gold-700: #F2A900;
+  --bpmp-gold-500: #F2A900;
+  --bpmp-gold-300: #F2A900;
+  --bpmp-gold-200: #F2A900;
+  --bpmp-gold-50:  rgba(242, 169, 0, 0.14);
+
+  /* Biru Tua Laut */
+  --bpmp-navy-950: #0A2240;
+  --bpmp-navy-800: #11458A;
+  --bpmp-navy-700: #11458A;
+  --bpmp-navy-400: #0070C0;
+  --bpmp-navy-200: #EBF4FC;
+  --bpmp-navy-50:  #F5F5F5;
+
+  /* Netral */
+  --bpmp-neutral-900: #121212;
+  --bpmp-neutral-800: #121212;
+  --bpmp-neutral-700: #404040;
+  --bpmp-neutral-500: #404040;
+  --bpmp-neutral-300: #C0C0C0;
+  --bpmp-neutral-100: #F5F5F5;
+
+  /* Pelengkap */
+  --bpmp-success:     #1E7B34;
+  --bpmp-success-bg:  rgba(30, 123, 52, 0.10);
+  --bpmp-error:       #B3261E;
+  --bpmp-error-bg:    rgba(179, 38, 30, 0.10);
+
+  /* Token Semantik (Kerangka Terang) */
+  --bpmp-navbar-bg:          #FFFFFF;
+  --bpmp-navbar-bg-alt:      #F5F5F5;
+  --bpmp-navbar-fg:          var(--bpmp-blue-950);
+  --bpmp-page-bg:            var(--bpmp-neutral-100);
+  --bpmp-surface-bg:         #FFFFFF;
+  --bpmp-highlight-bg:       var(--bpmp-blue-50);
+  --bpmp-text-primary:       var(--bpmp-neutral-900);
+  --bpmp-text-secondary:     var(--bpmp-neutral-700);
+  --bpmp-icon-muted:         var(--bpmp-blue-700);
+  --bpmp-border:             var(--bpmp-neutral-300);
+
+  /* ==============================================================
+     2. OVERRIDE VARIABEL TABLER BOOTSTRAP 5
+     ============================================================== */
+  --tblr-primary:              var(--bpmp-blue-500);
+  --tblr-primary-rgb:          0, 112, 192;
+  --tblr-primary-fg:           #FFFFFF;
+  --tblr-primary-darken:       var(--bpmp-blue-700);
+  --tblr-primary-lighten:      var(--bpmp-blue-300);
+  --tblr-primary-lt:           var(--bpmp-blue-50);
+  --tblr-primary-text-emphasis: var(--bpmp-blue-700);
+  --tblr-primary-bg-subtle:    var(--bpmp-blue-50);
+  --tblr-primary-border-subtle: var(--bpmp-blue-200);
+
+  --tblr-secondary:            var(--bpmp-neutral-700);
+  --tblr-secondary-rgb:        64, 64, 64;
+  --tblr-secondary-color:      var(--bpmp-neutral-700);
+  --tblr-muted:                var(--bpmp-neutral-700);
+
+  --tblr-link-color:           var(--bpmp-blue-700);
+  --tblr-link-color-rgb:       0, 85, 143;
+  --tblr-link-hover-color:     var(--bpmp-blue-950);
+  --tblr-link-hover-color-rgb: 10, 34, 64;
+
+  --tblr-body-bg:              var(--bpmp-neutral-100);
+  --tblr-body-bg-rgb:          245, 245, 245;
+  --tblr-body-color:           var(--bpmp-neutral-900);
+  --tblr-body-color-rgb:       18, 18, 18;
+  --tblr-emphasis-color:       var(--bpmp-neutral-900);
+  --tblr-card-bg:              #FFFFFF;
+  --tblr-bg-surface:           #FFFFFF;
+  --tblr-bg-surface-secondary: var(--bpmp-navy-50);
+
+  --tblr-border-color:         var(--bpmp-neutral-300);
+  --tblr-border-color-translucent: rgba(192, 192, 192, 0.85);
+  --tblr-highlight-bg:         var(--bpmp-blue-50);
+
+  --tblr-success:              var(--bpmp-success);
+  --tblr-success-rgb:          30, 123, 52;
+  --tblr-success-fg:           #FFFFFF;
+  --tblr-success-lt:           var(--bpmp-success-bg);
+  --tblr-success-text-emphasis: var(--bpmp-success);
+  --tblr-success-bg-subtle:    var(--bpmp-success-bg);
+
+  --tblr-warning:              var(--bpmp-gold-500);
+  --tblr-warning-rgb:          242, 169, 0;
+  --tblr-warning-fg:           var(--bpmp-neutral-900);
+  --tblr-warning-lt:           var(--bpmp-gold-50);
+  --tblr-warning-text-emphasis: var(--bpmp-gold-900);
+  --tblr-warning-bg-subtle:    var(--bpmp-gold-50);
+  --tblr-warning-border-subtle: var(--bpmp-gold-500);
+
+  --tblr-danger:               var(--bpmp-error);
+  --tblr-danger-rgb:           179, 38, 30;
+  --tblr-danger-fg:            #FFFFFF;
+  --tblr-danger-lt:            var(--bpmp-error-bg);
+  --tblr-danger-text-emphasis: var(--bpmp-error);
+  --tblr-danger-bg-subtle:     var(--bpmp-error-bg);
+
+  --tblr-info:                 var(--bpmp-blue-700);
+  --tblr-info-rgb:             0, 85, 143;
+  --tblr-info-fg:              #FFFFFF;
+  --tblr-info-lt:              var(--bpmp-blue-50);
+  --tblr-info-text-emphasis:   var(--bpmp-blue-700);
+  --tblr-info-bg-subtle:       var(--bpmp-blue-50);
+}
+
+/* ==============================================================
+   3. HALAMAN, KARTU, BORDER & TIPOGRAFI DASAR
+   ============================================================== */
+html,
+body:not([data-bs-theme="dark"]),
+body:not([data-bs-theme="dark"]) .page,
+body:not([data-bs-theme="dark"]) .page-wrapper,
+body:not([data-bs-theme="dark"]) .layout-boxed .page {
+  background-color: var(--bpmp-page-bg) !important;
+  background: var(--bpmp-page-bg) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+
+.card,
+.modal-content,
+.dropdown-menu {
+  background-color: var(--bpmp-surface-bg) !important;
+  border-color: var(--bpmp-border) !important;
+  color: var(--bpmp-text-primary);
+}
+
+.card-header,
+.card-footer,
+.modal-header,
+.modal-footer,
+.border,
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+  border-color: var(--bpmp-border) !important;
+}
+
+.card-footer.bg-light,
+.card-header.bg-light {
+  background-color: var(--bpmp-navy-50) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+
+a {
+  color: var(--bpmp-blue-700);
+}
+a:hover {
+  color: var(--bpmp-blue-950);
+}
+
+.text-primary {
+  color: var(--bpmp-blue-700) !important;
+}
+.text-dark {
+  color: var(--bpmp-text-primary) !important;
+}
+.text-secondary,
+.text-muted,
+.form-hint,
+.page-pretitle {
+  color: var(--bpmp-text-secondary) !important;
+}
+
+/* Ikon dekoratif/sekunder (#00558F / #404040) */
+.bpmp-icon-muted,
+.input-group-text .ti,
+.input-icon-addon .ti {
+  color: var(--bpmp-icon-muted) !important;
+}
+
+/* ==============================================================
+   4. HEADER TUNGGAL ADMIN (LATAR PUTIH + GARIS EMAS #F2A900 3PX)
+   ============================================================== */
+header#slimHeader,
+header.navbar.bpmp-navbar {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: var(--bpmp-text-primary) !important;
+  border-top: 0 !important;
+  border-bottom: 3px solid var(--bpmp-gold-500) !important;
+  box-shadow: 0 1px 0 var(--bpmp-border), 0 2px 8px rgba(10, 34, 64, 0.06) !important;
+  min-height: 4rem;
+}
+
+header#slimHeader .page-title {
+  color: var(--bpmp-blue-950) !important;
+}
+
+header#slimHeader .text-secondary,
+header#slimHeader .text-muted {
+  color: var(--bpmp-text-secondary) !important;
+}
+
+header#slimHeader .bpmp-drawer-toggle-btn,
+header#slimHeader .bpmp-sidebar-collapse-btn {
+  background-color: #FFFFFF !important;
+  color: var(--bpmp-blue-950) !important;
+  border: 1.5px solid var(--bpmp-blue-950) !important;
+  min-height: 2.444rem !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+}
+header#slimHeader .bpmp-drawer-toggle-btn:hover,
+header#slimHeader .bpmp-sidebar-collapse-btn:hover {
+  background-color: var(--bpmp-neutral-100) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+header#slimHeader .bpmp-sidebar-collapse-btn {
+  border-color: var(--bpmp-border) !important;
+}
+
+header#slimHeader #topbarLiveClockBadge {
+  background-color: var(--bpmp-neutral-100) !important;
+  color: var(--bpmp-text-primary) !important;
+  border: 1px solid var(--bpmp-border) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  min-height: 2.444rem;
+  border-radius: 8px;
+}
+header#slimHeader #topbarLiveClockBadge i {
+  color: var(--bpmp-blue-700) !important;
+}
+
+/* Topbar strip tipis di halaman login */
+.gov-top-strip {
+  background: var(--bpmp-blue-950) !important;
+  color: #FFFFFF !important;
+  border-bottom: 3px solid var(--bpmp-gold-500) !important;
+}
+.gov-top-strip * {
+  color: #FFFFFF !important;
+}
+
+/* ==============================================================
+   5. SIDEBAR ADMIN TERANG (LATAR PUTIH, BORDER #C0C0C0, 17REM)
+   ============================================================== */
+body.has-admin-sidebar #sidebarMenu,
+body.has-admin-sidebar aside.navbar-vertical {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border-right: 1px solid var(--bpmp-border) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+
+body.has-admin-sidebar #sidebarMenu .container-fluid,
+body.has-admin-sidebar #sidebarMenu #sidebar-menu,
+body.has-admin-sidebar #sidebarMenu .navbar-nav {
+  background-color: #FFFFFF !important;
+}
+
+body.has-admin-sidebar #sidebarMenu .navbar-brand {
+  background-color: #FFFFFF !important;
+  border-bottom: 1px solid var(--bpmp-border) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+
+body.has-admin-sidebar #sidebarMenu .bpmp-group-title {
+  color: var(--bpmp-text-secondary) !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  padding: 0.85rem 1rem 0.3rem 1rem;
+}
+
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link {
+  color: var(--bpmp-text-primary) !important;
+  background-color: transparent !important;
+  border-left: 4px solid transparent !important;
+  border-radius: 0 8px 8px 0 !important;
+  min-height: 48px !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+  padding: 0.6rem 0.9rem !important;
+  margin: 0.12rem 0.5rem 0.12rem 0 !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link .nav-link-icon,
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link .nav-link-icon i {
+  color: var(--bpmp-blue-700) !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link:hover {
+  background-color: var(--bpmp-neutral-100) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link:hover .nav-link-icon,
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link:hover .nav-link-icon i {
+  color: var(--bpmp-blue-950) !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link.active,
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link[aria-current="page"] {
+  background-color: var(--bpmp-highlight-bg) !important;
+  color: var(--bpmp-blue-950) !important;
+  font-weight: 700 !important;
+  border-left: 4px solid var(--bpmp-gold-500) !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link.active .nav-link-icon,
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link.active .nav-link-icon i {
+  color: var(--bpmp-blue-950) !important;
+}
+
+body.has-admin-sidebar #sidebarMenu .sidebar-footer {
+  background-color: var(--bpmp-neutral-100) !important;
+  border-top: 1px solid var(--bpmp-border) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+body.has-admin-sidebar #sidebarMenu .sidebar-footer #sidebarUserName {
+  color: var(--bpmp-text-primary) !important;
+  white-space: normal !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.has-admin-sidebar #sidebarMenu .sidebar-footer #sidebarUserRoleDisplay {
+  color: var(--bpmp-text-secondary) !important;
+  font-size: 0.9rem !important;
+  white-space: normal !important;
+}
+body.has-admin-sidebar #sidebarMenu .sidebar-footer .bpmp-sidebar-logout-btn {
+  width: 100%;
+  min-height: 48px !important;
+  background-color: #FFFFFF !important;
+  color: var(--bpmp-error) !important;
+  border: 1.5px solid var(--bpmp-error) !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+}
+body.has-admin-sidebar #sidebarMenu .sidebar-footer .bpmp-sidebar-logout-btn:hover {
+  background-color: var(--bpmp-error-bg) !important;
+  color: var(--bpmp-error) !important;
+}
+
+/* Pemilih Event di Header Konten Utama */
+.bpmp-event-bar {
+  background-color: #FFFFFF;
+  border: 1px solid var(--bpmp-border);
+  border-radius: 10px;
+  padding: 0.95rem 1.15rem;
+}
+.bpmp-event-bar-select {
+  width: 100%;
+  min-width: 0;
+  color: var(--bpmp-text-primary);
+  background-color: #FFFFFF;
+  border-color: var(--bpmp-border);
+}
+.bpmp-event-full-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--bpmp-blue-950);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bpmp-event-archive-toggle {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+/* Responsive Desktop / Drawer Sidebar (< 1200px atau A+) */
+.bpmp-drawer-toggle-btn {
+  display: none !important;
+}
+.bpmp-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(10, 34, 64, 0.45);
+  z-index: 1045;
+}
+.bpmp-sidebar-backdrop.is-open {
+  display: block;
+}
+
+@media (min-width: 1200px) {
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar #sidebarMenu,
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar aside.navbar-vertical {
+    width: var(--bpmp-sidebar-w) !important;
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 1030 !important;
+    transform: none !important;
+    visibility: visible !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar .page-wrapper {
+    margin-left: var(--bpmp-sidebar-w) !important;
+    width: calc(100% - var(--bpmp-sidebar-w)) !important;
+    max-width: calc(100% - var(--bpmp-sidebar-w)) !important;
+  }
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed #sidebarMenu,
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed aside.navbar-vertical {
+    width: var(--bpmp-sidebar-collapsed-w) !important;
+  }
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .page-wrapper {
+    margin-left: var(--bpmp-sidebar-collapsed-w) !important;
+    width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
+    max-width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
+  }
+  html:not([data-bpmp-font="lg"]) body.has-admin-sidebar .bpmp-drawer-close-row {
+    display: none !important;
+  }
+}
+
+/* Mode Drawer: < 1200px (xl) ATAU saat A+ dipilih */
+@media (max-width: 1199.98px) {
+  body.has-admin-sidebar .page-wrapper {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  body.has-admin-sidebar header#slimHeader .bpmp-drawer-toggle-btn {
+    display: inline-flex !important;
+  }
+  body.has-admin-sidebar header#slimHeader .bpmp-sidebar-collapse-btn {
+    display: none !important;
+  }
+  body.has-admin-sidebar #sidebarMenu,
+  body.has-admin-sidebar aside.navbar-vertical {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: min(20rem, 86vw) !important;
+    z-index: 1055 !important;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s ease;
+    box-shadow: 0 12px 32px rgba(10, 34, 64, 0.22) !important;
+    overflow-y: auto !important;
+  }
+  body.has-admin-sidebar.bpmp-drawer-open #sidebarMenu,
+  body.has-admin-sidebar.bpmp-drawer-open aside.navbar-vertical {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  body.has-admin-sidebar #sidebarMenu #sidebar-menu {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+}
+
+html[data-bpmp-font="lg"] body.has-admin-sidebar .page-wrapper {
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html[data-bpmp-font="lg"] body.has-admin-sidebar header#slimHeader .bpmp-drawer-toggle-btn {
+  display: inline-flex !important;
+}
+html[data-bpmp-font="lg"] body.has-admin-sidebar header#slimHeader .bpmp-sidebar-collapse-btn {
+  display: none !important;
+}
+html[data-bpmp-font="lg"] body.has-admin-sidebar #sidebarMenu,
+html[data-bpmp-font="lg"] body.has-admin-sidebar aside.navbar-vertical {
+  position: fixed !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: min(20rem, 88vw) !important;
+  z-index: 1055 !important;
+  transform: translateX(-105%);
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0.22s ease;
+  box-shadow: 0 12px 32px rgba(10, 34, 64, 0.22) !important;
+  overflow-y: auto !important;
+}
+html[data-bpmp-font="lg"] body.has-admin-sidebar.bpmp-drawer-open #sidebarMenu,
+html[data-bpmp-font="lg"] body.has-admin-sidebar.bpmp-drawer-open aside.navbar-vertical {
+  transform: translateX(0);
+  visibility: visible;
+}
+html[data-bpmp-font="lg"] body.has-admin-sidebar #sidebarMenu #sidebar-menu {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* ==============================================================
+   6. TOMBOL & FORM CONTROLS
+   ============================================================== */
+.btn-primary {
+  background-color: var(--bpmp-blue-500) !important;
+  border-color: var(--bpmp-blue-500) !important;
+  color: #FFFFFF !important;
+}
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--bpmp-blue-700) !important;
+  border-color: var(--bpmp-blue-700) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-outline-primary {
+  color: var(--bpmp-blue-700) !important;
+  border-color: var(--bpmp-blue-500) !important;
+  background-color: #FFFFFF !important;
+}
+.btn-outline-primary:hover {
+  background-color: var(--bpmp-highlight-bg) !important;
+  color: var(--bpmp-blue-950) !important;
+  border-color: var(--bpmp-blue-700) !important;
+}
+
+.btn-outline-secondary {
+  color: var(--bpmp-text-primary) !important;
+  border-color: var(--bpmp-border) !important;
+  background-color: #FFFFFF !important;
+}
+.btn-outline-secondary:hover {
+  background-color: var(--bpmp-highlight-bg) !important;
+  border-color: var(--bpmp-blue-700) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+
+.btn-success {
+  background-color: var(--bpmp-success) !important;
+  border-color: var(--bpmp-success) !important;
+  color: #FFFFFF !important;
+}
+.btn-outline-success {
+  color: var(--bpmp-success) !important;
+  border-color: var(--bpmp-success) !important;
+  background-color: #FFFFFF !important;
+}
+.btn-outline-success:hover {
+  background-color: var(--bpmp-success-bg) !important;
+  color: var(--bpmp-success) !important;
+}
+
+.btn-danger {
+  background-color: var(--bpmp-error) !important;
+  border-color: var(--bpmp-error) !important;
+  color: #FFFFFF !important;
+}
+.btn-outline-danger {
+  color: var(--bpmp-error) !important;
+  border-color: var(--bpmp-error) !important;
+  background-color: #FFFFFF !important;
+}
+.btn-outline-danger:hover {
+  background-color: var(--bpmp-error-bg) !important;
+  color: var(--bpmp-error) !important;
+}
+
+/* Aksen Emas #F2A900 WAJIB teks #121212 */
+.btn-warning,
+.bg-warning,
+.badge-gold,
+.btn-gov-gold {
+  background: var(--bpmp-gold-500) !important;
+  background-color: var(--bpmp-gold-500) !important;
+  border-color: var(--bpmp-gold-700) !important;
+  color: var(--bpmp-neutral-900) !important;
+}
+.btn-warning:hover,
+.btn-gov-gold:hover {
+  background: var(--bpmp-gold-300) !important;
+  background-color: var(--bpmp-gold-300) !important;
+  color: var(--bpmp-neutral-900) !important;
+}
+
+.form-control,
+.form-select,
+.input-group-text {
+  border-color: var(--bpmp-border) !important;
+  color: var(--bpmp-text-primary);
+  background-color: #FFFFFF;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--bpmp-blue-500) !important;
+  box-shadow: 0 0 0 3px rgba(0, 112, 192, 0.22) !important;
+}
+
+/* ==============================================================
+   7. SOROTAN, BADGE & ALERT KONTRAS TINGGI (WCAG AA)
+   ============================================================== */
+.bg-primary {
+  background-color: var(--bpmp-blue-500) !important;
+  color: #FFFFFF !important;
+}
+.bg-primary-lt,
+.bg-azure-lt,
+.bg-blue-lt {
+  background-color: var(--bpmp-highlight-bg) !important;
+  color: var(--bpmp-blue-700) !important;
+  border: 1px solid var(--bpmp-blue-200) !important;
+}
+
+.bg-success {
+  background-color: var(--bpmp-success) !important;
+  color: #FFFFFF !important;
+}
+.bg-success-lt,
+.bg-green-lt,
+.bg-teal-lt {
+  background-color: var(--bpmp-success-bg) !important;
+  color: var(--bpmp-success) !important;
+  border: 1px solid var(--bpmp-success) !important;
+}
+.text-success,
+.text-green,
+.text-teal {
+  color: var(--bpmp-success) !important;
+}
+
+.bg-danger {
+  background-color: var(--bpmp-error) !important;
+  color: #FFFFFF !important;
+}
+.bg-danger-lt {
+  background-color: var(--bpmp-error-bg) !important;
+  color: var(--bpmp-error) !important;
+  border: 1px solid var(--bpmp-error) !important;
+}
+.text-danger {
+  color: var(--bpmp-error) !important;
+}
+
+/* Peringatan aksen emas #F2A900, teks #121212 */
+.bg-warning-lt,
+.alert-warning {
+  background-color: var(--bpmp-gold-50) !important;
+  border: 1px solid var(--bpmp-gold-500) !important;
+  border-left: 4px solid var(--bpmp-gold-500) !important;
+  color: var(--bpmp-gold-900) !important;
+}
+.bg-warning-lt * {
+  color: var(--bpmp-gold-900) !important;
+}
+
+/* Larang teks emas di atas putih: konversi text-warning di latar terang ke #121212 */
+body:not([data-bs-theme="dark"]) .text-warning,
+body:not([data-bs-theme="dark"]) .text-warning-emphasis {
+  color: var(--bpmp-gold-900) !important;
+}
+[data-bs-theme="dark"] .text-warning {
+  color: var(--bpmp-gold-300) !important;
+}
+
+.bg-secondary-lt {
+  background-color: var(--bpmp-navy-50) !important;
+  color: var(--bpmp-text-secondary) !important;
+  border: 1px solid var(--bpmp-border) !important;
+}
+
+.alert-primary,
+.alert-info {
+  background-color: var(--bpmp-highlight-bg) !important;
+  border: 1px solid var(--bpmp-blue-300) !important;
+  border-left: 4px solid var(--bpmp-blue-700) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+
+.alert-success {
+  background-color: var(--bpmp-success-bg) !important;
+  border: 1px solid var(--bpmp-success) !important;
+  border-left: 4px solid var(--bpmp-success) !important;
+  color: var(--bpmp-success) !important;
+}
+
+.alert-danger {
+  background-color: var(--bpmp-error-bg) !important;
+  border: 1px solid var(--bpmp-error) !important;
+  border-left: 4px solid var(--bpmp-error) !important;
+  color: var(--bpmp-error) !important;
+}
+
+/* Tabel: sorotan #EBF4FC, header rapi */
+.table thead th {
+  background-color: var(--bpmp-navy-50) !important;
+  color: var(--bpmp-text-primary) !important;
+  border-bottom: 2px solid var(--bpmp-border) !important;
+}
+.table-hover tbody tr:hover,
+.admin-table tbody tr:hover,
+.rekap-table tbody tr:hover,
+.lpti-table tbody tr:hover {
+  background-color: var(--bpmp-highlight-bg) !important;
+}
+.lpti-table tbody tr.row-highlight {
+  background-color: var(--bpmp-highlight-bg) !important;
+  border-left: 4px solid var(--bpmp-blue-500) !important;
+}
+
+/* Nav pills / tabs aktif */
+.nav-pills .nav-link.active,
+.nav-tabs .nav-link.active {
+  background-color: var(--bpmp-blue-500) !important;
+  color: #FFFFFF !important;
+}
+.nav-tabs .nav-link {
+  color: var(--bpmp-text-secondary);
+}
+
+/* ==============================================================
+   8. LAYAR AULA PROYEKTOR (DARK NAVY MODE #0A2240)
+   ============================================================== */
+body[data-bs-theme="dark"] {
+  background-color: var(--bpmp-navy-950) !important;
+  background: var(--bpmp-navy-950) !important;
+  color: #FFFFFF !important;
+}
+body[data-bs-theme="dark"] header.navbar {
+  background: linear-gradient(90deg, var(--bpmp-blue-950) 0%, var(--bpmp-navy-700) 100%) !important;
+  border-bottom: 3px solid var(--bpmp-gold-500) !important;
+}
+body[data-bs-theme="dark"] .card {
+  background-color: var(--bpmp-navy-800) !important;
+  border-color: var(--bpmp-navy-400) !important;
+  color: #FFFFFF !important;
+}
+body[data-bs-theme="dark"] .projector-qr-box {
+  background-color: #FFFFFF !important;
+  border: 4px solid var(--bpmp-success) !important;
+  color: var(--bpmp-neutral-900) !important;
+}
+
+/* ==============================================================
+   9. FASE 2 — TIPOGRAFI GLOBAL & SKALA RAMAH LANSIA (REM)
+   Dasar 18px (16/18/21px), satu keluarga huruf, bobot 400/600/700,
+   line-height 1.6 teks & 1.25 judul, tabular-nums, & max 70ch paragraf.
+   ============================================================== */
+html,
+:root,
+html[data-bpmp-font="md"] {
+  font-size: 18px;
+  --tblr-body-font-size: 1rem;
+  --tblr-body-line-height: 1.6;
+}
+html[data-bpmp-font="sm"] {
+  font-size: 16px;
+  --tblr-body-font-size: 1rem;
+  --tblr-body-line-height: 1.6;
+}
+html[data-bpmp-font="lg"] {
+  font-size: 21px;
+  --tblr-body-font-size: 1rem;
+  --tblr-body-line-height: 1.6;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+body:not(.bpmp-projector-page) {
+  font-family: var(--bpmp-font-sans) !important;
+  font-size: 1rem !important;
+  line-height: 1.6 !important;
+  font-weight: 400;
+  color: var(--bpmp-text-primary, #121212);
+}
+
+/* Skala Judul Baku (line-height 1.25, bobot 700 / 600) */
+body:not(.bpmp-projector-page) h1,
+body:not(.bpmp-projector-page) .h1,
+body:not(.bpmp-projector-page) .page-title,
+body:not(.bpmp-projector-page) .display-5,
+body:not(.bpmp-projector-page) .display-6 {
+  font-size: 1.75rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: normal !important;
+}
+body:not(.bpmp-projector-page) h2,
+body:not(.bpmp-projector-page) .h2 {
+  font-size: 1.4rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: normal !important;
+}
+body:not(.bpmp-projector-page) h3,
+body:not(.bpmp-projector-page) .h3,
+body:not(.bpmp-projector-page) h4,
+body:not(.bpmp-projector-page) .h4,
+body:not(.bpmp-projector-page) h5,
+body:not(.bpmp-projector-page) .h5,
+body:not(.bpmp-projector-page) h6,
+body:not(.bpmp-projector-page) .h6,
+body:not(.bpmp-projector-page) .card-title,
+body:not(.bpmp-projector-page) .modal-title,
+body:not(.bpmp-projector-page) .alert-title {
+  font-size: 1.15rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: normal !important;
+}
+
+/* Teks sekunder & kecil minimal 0.9rem (~16px), tanpa huruf kapital semua */
+body:not(.bpmp-projector-page) .small,
+body:not(.bpmp-projector-page) small,
+body:not(.bpmp-projector-page) .form-hint,
+body:not(.bpmp-projector-page) .form-text,
+body:not(.bpmp-projector-page) .page-pretitle,
+body:not(.bpmp-projector-page) .badge,
+body:not(.bpmp-projector-page) .form-check-label,
+body:not(.bpmp-projector-page) .breadcrumb {
+  font-size: 0.9rem !important;
+  line-height: 1.5 !important;
+  letter-spacing: normal !important;
+}
+
+body:not(.bpmp-projector-page) .text-uppercase,
+body:not(.bpmp-projector-page) .page-pretitle,
+body:not(.bpmp-projector-page) .bpmp-group-title,
+body:not(.bpmp-projector-page) .form-label,
+body:not(.bpmp-projector-page) table thead th {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+/* Bobot hanya 400, 600, 700 */
+body:not(.bpmp-projector-page) .fw-normal { font-weight: 400 !important; }
+body:not(.bpmp-projector-page) .fw-medium,
+body:not(.bpmp-projector-page) .fw-semibold { font-weight: 600 !important; }
+body:not(.bpmp-projector-page) .fw-bold,
+body:not(.bpmp-projector-page) .fw-extrabold,
+body:not(.bpmp-projector-page) strong,
+body:not(.bpmp-projector-page) b { font-weight: 700 !important; }
+
+/* Paragraf deskripsi maksimal sekitar 70ch */
+body:not(.bpmp-projector-page) p,
+body:not(.bpmp-projector-page) .card-body > p,
+body:not(.bpmp-projector-page) .alert p {
+  max-width: 70ch;
+}
+body:not(.bpmp-projector-page) .text-center p {
+  margin-inline: auto;
+}
+
+/* Tabel: header 0.9rem (700), isi 1rem (400), angka tabular-nums */
+body:not(.bpmp-projector-page) table thead th,
+body:not(.bpmp-projector-page) .table thead th {
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+body:not(.bpmp-projector-page) table tbody td,
+body:not(.bpmp-projector-page) .table tbody td {
+  font-size: 1rem !important;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Angka hitungan, NIP, dan jam memakai tabular-nums (tanpa monospace) */
+body:not(.bpmp-projector-page) .font-monospace,
+body:not(.bpmp-projector-page) code:not(pre code) {
+  font-family: var(--bpmp-font-sans) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.stat-value,
+#topbarLiveClockBadge,
+#topbarLiveClockText,
+#statHadir,
+#statTotal,
+#statPending,
+#statTotalEmployees,
+#statTotalPresent,
+#statPendingLpti,
+#statTotalCerts,
+[data-tabular="true"] {
+  font-family: var(--bpmp-font-sans) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Menu & tombol 1.0625rem (600) */
+body:not(.bpmp-projector-page) .nav-link,
+body:not(.bpmp-projector-page) .bpmp-nav-link,
+body:not(.bpmp-projector-page) .bpmp-pubnav-link,
+body:not(.bpmp-projector-page) .dropdown-item {
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+}
+
+/* Fokus keyboard jelas untuk navigasi Tab */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--bpmp-gold-500) !important;
+  outline-offset: 2px !important;
+}
+
+/* Input & Label selalu terlihat dan besar (min 52px) */
+body:not(.bpmp-projector-page) .form-label {
+  display: block;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+  color: var(--bpmp-text-primary) !important;
+  margin-bottom: 0.45rem !important;
+}
+body:not(.bpmp-projector-page) .form-control,
+body:not(.bpmp-projector-page) .form-select {
+  font-family: var(--bpmp-font-sans) !important;
+  min-height: 2.889rem !important; /* ~52px pada 18px */
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  padding: 0.65rem 0.9rem !important;
+  border-width: 1.5px !important;
+  border-radius: 10px;
+}
+body:not(.bpmp-projector-page) textarea.form-control {
+  min-height: 6rem !important;
+}
+body:not(.bpmp-projector-page) .input-group > .input-group-text {
+  font-family: var(--bpmp-font-sans) !important;
+  font-size: 1rem !important;
+  min-height: 2.889rem !important;
+  border-width: 1.5px !important;
+}
+body:not(.bpmp-projector-page) .form-check-input {
+  width: 1.35em !important;
+  height: 1.35em !important;
+  margin-top: 0.2em !important;
+  border-width: 1.5px !important;
+}
+
+/* Tombol minimal tinggi ~48-52px dan ukuran 1.0625rem (600) */
+body:not(.bpmp-projector-page) .btn:not(.btn-close):not(.bpmp-font-btn):not(.bpmp-compact-btn):not(.btn-xs),
+body:not(.bpmp-projector-page) .touch-btn {
+  font-family: var(--bpmp-font-sans) !important;
+  min-height: 2.889rem !important;
+  padding: 0.6rem 1.15rem !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+}
+body:not(.bpmp-projector-page) .btn-sm:not(.bpmp-font-btn):not(.bpmp-compact-btn) {
+  font-family: var(--bpmp-font-sans) !important;
+  min-height: 2.556rem !important; /* 46px pada 18px */
+  padding: 0.45rem 0.9rem !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+}
+body:not(.bpmp-projector-page) .btn-icon:not(.bpmp-font-btn) {
+  min-width: 2.667rem !important;
+  min-height: 2.667rem !important;
+}
+.btn-list {
+  gap: 0.65rem !important;
+}
+
+/* Tombol Tampilkan / Sembunyikan Password jelas terbaca */
+.bpmp-pw-toggle-btn {
+  min-height: 52px !important;
+  padding: 0 0.95rem !important;
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  background-color: var(--bpmp-navy-50) !important;
+  color: var(--bpmp-blue-700) !important;
+  border: 1.5px solid var(--bpmp-border) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+.bpmp-pw-toggle-btn:hover {
+  background-color: var(--bpmp-blue-50) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+
+/* Kontrol Ukuran Huruf A- A A+ & Tombol Butuh Bantuan (Kerangka Terang) */
+.bpmp-a11y-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.bpmp-font-group {
+  display: inline-flex;
+  align-items: center;
+  background-color: #FFFFFF;
+  border: 1.5px solid var(--bpmp-border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.bpmp-font-btn {
+  min-width: 2.444rem;
+  min-height: 2.444rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background-color: #FFFFFF !important;
+  color: var(--bpmp-blue-950) !important;
+  font-weight: 700;
+  font-size: 0.94rem;
+  cursor: pointer;
+  line-height: 1;
+}
+.bpmp-font-btn[data-bpmp-font-btn="sm"] {
+  font-size: 0.9rem;
+}
+.bpmp-font-btn[data-bpmp-font-btn="md"] {
+  font-size: 1.0625rem;
+}
+.bpmp-font-btn[data-bpmp-font-btn="lg"] {
+  font-size: 1.18rem;
+}
+.bpmp-font-btn:hover {
+  background-color: var(--bpmp-neutral-100) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+.bpmp-font-btn.active,
+.bpmp-font-btn[aria-pressed="true"] {
+  background-color: var(--bpmp-blue-950) !important;
+  color: #FFFFFF !important;
+}
+
+.bpmp-help-trigger-btn {
+  min-height: 2.444rem !important;
+  padding: 0.35rem 0.85rem !important;
+  border-radius: 8px !important;
+  background-color: #FFFFFF !important;
+  color: var(--bpmp-blue-950) !important;
+  border: 1.5px solid var(--bpmp-blue-950) !important;
+  font-weight: 600 !important;
+  font-size: 1.0625rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+.bpmp-help-trigger-btn:hover {
+  background-color: var(--bpmp-neutral-100) !important;
+  color: var(--bpmp-blue-950) !important;
+}
+.bpmp-help-trigger-btn *,
+.bpmp-help-trigger-btn i {
+  color: var(--bpmp-blue-950) !important;
+}
+
+/* Strip Bantuan & Huruf untuk halaman tanpa header bersama (mis. Admin Login) */
+.bpmp-floating-a11y-bar {
+  background-color: #FFFFFF;
+  color: var(--bpmp-text-primary);
+  border-bottom: 3px solid var(--bpmp-gold-500);
+  box-shadow: 0 1px 0 var(--bpmp-border);
+  padding: 0.5rem 0.85rem;
+}
+
+/* Notifikasi Sukses / Error Persisten (tidak hilang sendiri) */
+#bpmp-toast-container,
+#toastContainer {
+  position: fixed !important;
+  top: 1rem !important;
+  right: 1rem !important;
+  bottom: auto !important;
+  z-index: 10950 !important;
+  max-width: min(460px, calc(100vw - 1.5rem)) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+.bpmp-persistent-alert {
+  pointer-events: auto;
+  border-radius: 12px !important;
+  border-width: 2px !important;
+  padding: 0.95rem 1rem !important;
+  box-shadow: 0 10px 25px rgba(10, 34, 64, 0.22) !important;
+  background-color: #FFFFFF !important;
+  color: var(--bpmp-text-primary) !important;
+}
+.bpmp-persistent-alert.alert-success {
+  background-color: var(--bpmp-success-bg) !important;
+  border-color: var(--bpmp-success) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+.bpmp-persistent-alert.alert-danger {
+  background-color: var(--bpmp-error-bg) !important;
+  border-color: var(--bpmp-error) !important;
+  color: var(--bpmp-text-primary) !important;
+}
+.bpmp-persistent-alert.alert-warning {
+  background-color: var(--bpmp-gold-50) !important;
+  border-color: var(--bpmp-gold-500) !important;
+  color: var(--bpmp-gold-900) !important;
+}
+
+/* Penuh lebar di layar HP (<= 575.98px) untuk aksi utama dan form */
+@media (max-width: 575.98px) {
+  body:not(.bpmp-projector-page) .card-body form .btn[type="submit"],
+  body:not(.bpmp-projector-page) .modal-footer .btn,
+  body:not(.bpmp-projector-page) .bpmp-mobile-full,
+  body:not(.bpmp-projector-page) .touch-btn {
+    width: 100% !important;
+  }
+  body:not(.bpmp-projector-page) .modal-footer {
+    flex-direction: column-reverse;
+    gap: 0.65rem;
+  }
+  body:not(.bpmp-projector-page) .modal-footer > * {
+    margin: 0 !important;
+    width: 100%;
+  }
+}
+
+/* Hormati prefers-reduced-motion: matikan animasi & transisi berlebihan */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==============================================================
+   10. FASE 3 — MENU KEPEGAWAIAN & NAVIGASI BAWAH HP
+   Ikon + teks besar; bottom bar 5 menu utama di layar HP (< 992px).
+   ============================================================== */
+.bpmp-nav-link {
+  font-size: 1.0625rem !important;
+  min-height: 48px !important;
+  padding: 0.65rem 0.9rem !important;
+}
+.bpmp-nav-link .nav-link-icon i {
+  font-size: 1.35rem !important;
+}
+
+.bpmp-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  body.has-admin-sidebar .page-wrapper {
+    padding-bottom: 88px !important;
+  }
+  .bpmp-mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1040;
+    background-color: #FFFFFF;
+    border-top: 2px solid var(--bpmp-border);
+    box-shadow: 0 -4px 16px rgba(10, 34, 64, 0.12);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    align-items: stretch;
+  }
+  .bpmp-bottom-nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-radius: 8px;
+    text-decoration: none !important;
+    color: var(--bpmp-text-secondary) !important;
+    font-size: 0.9rem !important;
+    font-weight: 600;
+    line-height: 1.15;
+    position: relative;
+    text-align: center;
+  }
+  .bpmp-bottom-nav-item i {
+    font-size: 1.3rem;
+  }
+  .bpmp-bottom-nav-item.active {
+    background-color: var(--bpmp-highlight-bg) !important;
+    color: var(--bpmp-blue-950) !important;
+    font-weight: 700;
+    border-bottom: 3px solid var(--bpmp-gold-500);
+  }
+  .bpmp-bottom-nav-badge {
+    position: absolute;
+    top: 2px;
+    right: 10%;
+    background-color: var(--bpmp-gold-500);
+    color: var(--bpmp-neutral-900);
+    border: 1px solid var(--bpmp-gold-500);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0 6px;
+    line-height: 1.3;
+  }
+}

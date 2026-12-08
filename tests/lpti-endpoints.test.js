@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 test('SUITE: Langkah (b) - Endpoint Express Kurasi LPTI, Klaim, Heartbeat, & Pembatalan', async (t) => {
-  db.setSupabaseInstance(null); // Isolated in-memory fallback
+  db.setDatabasePath(':memory:'); // Isolated SQLite :memory:
 
   // Pastikan server terimpor dan berjalan pada port dinamis
   const app = require('../server');

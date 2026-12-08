@@ -17,7 +17,7 @@ if (typeof process.loadEnvFile === 'function') {
   try { process.loadEnvFile(); } catch (e) {}
 }
 
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 const certificateService = require('../services/certificate');
 const { signCertificate, getProductionBaseUrl } = require('../cert-crypto');
 
@@ -186,7 +186,7 @@ async function main() {
           baseUrl: baseUrl
         });
 
-        // Simpan buffer ke folder lokal atau upload ke Supabase Storage jika aktif
+        // Simpan buffer ke tabel files SQLite
         const filename = `DUMMY-${item.id}.pdf`;
         if (typeof db.uploadToStorage === 'function') {
           try {

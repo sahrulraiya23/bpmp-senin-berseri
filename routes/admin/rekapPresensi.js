@@ -101,12 +101,15 @@ function createRekapPresensiRouter(db, helpers = {}) {
     const totalSemua = filtered.length;
     const totalHadir = filtered.filter(e => e.attended).length;
     const totalBelum = totalSemua - totalHadir;
+    const totalSiapSertifikat = filtered.filter(e => e.certificate.canPrint).length;
 
     // Filter Tab Status
     if (filter === 'hadir') {
       filtered = filtered.filter(e => e.attended);
     } else if (filter === 'belum') {
       filtered = filtered.filter(e => !e.attended);
+    } else if (filter === 'sertifikat_siap' || filter === 'sertifikat') {
+      filtered = filtered.filter(e => e.certificate.canPrint);
     }
 
     // Filter Unit Kerja / Jabatan
@@ -167,7 +170,8 @@ function createRekapPresensiRouter(db, helpers = {}) {
       counts: {
         all: totalSemua,
         hadir: totalHadir,
-        belum: totalBelum
+        belum: totalBelum,
+        sertifikatSiap: totalSiapSertifikat
       },
       targetEvent,
       allEvents

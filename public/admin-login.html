@@ -10,7 +10,7 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
@@ -18,14 +18,23 @@
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
 
-  <!-- BPMP Custom Design Tokens -->
-  <link rel="stylesheet" href="/css/tokens.css?v=2.3">
+  <!-- BPMP Tema Warna & Custom Design Tokens -->
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
 </head>
-<body class="bg-white">
+<body>
   <div class="page">
 
-    <!-- Top Government Strip (Identitas Resmi Kemendikdasmen BPMP Sultra) -->
-    <div id="app-topstrip"></div>
+    <!-- Top Official Strip (#0A2240 + Teks Putih, Ringkas Tanpa Navbar Redundan) -->
+    <div class="gov-top-strip d-print-none" style="background: #0A2240; color: #FFFFFF;">
+      <div class="container-xl d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2 text-truncate">
+          <span class="badge fw-bold" style="background-color: #F2A900; color: #121212; font-size: 10px;">RESMI</span>
+          <span class="text-white fw-semibold text-truncate">KEMENDIKDASMEN &bull; BPMP PROVINSI SULAWESI TENGGARA</span>
+        </div>
+        <a href="/" class="text-white text-decoration-none small fw-semibold"><i class="ti ti-home me-1"></i> Beranda</a>
+      </div>
+    </div>
 
     <div class="page-wrapper">
       <div class="container container-tight pt-4 pb-5">
@@ -36,7 +45,7 @@
             <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen BPMP Sultra" width="60" height="60" class="shadow-xs" style="object-fit: contain;">
           </a>
           <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #0056b3; letter-spacing: -0.2px;">Kemendikdasmen</h1>
+            <h1 class="h3 fw-bold mb-1 text-primary" style="letter-spacing: -0.2px;">Kemendikdasmen</h1>
             <div class="text-dark fw-bold small text-uppercase" style="letter-spacing: 0.5px;">BPMP PROVINSI SULAWESI TENGGARA</div>
             <div class="text-secondary small fw-medium mt-0.5">Sistem Presensi Mandiri, Verifikasi LPTI &amp; E-Sertifikat ASN</div>
           </div>
@@ -80,18 +89,16 @@
                 <label class="form-label required mb-0">
                   <i class="ti ti-lock me-1 text-muted"></i> Kata Sandi (Password)
                 </label>
-                <span class="badge bg-secondary-lt">Default: <code>Bpmp2026!</code></span>
               </div>
-              <div class="input-group input-group-flat">
+              <div class="input-group">
                 <span class="input-group-text bg-white">
                   <i class="ti ti-key text-muted"></i>
                 </span>
-                <input type="password" id="adminPassword" required placeholder="Masukkan kata sandi" value="Bpmp2026!" class="form-control ps-1">
-                <span class="input-group-text bg-white">
-                  <a href="javascript:void(0)" class="link-secondary" onclick="togglePasswordVisibility()" title="Lihat/Sembunyikan Sandi">
-                    <i id="eyeIcon" class="ti ti-eye"></i>
-                  </a>
-                </span>
+                <input type="password" id="adminPassword" required placeholder="Masukkan kata sandi" class="form-control ps-2">
+                <button type="button" class="btn bpmp-pw-toggle-btn" onclick="togglePasswordVisibility()" aria-label="Tampilkan password">
+                  <i id="eyeIcon" class="ti ti-eye"></i>
+                  <span id="eyeLabel" class="bpmp-pw-text">Tampilkan</span>
+                </button>
               </div>
             </div>
 
@@ -105,29 +112,6 @@
               </span>
             </div>
 
-            <!-- KREDENSIAL CEPAT LOGIN RESMI BPMP -->
-            <div class="card bg-light-subtle border-primary-subtle mb-3 p-2.5 rounded-3">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="fw-bold text-primary small d-flex align-items-center gap-1">
-                  <i class="ti ti-key"></i> Kredensial Cepat Masuk:
-                </span>
-                <span class="badge bg-primary-lt" style="font-size: 0.65rem;">Resmi BPMP</span>
-              </div>
-              <div class="d-flex gap-2">
-                <!-- Pilihan 1: Bagian Kepegawaian -->
-                <button type="button" class="btn btn-sm btn-outline-primary flex-fill text-start p-2" onclick="fillAdminCredentials('admin', 'Bpmp2026!')">
-                  <div class="fw-bold text-truncate" style="font-size: 0.8rem;">Admin Kepegawaian</div>
-                  <div class="text-muted font-monospace" style="font-size: 0.72rem;">User: admin</div>
-                </button>
-
-                <!-- Pilihan 2: Super Administrator -->
-                <button type="button" class="btn btn-sm btn-outline-warning flex-fill text-start p-2" onclick="fillAdminCredentials('superadmin', 'Bpmp2026!')">
-                  <div class="fw-bold text-truncate" style="font-size: 0.8rem;">Super Administrator</div>
-                  <div class="text-muted font-monospace" style="font-size: 0.72rem;">User: superadmin</div>
-                </button>
-              </div>
-            </div>
-
             <div class="form-footer">
               <button type="submit" id="btnAdminLogin" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 shadow-xs py-2 fw-bold">
                 <span>Masuk ke Dashboard</span>
@@ -135,6 +119,23 @@
               </button>
             </div>
           </form>
+
+          <!-- Pemasangan Cepat Komputer Proyektor Aula dengan Kode 6 Digit Sekali Pakai -->
+          <div class="mt-4 pt-3 border-top" id="projectorPairingBox">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-bold text-dark"><i class="ti ti-qrcode me-1 text-primary"></i> Pemasangan Perangkat Proyektor Aula</span>
+              <span class="badge bg-primary-lt">Kode 6 Digit</span>
+            </div>
+            <p class="small text-muted mb-2">
+              Untuk PC proyektor aula tanpa login akun admin, masukkan kode 6 digit sekali pakai dari Bagian Kepegawaian:
+            </p>
+            <form id="formProjectorPair" onsubmit="handleProjectorPair(event)" class="input-group">
+              <input type="text" id="inputPairingCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="form-control font-monospace fw-bold text-center" placeholder="6 digit (mis. 482910)" aria-label="Kode pemasangan proyektor 6 digit">
+              <button type="submit" id="btnPairProjector" class="btn btn-outline-primary fw-bold">
+                Pasang Layar
+              </button>
+            </form>
+          </div>
         </div>
 
         <div class="card-footer bg-light py-2 text-center small text-muted d-flex justify-content-between align-items-center">
@@ -169,10 +170,20 @@
 
   <!-- Tabler Core JS -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js"></script>
+  <script src="/js/components.js?v=2.1"></script>
 
   <script>
+    function getSafeRedirectUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const raw = (params.get('redirect') || '').trim();
+      if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/admin/login')) {
+        return raw;
+      }
+      return null;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      const redirectParam = getSafeRedirectUrl();
       // Auto-check existing session
       const existingToken = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
       if (existingToken) {
@@ -184,7 +195,7 @@
         .then(r => r.json())
         .then(data => {
           if (data.success && data.authenticated) {
-            const targetUrl = data.admin && data.admin.role === 'superadmin' ? '/superadmin' : '/admin';
+            const targetUrl = redirectParam || (data.admin && data.admin.role === 'superadmin' ? '/superadmin' : '/admin');
             window.location.href = targetUrl;
           }
         })
@@ -195,12 +206,15 @@
     function togglePasswordVisibility() {
       const pwd = document.getElementById('adminPassword');
       const icon = document.getElementById('eyeIcon');
+      const lbl = document.getElementById('eyeLabel');
       if (pwd.type === 'password') {
         pwd.type = 'text';
-        icon.className = 'ti ti-eye-off';
+        if (icon) icon.className = 'ti ti-eye-off';
+        if (lbl) lbl.textContent = 'Sembunyikan';
       } else {
         pwd.type = 'password';
-        icon.className = 'ti ti-eye';
+        if (icon) icon.className = 'ti ti-eye';
+        if (lbl) lbl.textContent = 'Tampilkan';
       }
     }
 
@@ -233,10 +247,16 @@
       btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memverifikasi...`;
 
       try {
+        const redirectParam = getSafeRedirectUrl();
+        const isProjectorRedirect = Boolean(redirectParam && (redirectParam.startsWith('/proyektor') || redirectParam.startsWith('/qr')));
         const res = await fetch('/api/auth/admin-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
+          body: JSON.stringify({
+            username,
+            password,
+            mode: isProjectorRedirect ? 'projector' : 'admin'
+          })
         });
         const data = await res.json();
 
@@ -246,9 +266,12 @@
           localStorage.setItem('adminUser', JSON.stringify(data.admin));
           sessionStorage.setItem('adminToken', data.token);
           sessionStorage.setItem('adminUser', JSON.stringify(data.admin));
+          if (data.sessionExpiresAt && window.BPMPComponents) {
+            BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt);
+          }
 
           setTimeout(() => {
-            const targetUrl = data.redirectUrl || (data.admin && data.admin.role === 'superadmin' ? '/superadmin' : '/admin');
+            const targetUrl = redirectParam || data.redirectUrl || (data.admin && data.admin.role === 'superadmin' ? '/superadmin' : '/admin');
             window.location.href = targetUrl;
           }, 500);
         } else {
@@ -260,6 +283,44 @@
         showAlert('Gagal terhubung ke server: ' + err.message);
         btn.disabled = false;
         btn.innerHTML = `<span>Masuk ke Dashboard</span> <i class="ti ti-arrow-right"></i>`;
+      }
+    }
+
+    async function handleProjectorPair(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById('inputPairingCode');
+      const btn = document.getElementById('btnPairProjector');
+      const code = (inputEl ? inputEl.value : '').replace(/\D/g, '');
+      if (code.length !== 6) {
+        showAlert('Masukkan tepat 6 digit angka kode pemasangan proyektor.');
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Memasang...';
+      }
+      try {
+        const res = await fetch('/api/projector/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showAlert(data.message || 'Perangkat proyektor terpasang! Mengalihkan...', false);
+          setTimeout(() => {
+            window.location.href = data.redirectUrl || '/proyektor';
+          }, 450);
+          return;
+        }
+        showAlert(data.message || 'Kode pemasangan tidak valid atau sudah kedaluwarsa.');
+      } catch (err) {
+        showAlert('Gagal menghubungi server: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Pasang Layar';
+        }
       }
     }
   </script>

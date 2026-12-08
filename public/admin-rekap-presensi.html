@@ -7,108 +7,124 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
   <!-- Tabler Core CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
-  <link rel="stylesheet" href="/css/tokens.css?v=2.5">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
 
   <style>
-    /* Styling khusus Rekap Presensi */
+    /* Styling khusus Rekap Presensi — lega (~64px/baris), tanpa scroll di dalam scroll, kartu di HP */
     .rekap-table-wrapper {
       background: #ffffff;
-      border: 1px solid rgba(98, 105, 118, 0.16);
-      border-radius: 4px;
+      border-top: 1px solid var(--bpmp-border, #C0C0C0);
+      overflow-x: visible;
     }
-    
+
     .rekap-table {
-      table-layout: fixed;
       width: 100%;
       margin-bottom: 0;
-      border-collapse: separate;
-      border-spacing: 0;
+      border-collapse: collapse;
     }
 
     .rekap-table thead th {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background-color: #f8fafc !important;
-      color: #334155 !important;
-      font-weight: 600;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border-top: none;
-      border-bottom: 2px solid #e2e8f0;
-      padding: 0.65rem 0.5rem;
-      white-space: nowrap;
+      background-color: var(--bpmp-navy-50, #EAF1F8) !important;
+      color: var(--bpmp-text-primary, #121212) !important;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border-bottom: 2px solid var(--bpmp-border, #C0C0C0);
+      padding: 0.9rem 0.85rem;
       user-select: none;
     }
 
     .rekap-table thead th.sortable {
       cursor: pointer;
-      transition: background-color 0.15s ease;
     }
 
     .rekap-table thead th.sortable:hover {
-      background-color: #eef2f6 !important;
+      background-color: var(--bpmp-highlight-bg, #EBF4FC) !important;
     }
 
     .rekap-table tbody tr {
-      transition: background-color 0.15s ease;
+      min-height: 64px;
     }
 
     .rekap-table tbody tr:hover {
-      background-color: #f8fafc;
+      background-color: var(--bpmp-highlight-bg, #EBF4FC);
     }
 
     .rekap-table tbody td {
-      padding: 0.55rem 0.5rem;
+      padding: 0.95rem 0.85rem;
+      min-height: 64px;
+      height: 64px;
       vertical-align: middle;
-      font-size: 0.83rem;
-      border-bottom: 1px solid #edf2f7;
+      font-size: 0.98rem;
+      border-bottom: 1px solid var(--bpmp-border, #C0C0C0);
     }
 
-    /* Pemotongan nama panjang responsif */
-    .emp-name-text {
-      max-width: 175px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: inline-block;
-      vertical-align: middle;
-    }
-
-    .emp-jabatan-text {
-      max-width: 155px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: inline-block;
-      vertical-align: middle;
-    }
-
-    .status-empty {
-      color: #94a3b8;
-      font-weight: 600;
-    }
-
-    /* Badge LPTI Interaktif */
     .lpti-link-badge {
       cursor: pointer;
       text-decoration: none;
-      transition: transform 0.1s ease, filter 0.1s ease;
       display: inline-flex;
       align-items: center;
     }
 
-    .lpti-link-badge:hover {
-      transform: translateY(-1px);
-      filter: brightness(0.95);
+    /* Di layar HP (< 768px): tabel berubah menjadi kartu per pegawai */
+    @media (max-width: 767.98px) {
+      .rekap-table-wrapper {
+        background: transparent;
+        border: 0;
+        padding: 0.75rem;
+      }
+      .rekap-table,
+      .rekap-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .rekap-table thead {
+        display: none;
+      }
+      .rekap-table tbody tr {
+        display: block;
+        background: #FFFFFF;
+        border: 1.5px solid var(--bpmp-border, #C0C0C0);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(10, 34, 64, 0.06);
+        min-height: auto;
+      }
+      .rekap-table tbody td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        height: auto;
+        min-height: auto;
+        padding: 0.6rem 0;
+        border-bottom: 1px dashed var(--bpmp-border, #C0C0C0);
+        text-align: left !important;
+      }
+      .rekap-table tbody td:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+        padding-top: 0.75rem;
+      }
+      .rekap-table tbody td[data-label]:not([data-label="Nama"])::before {
+        content: attr(data-label);
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: var(--bpmp-text-secondary, #404040);
+      }
+      .rekap-table tbody td:last-child .btn,
+      .rekap-table tbody td:last-child a.btn {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -149,112 +165,102 @@
 
         <!-- Page Header -->
         <div class="page-header d-print-none mb-3">
-          <div class="row g-2 align-items-center justify-content-between">
+          <div class="row g-3 align-items-end justify-content-between">
             <div class="col">
               <div class="page-pretitle text-secondary">BPMP PROVINSI SULAWESI TENGGARA</div>
-              <h2 class="page-title text-primary fw-bold d-flex align-items-center gap-2">
+              <h2 class="h2 text-primary fw-bold d-flex align-items-center gap-2 mb-1">
                 <i class="ti ti-clipboard-data text-primary"></i>
-                <span>Rekap Presensi ASN BPMP Sultra</span>
+                <span>Rekap Presensi Pegawai</span>
               </h2>
-              <p class="text-secondary mb-0 small" id="textEventTitleHeader">
-                Daftar <span class="fw-bold text-dark" id="headerCountTotal">105 Pegawai</span> BPMP Sultra beserta status presensi aula, perhitungan JP, dan kelayakan e-sertifikat
+              <p class="text-secondary mb-0" id="textEventTitleHeader">
+                Daftar <span class="fw-bold text-dark" id="headerCountTotal">105 Pegawai</span> beserta status hadir, LPTI (Laporan Pengembangan Tindak Lanjut), dan tombol cetak sertifikat.
               </p>
             </div>
 
             <!-- Dropdown Pilihan Kegiatan Pelatihan -->
-            <div class="col-12 col-md-auto d-flex align-items-center gap-2">
-              <label class="form-label small fw-bold mb-0 text-muted d-none d-lg-inline">Kegiatan:</label>
-              <select id="filterEventSelect" class="form-select form-select-sm" style="min-width: 260px;" onchange="handleEventChange(this.value)">
+            <div class="col-12 col-md-auto">
+              <label for="filterEventSelect" class="form-label mb-1">Pilih Kegiatan:</label>
+              <select id="filterEventSelect" class="form-select" style="min-width: 280px;" onchange="handleEventChange(this.value)">
                 <option value="all">Semua Kegiatan Pelatihan</option>
               </select>
             </div>
           </div>
         </div>
 
-        <!-- MAIN TABLE CARD -->
-        <div class="card shadow-sm border-0 mb-4">
-          <!-- Toolbar Filter, Search, Unit Kerja, & Ekspor -->
-          <div class="card-body border-bottom py-2 bg-light-subtle">
-            <div class="row g-2 align-items-center justify-content-between">
-              <!-- Filter Tabs: Semua / Hadir / Belum Hadir -->
-              <div class="col-12 col-lg-auto">
-                <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filter Presensi">
-                  <button type="button" id="btnTabAll" class="btn btn-outline-primary active" onclick="setTabFilter('all')">
-                    Semua (<span id="countTabAll">105</span>)
-                  </button>
-                  <button type="button" id="btnTabHadir" class="btn btn-outline-success" onclick="setTabFilter('hadir')">
-                    <i class="ti ti-check me-1"></i> Hadir (<span id="countTabHadir">0</span>)
-                  </button>
-                  <button type="button" id="btnTabBelum" class="btn btn-outline-secondary" onclick="setTabFilter('belum')">
-                    <i class="ti ti-x me-1"></i> Belum Hadir (<span id="countTabBelum">0</span>)
-                  </button>
-                </div>
-              </div>
-
-              <!-- Filter Unit Kerja, Search, Ekspor Excel & PDF -->
-              <div class="col-12 col-lg-auto d-flex align-items-center gap-2 flex-wrap">
-                <!-- Dropdown Unit Kerja -->
-                <select id="filterUnitKerja" class="form-select form-select-sm" style="max-width: 200px;" onchange="handleUnitKerjaChange(this.value)">
-                  <option value="all">Semua Unit Kerja</option>
-                </select>
-
-                <!-- Search Input with Debounce -->
-                <div class="input-icon" style="min-width: 210px;">
+        <!-- MAIN REKAP CARD -->
+        <div class="card shadow-sm border mb-4">
+          <!-- Toolbar Pencarian Besar, Filter Tab & Ekspor -->
+          <div class="card-body border-bottom p-3 p-md-4 bg-light-subtle">
+            <div class="row g-3 mb-3 align-items-end">
+              <div class="col-12 col-md-5">
+                <label for="searchEmployee" class="form-label">Cari Nama atau NIP Pegawai</label>
+                <div class="input-icon">
                   <span class="input-icon-addon">
                     <i class="ti ti-search"></i>
                   </span>
-                  <input type="text" id="searchEmployee" class="form-control form-control-sm" placeholder="Cari nama atau NIP..." oninput="handleSearchDebounced(this.value)">
-                </div>
-
-                <!-- Tombol Ekspor Excel & PDF -->
-                <div class="btn-group btn-group-sm" role="group">
-                  <button type="button" class="btn btn-outline-success" onclick="exportExcel()" title="Unduh data tersaring dalam format Excel">
-                    <i class="ti ti-file-spreadsheet me-1"></i> Excel
-                  </button>
-                  <button type="button" class="btn btn-outline-primary" onclick="exportPdf()" title="Cetak atau unduh dokumen PDF data rekap">
-                    <i class="ti ti-printer me-1"></i> PDF
-                  </button>
+                  <input type="text" id="searchEmployee" class="form-control" placeholder="Ketik nama pegawai atau NIP..." oninput="handleSearchDebounced(this.value)">
                 </div>
               </div>
+              <div class="col-12 col-md-4">
+                <label for="filterUnitKerja" class="form-label">Filter Unit / Jabatan</label>
+                <select id="filterUnitKerja" class="form-select" onchange="handleUnitKerjaChange(this.value)">
+                  <option value="all">Semua Unit Kerja</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="button" class="btn btn-outline-success flex-fill fw-bold" onclick="exportExcel()">
+                  <i class="ti ti-file-spreadsheet me-1"></i> Excel
+                </button>
+                <button type="button" class="btn btn-outline-primary flex-fill fw-bold" onclick="exportPdf()">
+                  <i class="ti ti-printer me-1"></i> PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab Filter Besar -->
+            <div class="d-flex flex-wrap gap-2" role="tablist" aria-label="Filter Status Presensi">
+              <button type="button" id="btnTabAll" class="btn btn-outline-primary active fw-bold" onclick="setTabFilter('all')">
+                Semua (<span id="countTabAll">0</span>)
+              </button>
+              <button type="button" id="btnTabHadir" class="btn btn-outline-success fw-bold" onclick="setTabFilter('hadir')">
+                <i class="ti ti-check me-1"></i> Sudah Hadir (<span id="countTabHadir">0</span>)
+              </button>
+              <button type="button" id="btnTabBelum" class="btn btn-outline-secondary fw-bold" onclick="setTabFilter('belum')">
+                <i class="ti ti-clock me-1"></i> Belum Hadir (<span id="countTabBelum">0</span>)
+              </button>
+              <button type="button" id="btnTabSertifikat" class="btn btn-outline-primary fw-bold" onclick="setTabFilter('sertifikat_siap')">
+                <i class="ti ti-certificate me-1"></i> Siap Cetak Sertifikat (<span id="countTabSertifikat">0</span>)
+              </button>
             </div>
           </div>
 
-          <!-- Tabel Rekap Presensi (Table-layout fixed, responsif ≥1280px tanpa horizontal scroll) -->
-          <div class="table-responsive rekap-table-wrapper">
+          <!-- Tabel Rekap 5 Kolom Lega (Tanpa scroll di dalam scroll; Kartu di HP) -->
+          <div class="rekap-table-wrapper">
             <table class="table table-vcenter rekap-table" id="mainRekapTable">
               <thead>
                 <tr>
-                  <th style="width: 44px;" class="text-center sortable" onclick="handleSort('no')">
-                    No <span id="sortIcon_no">▲</span>
+                  <th style="width: 28%;" class="sortable" onclick="handleSort('name')">
+                    Nama <span id="sortIcon_name">↕</span>
                   </th>
-                  <th style="width: 200px;" class="sortable" onclick="handleSort('name')">
-                    Nama Pegawai <span id="sortIcon_name">↕</span>
+                  <th style="width: 22%;" class="sortable" onclick="handleSort('jabatan')">
+                    Unit <span id="sortIcon_jabatan">↕</span>
                   </th>
-                  <th style="width: 145px;" class="sortable" onclick="handleSort('nip')">
-                    NIP <span id="sortIcon_nip">↕</span>
+                  <th style="width: 16%;" class="sortable" onclick="handleSort('presensi')">
+                    Hadir <span id="sortIcon_presensi">↕</span>
                   </th>
-                  <th style="width: 165px;" class="sortable" onclick="handleSort('jabatan')">
-                    Jabatan / Unit Kerja <span id="sortIcon_jabatan">↕</span>
-                  </th>
-                  <th style="width: 120px;" class="text-center sortable" onclick="handleSort('presensi')">
-                    Presensi Aula <span id="sortIcon_presensi">↕</span>
-                  </th>
-                  <th style="width: 70px;" class="text-center">
-                    JP
-                  </th>
-                  <th style="width: 120px;" class="text-center sortable" onclick="handleSort('lpti')">
+                  <th style="width: 16%;" class="sortable" onclick="handleSort('lpti')">
                     LPTI <span id="sortIcon_lpti">↕</span>
                   </th>
-                  <th style="width: 125px;" class="text-center sortable" onclick="handleSort('sertifikat')">
-                    E-Sertifikat <span id="sortIcon_sertifikat">↕</span>
+                  <th style="width: 18%;" class="sortable" onclick="handleSort('sertifikat')">
+                    Sertifikat <span id="sortIcon_sertifikat">↕</span>
                   </th>
                 </tr>
               </thead>
               <tbody id="rekapTableBody">
                 <tr>
-                  <td colspan="9" class="text-center py-4 text-muted">
+                  <td colspan="5" class="text-center py-5 text-secondary">
                     <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                    Memuat data rekap presensi ASN...
+                    Memuat data rekap presensi pegawai...
                   </td>
                 </tr>
               </tbody>
@@ -262,11 +268,11 @@
           </div>
 
           <!-- Pagination Footer -->
-          <div class="card-footer d-flex flex-wrap align-items-center justify-content-between py-2 bg-light-subtle gap-2">
-            <div class="text-secondary small" id="paginationInfoText">
+          <div class="card-footer d-flex flex-wrap align-items-center justify-content-between p-3 bg-light gap-2">
+            <div class="text-secondary fw-semibold" id="paginationInfoText">
               Menampilkan 0 dari 0 pegawai
             </div>
-            <ul class="pagination pagination-sm m-0" id="paginationUl">
+            <ul class="pagination m-0 gap-1" id="paginationUl">
               <!-- Rendered via JS -->
             </ul>
           </div>
@@ -296,8 +302,8 @@
 
   <!-- Tabler & Application Scripts -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js"></script>
-  <script src="/js/layout.js?v=2.5"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/layout.js?v=3.1"></script>
 
   <script>
     // State Halaman Rekap Presensi
@@ -337,7 +343,7 @@
       const params = new URLSearchParams(window.location.search);
       if (params.get('filter')) currentFilter = params.get('filter');
       if (params.get('presensi')) currentFilter = params.get('presensi');
-      if (params.get('sertifikat') === 'siap') currentFilter = 'hadir';
+      if (params.get('sertifikat') === 'siap') currentFilter = 'sertifikat_siap';
       if (params.get('unitKerja')) currentUnitKerja = params.get('unitKerja');
       if (params.get('eventId')) {
         currentEventId = params.get('eventId');
@@ -374,6 +380,7 @@
       document.querySelectorAll('[id^="btnTab"]').forEach(b => b.classList.remove('active'));
       if (currentFilter === 'hadir') document.getElementById('btnTabHadir')?.classList.add('active');
       else if (currentFilter === 'belum') document.getElementById('btnTabBelum')?.classList.add('active');
+      else if (currentFilter === 'sertifikat_siap' || currentFilter === 'sertifikat') document.getElementById('btnTabSertifikat')?.classList.add('active');
       else document.getElementById('btnTabAll')?.classList.add('active');
     }
 
@@ -409,13 +416,13 @@
           updateUrlState();
         } else {
           document.getElementById('rekapTableBody').innerHTML = `
-            <tr><td colspan="9" class="text-center py-4 text-danger"><i class="ti ti-alert-triangle me-1"></i> ${escapeHtml(data.message)}</td></tr>
+            <tr><td colspan="5" class="text-center py-4 text-danger"><i class="ti ti-alert-triangle me-1"></i> ${escapeHtml(data.message)}</td></tr>
           `;
         }
       } catch (err) {
         console.error('Gagal memuat rekap:', err);
         document.getElementById('rekapTableBody').innerHTML = `
-          <tr><td colspan="9" class="text-center py-4 text-danger"><i class="ti ti-wifi-off me-1"></i> Gagal terhubung ke server: ${escapeHtml(err.message)}</td></tr>
+          <tr><td colspan="5" class="text-center py-4 text-danger"><i class="ti ti-wifi-off me-1"></i> Gagal terhubung ke server: ${escapeHtml(err.message)}</td></tr>
         `;
       } finally {
         const icon = document.getElementById('iconRefresh');
@@ -423,7 +430,7 @@
       }
     }
 
-    // 2. Render Tabel Baris Pegawai
+    // 2. Render Tabel 5 Kolom (Nama, Unit, Hadir, LPTI, Sertifikat) + Kartu di HP
     function renderTableRows(employees, pagination) {
       const tbody = document.getElementById('rekapTableBody');
       if (!tbody) return;
@@ -431,9 +438,9 @@
       if (!employees || employees.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="text-center py-5 text-muted">
-              <i class="ti ti-search-off font-32 text-secondary mb-2 d-block"></i>
-              Tidak ada data pegawai yang sesuai dengan filter atau kata kunci pencarian.
+            <td colspan="5" class="text-center py-5 text-secondary">
+              <i class="ti ti-search-off text-secondary mb-2 d-block" style="font-size: 2.2rem;"></i>
+              Tidak ada data pegawai yang sesuai dengan filter atau pencarian Anda.
             </td>
           </tr>
         `;
@@ -441,93 +448,91 @@
       }
 
       tbody.innerHTML = employees.map(emp => {
-        // Kolom Presensi Aula
+        // Kolom Hadir
         let presensiHtml = '';
         if (emp.attended) {
+          const attTime = emp.attendedAt
+            ? new Date(emp.attendedAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+            : '';
           presensiHtml = `
-            <span class="badge bg-green text-green-fg fw-bold px-2 py-0.5" title="Hadir terverifikasi di aula">
-              <i class="ti ti-check me-0.5"></i> Hadir
+            <span class="badge bg-green text-green-fg fw-bold px-2.5 py-1">
+              <i class="ti ti-check me-1"></i> Hadir (${emp.jp || 2} JP)
             </span>
+            ${attTime ? `<div class="text-secondary mt-1" style="font-size: 0.85rem;">Pukul ${escapeHtml(attTime)}</div>` : ''}
             ${emp.attendancePhotoUrl ? `
-              <button onclick="viewPhoto('${emp.attendancePhotoUrl}', 'Presensi: ${escapeHtml(emp.name)}')" class="btn btn-xs btn-ghost-info ms-1 p-0" title="Lihat Foto Kehadiran">
-                <i class="ti ti-camera font-14"></i>
+              <button onclick="viewPhoto('${emp.attendancePhotoUrl}', 'Presensi: ${escapeHtml(emp.name)}')" class="btn btn-sm btn-outline-primary mt-1">
+                <i class="ti ti-camera me-1"></i> Lihat Foto
               </button>
             ` : ''}
           `;
         } else {
-          presensiHtml = '<span class="status-empty">—</span>';
+          presensiHtml = '<span class="badge bg-secondary-lt px-2.5 py-1"><i class="ti ti-clock me-1"></i> Belum Hadir</span>';
         }
 
-        // Kolom JP
-        const jpHtml = emp.attended 
-          ? `<span class="badge bg-purple-lt text-purple fw-bold px-2 py-0.5" title="${emp.jp} Jam Pelajaran">${emp.jp} JP</span>`
-          : '<span class="status-empty">0 JP</span>';
-
-        // Kolom LPTI (Badge Hanya-Baca, Klik membuka /admin/verifikasi-lpti?nip=<nip>)
+        // Kolom LPTI (tautan ke antrean verifikasi)
         let lptiBadge = '';
         const lptiStatus = emp.lpti.status;
         const targetUrl = `/admin/verifikasi-lpti?nip=${encodeURIComponent(emp.nip)}`;
 
         if (lptiStatus === 'approved') {
           lptiBadge = `
-            <a href="${targetUrl}" class="badge bg-teal-lt text-teal fw-bold px-2 py-0.5 lpti-link-badge" title="LPTI Disetujui (Klik untuk detail kurasi)">
-              <i class="ti ti-circle-check me-0.5"></i> Disetujui
+            <a href="${targetUrl}" class="badge bg-teal-lt text-teal fw-bold px-2.5 py-1 lpti-link-badge">
+              <i class="ti ti-circle-check me-1"></i> Disetujui
             </a>
           `;
         } else if (lptiStatus === 'pending') {
           lptiBadge = `
-            <a href="${targetUrl}" class="badge bg-warning-lt text-warning fw-bold px-2 py-0.5 lpti-link-badge" title="Perlu Dikurasi (Klik untuk verifikasi)">
-              <i class="ti ti-clock me-0.5"></i> Perlu Dikurasi
+            <a href="${targetUrl}" class="badge bg-warning-lt text-warning fw-bold px-2.5 py-1 lpti-link-badge">
+              <i class="ti ti-clock me-1"></i> Menunggu Periksa
             </a>
           `;
         } else if (lptiStatus === 'revision') {
           lptiBadge = `
-            <a href="${targetUrl}" class="badge bg-danger-lt text-danger fw-bold px-2 py-0.5 lpti-link-badge" title="Revisi Diminta (Klik untuk melihat catatan)">
-              <i class="ti ti-alert-triangle me-0.5"></i> Revisi
+            <a href="${targetUrl}" class="badge bg-danger-lt text-danger fw-bold px-2.5 py-1 lpti-link-badge">
+              <i class="ti ti-alert-triangle me-1"></i> Perlu Diperbaiki
             </a>
           `;
         } else {
           lptiBadge = `
-            <a href="${targetUrl}" class="badge bg-secondary-lt text-muted px-2 py-0.5 lpti-link-badge" title="Belum Mengunggah LPTI">
-              Belum
+            <a href="${targetUrl}" class="badge bg-secondary-lt px-2.5 py-1 lpti-link-badge">
+              <i class="ti ti-minus me-1"></i> Belum Unggah
             </a>
           `;
         }
 
-        // Kolom E-Sertifikat
+        // Kolom Sertifikat: aktif HANYA jika Hadir DAN LPTI Disetujui
+        const canPrintCert = Boolean(emp.attended && lptiStatus === 'approved' && emp.certificate && emp.certificate.canPrint);
         let certHtml = '';
-        if (emp.certificate.canPrint) {
+        if (canPrintCert) {
           certHtml = `
-            <a href="/api/employees/${emp.id}/certificate.pdf?download=true" target="_blank" class="btn btn-sm btn-outline-success py-0.5 px-2 fw-bold" title="Cetak E-Sertifikat Resmi">
-              <i class="ti ti-printer me-1"></i> Cetak
+            <a href="/api/employees/${emp.id}/certificate.pdf?download=true" target="_blank" class="btn btn-success fw-bold px-3">
+              <i class="ti ti-printer me-1"></i> Cetak Sertifikat
             </a>
           `;
         } else {
+          const reasonText = emp.certificate?.lockedReason || (!emp.attended ? 'Belum hadir di aula' : 'LPTI belum disetujui');
           certHtml = `
-            <button class="btn btn-sm btn-light py-0.5 px-2 text-muted" disabled title="${escapeHtml(emp.certificate.lockedReason)}">
-              <i class="ti ti-lock me-1"></i> Terkunci
+            <button type="button" class="btn btn-outline-secondary" disabled>
+              <i class="ti ti-lock me-1"></i> Belum Siap
             </button>
+            <div class="text-secondary mt-1" style="font-size: 0.85rem;">${escapeHtml(reasonText)}</div>
           `;
         }
 
         return `
           <tr>
-            <td class="text-center font-monospace text-secondary">${emp.no}</td>
-            <td>
-              <a href="/admin/pegawai/${encodeURIComponent(emp.id || emp.nip)}" class="emp-name-text fw-bold text-primary text-decoration-none" title="Lihat Profil & Riwayat Lengkap: ${escapeHtml(emp.name)}">
-                ${escapeHtml(emp.name)} <i class="ti ti-external-link font-12 opacity-75"></i>
+            <td data-label="Nama">
+              <a href="/admin/pegawai/${encodeURIComponent(emp.id || emp.nip)}" class="fw-bold text-primary text-decoration-none d-block" style="font-size: 1.02rem;">
+                ${escapeHtml(emp.name)}
               </a>
+              <div class="font-monospace text-secondary mt-0.5" style="font-size: 0.85rem;">NIP. ${escapeHtml(emp.nip)}</div>
             </td>
-            <td class="font-monospace small text-secondary">${escapeHtml(emp.nip)}</td>
-            <td>
-              <span class="emp-jabatan-text small text-secondary" title="${escapeHtml(emp.jabatan)}">
-                ${escapeHtml(emp.jabatan)}
-              </span>
+            <td data-label="Unit">
+              <div class="text-dark">${escapeHtml(emp.jabatan)}</div>
             </td>
-            <td class="text-center">${presensiHtml}</td>
-            <td class="text-center">${jpHtml}</td>
-            <td class="text-center">${lptiBadge}</td>
-            <td class="text-center">${certHtml}</td>
+            <td data-label="Hadir">${presensiHtml}</td>
+            <td data-label="LPTI">${lptiBadge}</td>
+            <td data-label="Sertifikat">${certHtml}</td>
           </tr>
         `;
       }).join('');
@@ -556,8 +561,8 @@
       // Tombol Prev
       pagesHtml += `
         <li class="page-item ${p.page <= 1 ? 'disabled' : ''}">
-          <a class="page-link" href="javascript:void(0)" onclick="goToPage(${p.page - 1})" aria-label="Sebelumnya">
-            <i class="ti ti-chevron-left"></i>
+          <a class="page-link px-3 py-2 fw-bold" href="javascript:void(0)" onclick="goToPage(${p.page - 1})" aria-label="Halaman Sebelumnya">
+            <i class="ti ti-chevron-left"></i> Sebelumnya
           </a>
         </li>
       `;
@@ -569,7 +574,7 @@
       for (let i = startPage; i <= endPage; i++) {
         pagesHtml += `
           <li class="page-item ${i === p.page ? 'active' : ''}">
-            <a class="page-link" href="javascript:void(0)" onclick="goToPage(${i})">${i}</a>
+            <a class="page-link px-3 py-2 fw-bold" href="javascript:void(0)" onclick="goToPage(${i})">${i}</a>
           </li>
         `;
       }
@@ -577,8 +582,8 @@
       // Tombol Next
       pagesHtml += `
         <li class="page-item ${p.page >= p.totalPages ? 'disabled' : ''}">
-          <a class="page-link" href="javascript:void(0)" onclick="goToPage(${p.page + 1})" aria-label="Berikutnya">
-            <i class="ti ti-chevron-right"></i>
+          <a class="page-link px-3 py-2 fw-bold" href="javascript:void(0)" onclick="goToPage(${p.page + 1})" aria-label="Halaman Berikutnya">
+            Berikutnya <i class="ti ti-chevron-right"></i>
           </a>
         </li>
       `;
@@ -597,6 +602,8 @@
       document.getElementById('countTabAll').textContent = counts.all || 0;
       document.getElementById('countTabHadir').textContent = counts.hadir || 0;
       document.getElementById('countTabBelum').textContent = counts.belum || 0;
+      const certEl = document.getElementById('countTabSertifikat');
+      if (certEl) certEl.textContent = counts.sertifikatSiap || 0;
       document.getElementById('headerCountTotal').textContent = `${counts.all || 0} Pegawai`;
     }
 

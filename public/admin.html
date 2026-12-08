@@ -8,7 +8,7 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,8 +22,9 @@
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
   <!-- ApexCharts CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/apexcharts/apexcharts.css">
-  <!-- Design Tokens BPMP Sultra -->
-  <link rel="stylesheet" href="/css/tokens.css?v=2.5">
+  <!-- Tema Warna & Design Tokens BPMP Sultra -->
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
 
   <!-- Core Helpers (XSS Sanitize) -->
   <script>
@@ -61,14 +62,12 @@
       position: sticky;
       top: 0;
       z-index: 10;
-      background-color: #f8fafc !important;
-      color: #334155 !important;
-      font-weight: 600;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      background-color: #F5F5F5 !important;
+      color: #121212 !important;
+      font-weight: 700;
+      font-size: 0.9rem;
       border-top: none;
-      border-bottom: 2px solid #e2e8f0;
+      border-bottom: 2px solid #C0C0C0;
       padding: 0.65rem 0.6rem;
       white-space: nowrap;
       user-select: none;
@@ -95,20 +94,21 @@
     .admin-table tbody td {
       padding: 0.55rem 0.6rem;
       vertical-align: middle;
-      font-size: 0.85rem;
-      border-bottom: 1px solid #edf2f7;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid #C0C0C0;
     }
 
-    /* Em-dash status redup */
+    /* Em-dash status redup (tetap WCAG AA #404040 pada latar putih) */
     .status-empty {
-      color: #94a3b8;
+      color: var(--bpmp-text-secondary, #404040);
       font-weight: 600;
       user-select: none;
     }
 
     /* Floating / Inset Bulk Action Bar */
     .bulk-action-bar {
-      background: #1e293b;
+      background: var(--bpmp-navy-900, #0A2240);
       color: #ffffff;
       border-radius: 8px;
       padding: 0.6rem 1rem;
@@ -241,347 +241,250 @@
             <button id="btnResetTestingDev" onclick="BPMPLayout.openSettingsModal()"></button>
           </div>
 
-          <!-- VIEW 1: DASHBOARD UTAMA -->
+          <!-- VIEW 1: BERANDA "PERLU TINDAKAN" (KEPEGAWAIAN) -->
           <div id="viewDashboardSection">
-          
-          <!-- Alert Standar Layanan Kepegawaian BPMP Sultra (Dismissible & Disimpan di localStorage) -->
-          <div id="sopBannerAlert" class="alert alert-primary border-primary-subtle shadow-sm mb-3 alert-dismissible fade show" role="alert">
-            <div class="d-flex align-items-start">
-              <div class="me-3">
-                <span class="avatar avatar-sm rounded bg-primary text-white shadow-sm">
-                  <i class="ti ti-shield-check fs-2"></i>
-                </span>
+
+            <!-- Judul Bagian Beranda -->
+            <div class="mb-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <h2 class="h2 fw-bold text-primary mb-0">Perlu Tindakan Hari Ini</h2>
+                <button type="button" class="btn btn-outline-primary flex-shrink-0" onclick="loadEmployees(true)">
+                  <i class="ti ti-refresh me-1"></i> Muat Ulang Data
+                </button>
               </div>
-              <div class="flex-fill">
-                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                  <span class="badge bg-primary text-white font-monospace" style="font-size: 0.65rem;">STANDAR OPERASIONAL</span>
-                  <h4 class="alert-title mb-0 fw-bold">Pedoman Pelayanan Kepegawaian & Kurasi LPTI</h4>
-                </div>
-                <div class="text-secondary small">
-                  Setiap sesi kegiatan <strong>Senin Berseri</strong> berbobot <strong id="sopJpText">2 Jam Pelajaran (JP)</strong>. Pastikan verifikasi kehadiran aula telah tervalidasi secara fisik (QR TOTP) dan periksa kelengkapan substansi berkas PDF LPTI sebelum memberikan persetujuan penerbitan E-Sertifikat resmi bagi <strong id="sopTotalAsnText">105 ASN</strong>.
-                </div>
-              </div>
-              <button type="button" class="btn-close" onclick="dismissSopBanner()" aria-label="Tutup Banner SOP"></button>
+              <p class="text-secondary mb-0">
+                Pantau kegiatan berjalan, kehadiran peserta, dan antrean pemeriksaan berkas LPTI hari ini.
+              </p>
             </div>
-          </div>
 
-          <!-- SOP Reopen Info Button (Tampil jika banner ditutup) -->
-          <div id="sopReopenBox" class="d-none mb-3">
-            <button type="button" class="btn btn-ghost-primary btn-sm px-2 py-1" onclick="reopenSopBanner()">
-              <i class="ti ti-help-circle me-1"></i> Tampilkan Kembali Pedoman SOP Pelayanan Kepegawaian
-            </button>
-          </div>
-
-          <!-- Active Event Card (Ringkas & Informatif) -->
-          <div class="card card-stacked mb-3 border-primary-subtle shadow-sm">
-            <div class="card-body p-3">
-              <div class="row align-items-center g-3">
-                <div class="col-auto">
-                  <span class="avatar avatar-lg rounded bg-primary-lt text-primary">
-                    <i class="ti ti-school font-24"></i>
-                  </span>
-                </div>
-                <div class="col">
-                  <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <span id="displayActiveStatusBadge" class="badge bg-green text-green-fg">
-                      <i class="ti ti-check me-1"></i> Sesi Aktif di Aula
-                    </span>
-                    <span id="displayActiveCategory" class="badge bg-blue-lt">Pelatihan ASN</span>
-                    <span id="displayActiveJp" class="badge bg-purple-lt">2 JP</span>
-                    <span id="displayActiveReadOnlyNotice" class="badge bg-secondary-lt text-secondary d-none">
-                      <i class="ti ti-lock me-1"></i> Mode Hanya-Baca (Arsip)
-                    </span>
-                  </div>
-                  <h3 class="card-title mb-1 text-primary fw-bold" id="displayActiveTitleBanner">
-                    Pelatihan Digital Marketing
-                  </h3>
-                  <div class="text-secondary small d-flex flex-wrap gap-3">
-                    <span id="displayActiveSchedule"><i class="ti ti-calendar me-1"></i> Setiap Senin, Pukul 07.30 WITA</span>
-                    <span id="displayActiveLocation"><i class="ti ti-map-pin me-1"></i> Aula Utama BPMP Provinsi Sulawesi Tenggara</span>
-                  </div>
-                </div>
-                <div class="col-12 col-md-auto d-flex align-items-center flex-wrap gap-2">
-                  <a id="btnCardRekapPresensi" href="/admin/rekap-presensi" class="btn btn-primary btn-sm fw-bold shadow-xs">
-                    <i class="ti ti-clipboard-check me-1"></i> Rekap Presensi
-                  </a>
-                  <a id="btnCardVerifikasiLpti" href="/admin/verifikasi-lpti" class="btn btn-outline-primary btn-sm fw-bold">
-                    <i class="ti ti-file-check me-1"></i> Verifikasi LPTI
-                  </a>
-                  <!-- Dropdown ⋯ untuk Opsi Kegiatan Tambahan -->
-                  <div class="dropdown" id="eventCardMoreMenu">
-                    <button class="btn btn-outline-secondary btn-sm px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Menu Opsi Kegiatan">
-                      <i class="ti ti-dots-vertical"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="editCurrentEvent()"><i class="ti ti-edit me-2 text-muted"></i> Ubah Detail</a></li>
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="openSelectEventTemplateModal()"><i class="ti ti-certificate me-2 text-muted"></i> Template Sertifikat</a></li>
-                      <li id="menuItemActivateEvent" class="d-none"><a class="dropdown-item text-success" href="javascript:void(0)" onclick="activateCurrentSelectedEvent()"><i class="ti ti-bolt me-2"></i> Aktifkan Sesi Aula</a></li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="completeCurrentSelectedEvent()"><i class="ti ti-circle-check me-2"></i> Selesaikan Kegiatan</a></li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Empty State jika Tidak Ada Event Aktif -->
-          <div id="emptyEventAlert" class="card card-sm mb-3 border-dashed d-none">
-            <div class="card-body text-center py-4">
-              <i class="ti ti-calendar-off text-muted font-32 mb-2 d-block"></i>
-              <h4 class="card-title text-dark mb-1">Belum Ada Kegiatan Pelatihan yang Aktif</h4>
-              <p class="text-secondary small mb-3">Buat event kegiatan pelatihan baru untuk memulai rotasi QR aula dan kurasi LPTI.</p>
-              <button class="btn btn-primary btn-sm" onclick="openEventModal('new')">
-                <i class="ti ti-plus me-1"></i> Tambah Event Baru
-              </button>
-            </div>
-          </div>
-
-          <!-- 5. KPI CARDS (INTERAKTIF DENGAN PROGRESS BAR & KLIK UNTUK FILTER) -->
-          <div class="row row-cards mb-3">
-            <!-- Total Peserta ASN -->
-            <div class="col-sm-6 col-lg-3">
-              <div class="card card-sm kpi-card-clickable" id="kpiCardTotal" onclick="applyKpiFilter('all')" title="Klik untuk menampilkan seluruh pegawai">
-                <div class="card-body">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <span class="bg-primary text-white avatar shadow-sm">
-                        <i class="ti ti-users"></i>
+            <!-- (1) KARTU KEGIATAN HARI INI (Judul, Jam, Status, 1 Tombol Besar sesuai Status) -->
+            <div class="card card-stacked mb-4 border shadow-sm">
+              <div class="card-status-top bg-primary"></div>
+              <div class="card-body p-4">
+                <div class="row align-items-center g-3">
+                  <div class="col">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                      <span id="displayActiveStatusBadge" class="badge bg-success text-white px-3 py-1.5">
+                        <i class="ti ti-player-play me-1"></i> Sedang Berlangsung
+                      </span>
+                      <span id="displayActiveCategory" class="badge bg-blue-lt">Pelatihan ASN</span>
+                      <span id="displayActiveJp" class="badge bg-primary-lt">2 JP</span>
+                      <span id="displayActiveReadOnlyNotice" class="badge bg-secondary-lt text-secondary d-none">
+                        <i class="ti ti-lock me-1"></i> Arsip (Hanya Baca)
                       </span>
                     </div>
-                    <div class="col">
-                      <div class="font-weight-medium">Total Peserta ASN</div>
-                      <div class="text-secondary small" id="kpiTotalSub">Terdaftar di Sistem</div>
-                    </div>
-                    <div class="col-auto text-end">
-                      <span class="h2 mb-0 fw-bold text-primary" id="statTotal">105</span>
-                    </div>
-                  </div>
-                  <div class="progress progress-xs mt-2">
-                    <div class="progress-bar bg-primary" id="progTotal" style="width: 100%;"></div>
-                  </div>
-                  <div class="d-flex justify-content-between text-muted small mt-1" style="font-size: 0.72rem;">
-                    <span>Semua Satker</span>
-                    <span>100%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Presensi Hadir & Belum Hadir -->
-            <div class="col-sm-6 col-lg-3">
-              <div class="card card-sm kpi-card-clickable" id="kpiCardHadir" onclick="applyKpiFilter('hadir')" title="Klik untuk filter: Pegawai Hadir di Aula">
-                <div class="card-body">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <span class="bg-green text-white avatar shadow-sm">
-                        <i class="ti ti-user-check"></i>
-                      </span>
-                    </div>
-                    <div class="col">
-                      <div class="font-weight-medium">Presensi Hadir</div>
-                      <div class="text-secondary small text-truncate" style="max-width: 150px;" id="kpiHadirSub" title="Event Aktif">Di Aula BPMP</div>
-                    </div>
-                    <div class="col-auto text-end">
-                      <span class="h2 mb-0 fw-bold text-green" id="statHadir">0</span>
+                    <h2 class="h2 mb-2 text-primary fw-bold" id="displayActiveTitleBanner">
+                      Memuat Kegiatan Hari Ini...
+                    </h2>
+                    <div class="text-secondary d-flex flex-wrap gap-3" style="font-size: 1rem;">
+                      <span id="displayActiveSchedule"><i class="ti ti-clock me-1 text-primary"></i> Jadwal belum dimuat</span>
+                      <span id="displayActiveLocation"><i class="ti ti-map-pin me-1 text-primary"></i> Aula Utama BPMP Provinsi Sulawesi Tenggara</span>
                     </div>
                   </div>
-                  <div class="progress progress-xs mt-2">
-                    <div class="progress-bar bg-green" id="progHadir" style="width: 0%;"></div>
-                  </div>
-                  <div class="d-flex justify-content-between align-items-center text-muted small mt-1" style="font-size: 0.72rem;">
-                    <span id="statHadirRatio">0 dari 105</span>
-                    <button type="button" class="badge bg-danger-lt text-danger border-0 py-0.5 px-1 fw-bold" onclick="event.stopPropagation(); applyKpiFilter('belum')" title="Klik untuk melihat ASN belum hadir">
-                      Belum Hadir &rarr;
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- LPTI Menunggu (Perlu Dikurasi) -->
-            <div class="col-sm-6 col-lg-3">
-              <div class="card card-sm kpi-card-clickable" id="kpiCardPending" onclick="applyKpiFilter('pending')" title="Klik untuk kurasi berkas LPTI yang masuk">
-                <div class="card-body">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <span class="bg-warning text-white avatar shadow-sm">
-                        <i class="ti ti-file-text"></i>
-                      </span>
-                    </div>
-                    <div class="col">
-                      <div class="font-weight-medium">LPTI Perlu Dikurasi</div>
-                      <div class="text-secondary small">Antrean Berkas</div>
-                    </div>
-                    <div class="col-auto text-end">
-                      <span class="h2 mb-0 fw-bold text-warning" id="statPending">0</span>
-                    </div>
-                  </div>
-                  <div class="progress progress-xs mt-2">
-                    <div class="progress-bar bg-warning" id="progPending" style="width: 0%;"></div>
-                  </div>
-                  <div class="d-flex justify-content-between text-muted small mt-1" style="font-size: 0.72rem;">
-                    <span id="statPendingRatio">0 dari 105</span>
-                    <span id="statPendingPct">0%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Siap Cetak Sertifikat -->
-            <div class="col-sm-6 col-lg-3">
-              <div class="card card-sm kpi-card-clickable" id="kpiCardApproved" onclick="applyKpiFilter('sertifikat')" title="Klik untuk melihat ASN yang siap cetak sertifikat">
-                <div class="card-body">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <span class="bg-teal text-white avatar shadow-sm">
-                        <i class="ti ti-certificate"></i>
-                      </span>
-                    </div>
-                    <div class="col">
-                      <div class="font-weight-medium">Siap Cetak Sertifikat</div>
-                      <div class="text-secondary small">LPTI Disetujui</div>
-                    </div>
-                    <div class="col-auto text-end">
-                      <span class="h2 mb-0 fw-bold text-teal" id="statApproved">0</span>
-                    </div>
-                  </div>
-                  <div class="progress progress-xs mt-2">
-                    <div class="progress-bar bg-teal" id="progApproved" style="width: 0%;"></div>
-                  </div>
-                  <div class="d-flex justify-content-between text-muted small mt-1" style="font-size: 0.72rem;">
-                    <span id="statApprovedRatio">0 dari 105</span>
-                    <span id="statApprovedPct">0%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- DUA MENU LAYANAN UTAMA KEPEGAWAIAN (TERPISAH & TABLER) -->
-          <div class="row row-cards mb-4">
-            <!-- 1. KARTU MENU REKAP PRESENSI -->
-            <div class="col-md-6">
-              <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-center mb-3">
-                    <span class="avatar bg-blue-lt text-blue me-3">
-                      <i class="ti ti-list-check font-22"></i>
-                    </span>
-                    <div>
-                      <h3 class="card-title text-primary fw-bold mb-1">Rekap Presensi ASN</h3>
-                      <div class="text-secondary small">Kehadiran aula, perhitungan JP & e-sertifikat</div>
-                    </div>
-                  </div>
-                  <p class="text-muted small mb-3">
-                    Kelola dan pantau presensi 105 pegawai ASN BPMP Sultra, hak jam pelajaran (JP), dan akses cetak e-sertifikat resmi. Dilengkapi filter unit kerja serta ekspor Excel dan PDF.
-                  </p>
-                  <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                    <div class="small text-secondary">
-                      Hadir: <strong class="text-success" id="dashCardHadir">--</strong> | Belum: <strong class="text-danger" id="dashCardBelum">--</strong>
-                    </div>
-                    <a href="/admin/rekap-presensi" class="btn btn-primary btn-sm fw-bold">
-                      <i class="ti ti-arrow-right me-1"></i> Buka Rekap Presensi
+                  <div class="col-12 col-lg-auto d-flex align-items-center gap-2 flex-wrap">
+                    <!-- Satu tombol besar utama sesuai status kegiatan -->
+                    <a id="btnPrimaryTodayEvent" href="/proyektor" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-bold px-4">
+                      <i class="ti ti-qrcode me-1"></i> Buka Layar QR Aula
                     </a>
+                    <!-- Tombol Override Kepegawaian Opsional (tercatat di Audit Log) -->
+                    <button type="button" id="btnOverrideMulaiSekarang" class="btn btn-success fw-bold d-none" onclick="handleManualStatusOverride('mulai_sekarang')">
+                      <i class="ti ti-player-play me-1"></i> Mulai Sekarang
+                    </button>
+                    <button type="button" id="btnOverrideTutupPresensi" class="btn btn-danger fw-bold d-none" onclick="handleManualStatusOverride('tutup_presensi')">
+                      <i class="ti ti-player-stop me-1"></i> Tutup Presensi
+                    </button>
+                    <!-- Opsi tambahan di menu titik tiga -->
+                    <div class="dropdown" id="eventCardMoreMenu">
+                      <button class="btn btn-outline-secondary px-3" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu opsi kegiatan lainnya">
+                        <i class="ti ti-dots-vertical"></i>
+                        <span class="d-none d-sm-inline">Opsi Lain</span>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end shadow">
+                        <li><a class="dropdown-item py-2" href="/admin/rekap-presensi" id="btnCardRekapPresensi"><i class="ti ti-clipboard-check me-2"></i> Buka Rekap Presensi</a></li>
+                        <li><a class="dropdown-item py-2" href="/admin/verifikasi-lpti" id="btnCardVerifikasiLpti"><i class="ti ti-file-check me-2"></i> Buka Verifikasi LPTI</a></li>
+                        <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="editCurrentEvent()"><i class="ti ti-edit me-2"></i> Ubah Detail &amp; Jam Presensi</a></li>
+                        <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="handleManualStatusOverride('reset_jadwal')"><i class="ti ti-calendar-time me-2"></i> Ikuti Jadwal Otomatis</a></li>
+                        <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="openSelectEventTemplateModal()"><i class="ti ti-certificate me-2"></i> Atur Template Sertifikat</a></li>
+                        <li id="menuItemActivateEvent" class="d-none"><a class="dropdown-item py-2 text-success" href="javascript:void(0)" onclick="activateCurrentSelectedEvent()"><i class="ti ti-bolt me-2"></i> Aktifkan Kegiatan Ini</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="javascript:void(0)" onclick="completeCurrentSelectedEvent()"><i class="ti ti-circle-check me-2"></i> Tandai Selesai</a></li>
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- 2. KARTU MENU VERIFIKASI LPTI -->
-            <div class="col-md-6">
-              <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-center mb-3">
-                    <span class="avatar bg-warning-lt text-warning me-3">
-                      <i class="ti ti-file-certificate font-22"></i>
-                    </span>
+            <!-- Empty State jika Tidak Ada Event Aktif -->
+            <div id="emptyEventAlert" class="card mb-4 border-dashed d-none">
+              <div class="card-body text-center py-4">
+                <i class="ti ti-calendar-off text-muted mb-2 d-block" style="font-size: 2.5rem;"></i>
+                <h3 class="card-title text-dark mb-1">Belum Ada Kegiatan Pelatihan yang Aktif</h3>
+                <p class="text-secondary mb-3">Buat kegiatan baru agar kode kotak (QR) dan daftar hadir pegawai dapat dibuka.</p>
+                <a href="/admin/kegiatan" class="btn btn-primary fw-bold">
+                  <i class="ti ti-plus me-1"></i> Kelola Kegiatan Pelatihan
+                </a>
+              </div>
+            </div>
+
+            <!-- (2) TIGA KARTU ANGKA BESAR YANG BISA DIKLIK -->
+            <div class="row row-cards g-3 mb-4">
+              <!-- Kartu 1: Sudah hadir X dari Y -->
+              <div class="col-12 col-md-4">
+                <div class="card kpi-card-clickable h-100 border" id="kpiCardHadir" role="button" tabindex="0" onclick="applyKpiFilter('hadir')" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); applyKpiFilter('hadir'); }">
+                  <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div>
-                      <h3 class="card-title text-warning-emphasis fw-bold mb-1">Verifikasi & Kurasi LPTI</h3>
-                      <div class="text-secondary small">Antrean kurasi, kunci klaim 15 menit & riwayat keputusan</div>
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="bg-success text-white avatar rounded-circle">
+                          <i class="ti ti-user-check fs-2"></i>
+                        </span>
+                        <span class="fw-bold text-dark">Sudah Hadir</span>
+                      </div>
+                      <div class="fw-bold text-success mb-2" style="font-size: 2rem; line-height: 1.2;">
+                        <span id="statHadir">0</span> <span class="text-secondary fw-semibold" style="font-size: 1.25rem;">dari <span id="statTotal">0</span></span>
+                      </div>
+                      <div class="progress progress-sm mb-2">
+                        <div class="progress-bar bg-success" id="progHadir" style="width: 0%;"></div>
+                      </div>
+                      <div class="text-secondary" id="statHadirRatio">0 dari 0 pegawai</div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-primary fw-bold d-flex align-items-center justify-content-between">
+                      <span>Lihat Rekap Presensi</span>
+                      <i class="ti ti-arrow-right"></i>
                     </div>
                   </div>
-                  <p class="text-muted small mb-3">
-                    Kurasi dan verifikasi berkas resume materi LPTI ASN. Didukung mekanisme penguncian atomik anti-bentrok antar-staf, preview dokumen langsung, pencatatan catatan revisi wajib, dan jejak audit lengkap.
-                  </p>
-                  <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                    <div class="small text-secondary">
-                      Menunggu: <strong class="text-warning" id="dashCardPending">--</strong> | Disetujui: <strong class="text-teal" id="dashCardApproved">--</strong>
+                </div>
+              </div>
+
+              <!-- Kartu 2: LPTI perlu diperiksa N -->
+              <div class="col-12 col-md-4">
+                <div class="card kpi-card-clickable h-100 border" id="kpiCardPending" role="button" tabindex="0" onclick="applyKpiFilter('pending')" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); applyKpiFilter('pending'); }">
+                  <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="avatar rounded-circle" style="background-color: #F2A900; color: #121212;">
+                          <i class="ti ti-file-search fs-2"></i>
+                        </span>
+                        <span class="fw-bold text-dark">LPTI Perlu Diperiksa</span>
+                      </div>
+                      <div class="fw-bold text-warning-emphasis mb-2" style="font-size: 2rem; line-height: 1.2;">
+                        <span id="statPending">0</span> <span class="text-secondary fw-semibold" style="font-size: 1.15rem;">berkas menunggu</span>
+                      </div>
+                      <div class="progress progress-sm mb-2">
+                        <div class="progress-bar bg-warning" id="progPending" style="width: 0%;"></div>
+                      </div>
+                      <div class="text-secondary" id="statPendingRatio">0 dari 0 pegawai</div>
                     </div>
-                    <div class="d-flex gap-2">
-                      <a href="/admin/verifikasi-lpti?claimNext=true" class="btn btn-outline-warning btn-sm fw-bold">
-                        <i class="ti ti-player-track-next me-1"></i> Ambil LPTI
-                      </a>
-                      <a href="/admin/verifikasi-lpti" class="btn btn-warning text-dark btn-sm fw-bold">
-                        <i class="ti ti-arrow-right me-1"></i> Buka Verifikasi
-                      </a>
+                    <div class="mt-3 pt-2 border-top text-primary fw-bold d-flex align-items-center justify-content-between">
+                      <span>Periksa Berkas LPTI</span>
+                      <i class="ti ti-arrow-right"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kartu 3: Sertifikat siap dicetak M -->
+              <div class="col-12 col-md-4">
+                <div class="card kpi-card-clickable h-100 border" id="kpiCardApproved" role="button" tabindex="0" onclick="applyKpiFilter('sertifikat')" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); applyKpiFilter('sertifikat'); }">
+                  <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="bg-primary text-white avatar rounded-circle">
+                          <i class="ti ti-certificate fs-2"></i>
+                        </span>
+                        <span class="fw-bold text-dark">Sertifikat Siap Dicetak</span>
+                      </div>
+                      <div class="fw-bold text-primary mb-2" style="font-size: 2rem; line-height: 1.2;">
+                        <span id="statApproved">0</span> <span class="text-secondary fw-semibold" style="font-size: 1.15rem;">sertifikat siap</span>
+                      </div>
+                      <div class="progress progress-sm mb-2">
+                        <div class="progress-bar bg-primary" id="progApproved" style="width: 0%;"></div>
+                      </div>
+                      <div class="text-secondary" id="statApprovedRatio">0 dari 0 pegawai</div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-primary fw-bold d-flex align-items-center justify-content-between">
+                      <span>Buka Daftar Cetak</span>
+                      <i class="ti ti-arrow-right"></i>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- SECTION KATALOG & RIWAYAT PELATIHAN -->
-          <div id="sectionKatalogEvent" class="card shadow-sm border-0 mb-4">
-            <div class="card-header py-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div>
-                <h3 class="card-title text-primary fw-bold mb-0">
-                  <i class="ti ti-archive me-2"></i> Riwayat & Katalog Pelatihan ASN BPMP Sultra
-                </h3>
-                <div class="text-secondary small">
-                  Arsip seluruh kegiatan pelatihan peningkatan kompetensi kepegawaian
+            <!-- (3) DAFTAR 5 LPTI TERATAS YANG MENUNGGU -->
+            <div class="card shadow-sm border mb-4" id="topPendingLptiCard">
+              <div class="card-header py-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <h3 class="card-title text-primary fw-bold mb-1">
+                    <i class="ti ti-list-check me-2"></i> 5 Berkas LPTI Teratas yang Menunggu Pemeriksaan
+                  </h3>
+                  <div class="text-secondary">
+                    Pilih tombol <strong>Periksa Sekarang</strong> untuk langsung membuka dokumen dan memberi keputusan.
+                  </div>
                 </div>
+                <a href="/admin/verifikasi-lpti" class="btn btn-outline-primary fw-bold">
+                  <i class="ti ti-inbox me-1"></i> Lihat Semua Antrean (<span id="badgePendingCount">0</span>)
+                </a>
               </div>
-              <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-primary-lt" id="badgeTotalEventsCount">Total: 0 Event</span>
-                <!-- Tombol Toggle Tabel / Kartu: Hanya tampil jika event > 5 -->
-                <div class="btn-group btn-group-sm d-none" id="eventsViewToggleGroup" role="group">
-                  <button type="button" class="btn btn-primary active" id="btnViewEventsTable" onclick="toggleEventsView('table')">
-                    <i class="ti ti-table me-1"></i> Tabel
-                  </button>
-                  <button type="button" class="btn btn-outline-primary" id="btnViewEventsCards" onclick="toggleEventsView('cards')">
-                    <i class="ti ti-layout-grid me-1"></i> Kartu
-                  </button>
+              <div class="list-group list-group-flush" id="top5PendingLptiList">
+                <div class="list-group-item p-4 text-center text-secondary">
+                  <div class="spinner-border spinner-border-sm text-primary me-2"></div> Memuat antrean berkas LPTI...
                 </div>
               </div>
             </div>
 
-            <!-- VIEW 1: TABEL KATALOG EVENT -->
-            <div id="eventsTableViewContainer" class="card-body p-0">
-              <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Judul Kegiatan Pelatihan</th>
-                      <th>Jadwal Pelaksanaan</th>
-                      <th>Lokasi Aula</th>
-                      <th>Bobot JP</th>
-                      <th>Status Kegiatan</th>
-                      <th class="text-end" style="width: 230px;">Tindakan</th>
-                    </tr>
-                  </thead>
-                  <tbody id="eventsListContainer">
-                    <tr>
-                      <td colspan="6" class="text-center py-4 text-secondary">
-                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                        Memuat riwayat kegiatan pelatihan...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+            <!-- RIWAYAT KEGIATAN LENGKAP (Diciutkan secara bawaan agar Beranda tetap bersih) -->
+            <div class="card border mb-3">
+              <div class="card-header py-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <h3 class="card-title text-dark fw-bold mb-0">
+                    <i class="ti ti-archive me-2 text-primary"></i> Daftar Semua Kegiatan Pelatihan
+                  </h3>
+                  <span class="badge bg-primary-lt mt-1" id="badgeTotalEventsCount">Total: 0 Kegiatan</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#collapseKatalogEvent" aria-expanded="false" aria-controls="collapseKatalogEvent">
+                    <i class="ti ti-chevron-down me-1"></i> Tampilkan / Sembunyikan
+                  </button>
+                </div>
+              </div>
+              <div class="collapse" id="collapseKatalogEvent">
+                <div id="sectionKatalogEvent">
+                  <div class="p-2 border-bottom bg-light d-flex justify-content-end d-none" id="eventsViewToggleGroup">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-primary active" id="btnViewEventsTable" onclick="toggleEventsView('table')">Tabel</button>
+                      <button type="button" class="btn btn-outline-primary" id="btnViewEventsCards" onclick="toggleEventsView('cards')">Kartu</button>
+                    </div>
+                  </div>
+                  <div id="eventsTableViewContainer" class="card-body p-0">
+                    <div class="table-responsive">
+                      <table class="table table-vcenter card-table table-hover">
+                        <thead class="table-light">
+                          <tr>
+                            <th>Judul Kegiatan Pelatihan</th>
+                            <th>Jadwal Pelaksanaan</th>
+                            <th>Lokasi Aula</th>
+                            <th>Bobot JP</th>
+                            <th>Status Kegiatan</th>
+                            <th class="text-end">Tindakan</th>
+                          </tr>
+                        </thead>
+                        <tbody id="eventsListContainer">
+                          <tr>
+                            <td colspan="6" class="text-center py-4 text-secondary">Memuat riwayat kegiatan pelatihan...</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div id="eventsCardsViewContainer" class="card-body p-3 d-none">
+                    <div id="eventsCardsGrid" class="row g-3"></div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- VIEW 2: GRID KARTU (Jika diaktifkan pada event > 5) -->
-            <div id="eventsCardsViewContainer" class="card-body p-3 d-none">
-              <div id="eventsCardsGrid" class="row g-3">
-                <!-- Rendered dynamically -->
-              </div>
-            </div>
-          </div>
-
-        </div> <!-- End viewDashboardSection -->
+          </div> <!-- End viewDashboardSection -->
 
 
         <!-- VIEW 2: DYNAMIC QR CODE TAB -->
@@ -627,8 +530,8 @@
 
                 <!-- Actions -->
                 <div class="d-flex flex-wrap justify-content-center gap-2">
-                  <a href="/proyektor" target="_blank" class="btn btn-primary" id="btnViewQrProjectorLink" aria-label="Buka Layar Penuh Aula">
-                    <i class="ti ti-presentation me-1"></i> Buka Layar Penuh Aula
+                  <a href="/proyektor" target="_blank" class="btn btn-primary" id="btnViewQrProjectorLink" aria-label="Buka Layar QR Aula">
+                    <i class="ti ti-qrcode me-1"></i> Layar QR Aula
                   </a>
                   <button type="button" class="btn btn-outline-secondary" onclick="copyCurrentToken()" aria-label="Salin Token">
                     <i class="ti ti-copy me-1"></i> Salin Token
@@ -643,6 +546,65 @@
 
                 <div class="mt-4 p-2 bg-light rounded text-secondary small font-monospace" id="scanUrlDisplay">
                   https://bpmp-senin-berseri.vercel.app/login
+                </div>
+              </div>
+            </div>
+
+            <!-- Kartu Pemasangan Perangkat Proyektor Aula (Kode 6 Digit Sekali Pakai) -->
+            <div class="card shadow-xs mt-4">
+              <div class="card-header">
+                <h3 class="card-title fw-bold mb-0">
+                  <i class="ti ti-device-projector me-2 text-primary"></i> Perangkat Proyektor Terpasang (Kode 6 Digit)
+                </h3>
+                <div class="card-actions">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadProjectorDevices()">
+                    <i class="ti ti-refresh me-1"></i> Muat Ulang
+                  </button>
+                </div>
+              </div>
+              <div class="card-body">
+                <p class="text-secondary small mb-3">
+                  Buat kode pemasangan 6 digit sekali pakai (berlaku 15 menit) agar komputer proyektor aula dapat membuka <strong>Layar QR Aula</strong> tanpa login akun admin. Akses perangkat dapat dicabut kapan saja.
+                </p>
+                <div class="row g-2 align-items-center mb-3">
+                  <div class="col-md-7">
+                    <input type="text" id="inputProjectorLabel" class="form-control" value="Proyektor Aula Utama" placeholder="Nama lokasi/perangkat (mis. Proyektor Aula Utama)">
+                  </div>
+                  <div class="col-md-5 d-grid d-md-flex gap-2">
+                    <button type="button" class="btn btn-primary fw-bold flex-fill" onclick="createProjectorPairingCode()">
+                      <i class="ti ti-key me-1"></i> Buat Kode 6 Digit
+                    </button>
+                  </div>
+                </div>
+
+                <div id="generatedPairingBox" class="alert alert-info d-none mb-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                      <div class="small fw-bold text-uppercase">Kode Pemasangan Sekali Pakai:</div>
+                      <div id="generatedPairingCode" class="fs-1 fw-bold font-monospace" style="letter-spacing: 6px;">------</div>
+                      <div id="generatedPairingExpiry" class="small text-secondary">Berlaku 15 menit</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="copyGeneratedPairingCode()">
+                      <i class="ti ti-copy me-1"></i> Salin Kode
+                    </button>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-sm table-vcenter mb-0">
+                    <thead>
+                      <tr>
+                        <th>Perangkat</th>
+                        <th>Dipasang Pada</th>
+                        <th>Terakhir Aktif</th>
+                        <th>Status</th>
+                        <th class="text-end">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="projectorDevicesTableBody">
+                      <tr><td colspan="5" class="text-center text-secondary small py-3">Memuat daftar perangkat...</td></tr>
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -697,6 +659,16 @@
               <div class="col-md-3">
                 <label class="form-label required">Bobot Jam Pelajaran (JP)</label>
                 <input type="text" id="eventJp" class="form-control" placeholder="Contoh: 2 JP" required>
+              </div>
+              <div class="col-md-6">
+                <label for="eventJamMulai" class="form-label">Jam Mulai Presensi (Zona WITA)</label>
+                <input type="datetime-local" id="eventJamMulai" class="form-control">
+                <div class="form-hint">QR dan presensi otomatis aktif mulai jam ini (menggunakan jam server).</div>
+              </div>
+              <div class="col-md-6">
+                <label for="eventJamSelesai" class="form-label">Jam Selesai Presensi (Zona WITA)</label>
+                <input type="datetime-local" id="eventJamSelesai" class="form-control">
+                <div class="form-hint">QR dan presensi otomatis ditutup setelah jam ini berakhir.</div>
               </div>
             </div>
           </div>
@@ -1020,13 +992,21 @@
         </div>
         <div class="modal-body p-3">
           <div class="mb-3">
+            <label class="form-label fw-bold">Kontak WhatsApp Bantuan ("Butuh bantuan?")</label>
+            <p class="text-secondary mb-2">Atur nomor WhatsApp dan nama admin yang muncul ketika pegawai menekan tombol <strong>Butuh bantuan?</strong>.</p>
+            <button type="button" class="btn btn-primary w-100 fw-bold" data-bs-dismiss="modal" onclick="BPMPLayout.openSettingsModal()">
+              <i class="ti ti-brand-whatsapp me-1"></i> Atur Kontak WhatsApp Bantuan
+            </button>
+          </div>
+
+          <div class="mb-3">
             <label class="form-label small fw-bold">Lingkungan Operasional (Environment)</label>
             <div id="envStatusBadge" class="badge bg-azure-lt px-2 py-1 font-monospace">Memuat status...</div>
           </div>
 
           <div class="card border-danger-subtle bg-danger-subtle p-3 mb-2">
             <h5 class="text-danger fw-bold mb-1">
-              <i class="ti ti-alert-triangle me-1"></i> Reset Data Pengujian Presensi & LPTI
+              <i class="ti ti-alert-triangle me-1"></i> Reset Data Pengujian Presensi &amp; LPTI
             </h5>
             <p class="small text-secondary mb-2">
               Tindakan ini akan mengosongkan status presensi kehadiran aula, pengunggahan berkas LPTI, dan sertifikat terbit. Seluruh 105 data master pegawai BPMP Sultra akan tetap aman.
@@ -1041,7 +1021,7 @@
           </div>
         </div>
         <div class="modal-footer py-2">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
         </div>
       </div>
     </div>
@@ -1282,7 +1262,7 @@
             <span class="avatar avatar-sm bg-primary text-white"><i class="ti ti-file-certificate"></i></span>
             <div>
               <h5 class="modal-title fw-bold mb-0" id="reviewModalTitle">Kurasi Berkas LPTI</h5>
-              <div class="text-white-50 small" id="reviewModalSubtitle">Pemeriksaan substansi laporan pasca pelatihan</div>
+              <div class="text-white-50 small" id="reviewModalSubtitle">Pemeriksaan substansi Laporan Pengembangan Tindak Lanjut (LPTI)</div>
             </div>
           </div>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="handleCloseReviewModal()"></button>
@@ -1473,8 +1453,8 @@
   <!-- ApexCharts JS (Local Dist) -->
   <script src="/vendor/apexcharts/apexcharts.min.js"></script>
   <!-- Components & Layout Helpers -->
-  <script src="/js/components.js"></script>
-  <script src="/js/layout.js?v=2.5"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/layout.js?v=3.1"></script>
   <script src="/pwa-install.js"></script>
 
   <!-- ============================================================== -->
@@ -1543,8 +1523,11 @@
           return false;
         }
 
-        // Simpan status environment
+        // Simpan status environment & waktu kedaluwarsa sesi
         isProductionEnv = Boolean(data.isProduction);
+        if (data.sessionExpiresAt && window.BPMPComponents) {
+          BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt);
+        }
         renderEnvironmentUI(isProductionEnv);
 
         if (data.admin) {
@@ -1683,9 +1666,16 @@
     }
 
     async function handleResetTestingData() {
-      if (!confirm('⚠️ PERINGATAN DEV/TESTING:\nApakah Anda yakin ingin membersihkan data presensi, LPTI, dan sertifikat pengujian?\n\n105 data master ASN BPMP Sultra akan tetap aman dan utuh.')) {
-        return;
-      }
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Reset Data Pengujian?',
+        message: 'Tindakan ini akan membersihkan data presensi, LPTI, dan sertifikat pengujian. Data induk ASN BPMP Sultra tetap aman dan utuh.',
+        confirmText: 'Ya, reset data',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-danger',
+        icon: 'ti-alert-triangle',
+        iconColor: 'danger'
+      });
+      if (!ok) return;
       try {
         const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
         const res = await fetch('/api/reset-data', {
@@ -1754,29 +1744,11 @@
       if (reopenBox) reopenBox.classList.add('d-none');
     }
 
-    // Toast Notification System
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      
-      let icon = '<i class="ti ti-circle-check text-success me-2"></i>';
-      if (type === 'error') {
-        icon = '<i class="ti ti-alert-circle text-danger me-2"></i>';
-      } else if (type === 'info') {
-        icon = '<i class="ti ti-info-circle text-info me-2"></i>';
+    // Toast Notification System (Persisten melalui BPMPComponents)
+    function showToast(message, type = 'success', nextStep = '') {
+      if (window.BPMPComponents && typeof window.BPMPComponents.showToast === 'function') {
+        window.BPMPComponents.showToast(message, type, nextStep);
       }
-
-      toast.className = 'toast-box p-3 bg-white border shadow-sm rounded mb-2 d-flex align-items-center';
-      toast.style.minWidth = '280px';
-      toast.innerHTML = `${icon} <span class="small fw-bold">${message}</span>`;
-
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.transition = 'all 0.3s ease';
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
     }
 
     // Tab Navigation: Dashboard vs QR Aula
@@ -1794,6 +1766,7 @@
         if (btnDash) { btnDash.classList.remove('btn-primary'); btnDash.classList.add('btn-outline-secondary'); }
         if (btnQr) { btnQr.classList.remove('btn-outline-secondary'); btnQr.classList.add('btn-primary'); }
         updateDynamicQr();
+        loadProjectorDevices();
         tabQr.scrollIntoView({ behavior: 'smooth' });
       } else {
         tabDashboard.classList.remove('d-none');
@@ -1808,6 +1781,19 @@
     // ==============================================================
     // EVENT WORKFLOW MODAL (TAMBAH / EDIT)
     // ==============================================================
+    function isoToWitaLocalInput(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      const shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+      return shifted.toISOString().slice(0, 16);
+    }
+
+    function witaLocalInputToIso(val) {
+      if (!val || !String(val).trim()) return null;
+      return `${String(val).trim()}:00+08:00`;
+    }
+
     function openEventModal(mode = 'new', eventId = null) {
       editingEventId = (mode === 'new') ? 'new' : (eventId || currentSelectedEventId);
       const titleEl = document.getElementById('eventFormModalTitle');
@@ -1821,6 +1807,8 @@
         document.getElementById('eventCategory').value = 'Pelatihan ASN';
         document.getElementById('eventSchedule').value = 'Setiap Senin, Pukul 07.30 WITA';
         document.getElementById('eventLocation').value = 'Aula Utama BPMP Provinsi Sulawesi Tenggara';
+        if (document.getElementById('eventJamMulai')) document.getElementById('eventJamMulai').value = '';
+        if (document.getElementById('eventJamSelesai')) document.getElementById('eventJamSelesai').value = '';
       } else {
         const ev = (allEventsList || []).find(e => e.id === editingEventId) || eventData;
         if (!ev) return;
@@ -1831,6 +1819,8 @@
         document.getElementById('eventCategory').value = ev.category || 'Pelatihan ASN';
         document.getElementById('eventSchedule').value = ev.schedule || '';
         document.getElementById('eventLocation').value = ev.location || '';
+        if (document.getElementById('eventJamMulai')) document.getElementById('eventJamMulai').value = isoToWitaLocalInput(ev.jamMulai);
+        if (document.getElementById('eventJamSelesai')) document.getElementById('eventJamSelesai').value = isoToWitaLocalInput(ev.jamSelesai);
       }
 
       bootstrap.Modal.getOrCreateInstance(document.getElementById('eventFormModal')).show();
@@ -1861,7 +1851,9 @@
         jp: parsedJp,
         category: document.getElementById('eventCategory').value,
         schedule: document.getElementById('eventSchedule').value.trim(),
-        location: document.getElementById('eventLocation').value.trim()
+        location: document.getElementById('eventLocation').value.trim(),
+        jamMulai: witaLocalInputToIso(document.getElementById('eventJamMulai')?.value || ''),
+        jamSelesai: witaLocalInputToIso(document.getElementById('eventJamSelesai')?.value || '')
       };
 
       try {
@@ -1944,26 +1936,57 @@
       document.getElementById('displayActiveSchedule').innerHTML = `<i class="ti ti-calendar me-1"></i> ${ev.schedule || 'Jadwal Ditentukan'}`;
       document.getElementById('displayActiveLocation').innerHTML = `<i class="ti ti-map-pin me-1"></i> ${ev.location || 'Aula Utama BPMP Provinsi Sulawesi Tenggara'}`;
 
-      const isCompleted = ev.status === 'completed';
-      const isActive = Boolean(ev.active && !isCompleted);
+      const derivedCode = ev.derivedStatus?.code;
+      const isCompleted = derivedCode ? derivedCode === 'selesai' : (ev.status === 'completed');
+      const isUpcoming = derivedCode ? derivedCode === 'belum_dimulai' : false;
+      const isActive = derivedCode ? derivedCode === 'berlangsung' : Boolean(ev.active && !isCompleted);
       const statusBadge = document.getElementById('displayActiveStatusBadge');
       const readOnlyBadge = document.getElementById('displayActiveReadOnlyNotice');
       const btnActivate = document.getElementById('btnActivateCurrentEvent');
       const btnComplete = document.getElementById('btnCompleteCurrentEvent');
+      const btnPrimaryToday = document.getElementById('btnPrimaryTodayEvent');
+      const btnMulaiManual = document.getElementById('btnOverrideMulaiSekarang');
+      const btnTutupManual = document.getElementById('btnOverrideTutupPresensi');
+
+      if (btnMulaiManual) {
+        btnMulaiManual.classList.toggle('d-none', isActive);
+      }
+      if (btnTutupManual) {
+        btnTutupManual.classList.toggle('d-none', !isActive);
+      }
 
       if (statusBadge) {
         if (isCompleted) {
-          statusBadge.className = 'badge bg-secondary text-white';
-          statusBadge.innerHTML = '<i class="ti ti-check text-warning me-1"></i> Selesai (Arsip)';
+          statusBadge.className = 'badge bg-primary-lt px-3 py-1.5';
+          statusBadge.innerHTML = '<i class="ti ti-flag-check me-1"></i> Selesai';
           if (readOnlyBadge) readOnlyBadge.classList.remove('d-none');
         } else if (isActive) {
-          statusBadge.className = 'badge bg-green text-green-fg';
-          statusBadge.innerHTML = '<i class="ti ti-circle-filled me-1"></i> Sesi Aktif di Aula';
+          statusBadge.className = 'badge bg-success text-white px-3 py-1.5';
+          statusBadge.innerHTML = '<i class="ti ti-player-play me-1"></i> Sedang Berlangsung';
           if (readOnlyBadge) readOnlyBadge.classList.add('d-none');
         } else {
-          statusBadge.className = 'badge bg-secondary-lt text-secondary';
-          statusBadge.textContent = 'Non-Aktif / Arsip';
-          if (readOnlyBadge) readOnlyBadge.classList.remove('d-none');
+          statusBadge.className = 'badge bg-warning-lt px-3 py-1.5';
+          statusBadge.innerHTML = '<i class="ti ti-calendar-time me-1"></i> Belum Dimulai';
+          if (readOnlyBadge) readOnlyBadge.classList.add('d-none');
+        }
+      }
+
+      if (btnPrimaryToday) {
+        if (isCompleted) {
+          btnPrimaryToday.href = `/admin/rekap-presensi?eventId=${encodeURIComponent(ev.id)}`;
+          btnPrimaryToday.removeAttribute('target');
+          btnPrimaryToday.className = 'btn btn-primary fw-bold px-4';
+          btnPrimaryToday.innerHTML = '<i class="ti ti-clipboard-check me-1"></i> Lihat Rekap Presensi';
+        } else if (isActive) {
+          btnPrimaryToday.href = '/proyektor';
+          btnPrimaryToday.setAttribute('target', '_blank');
+          btnPrimaryToday.className = 'btn btn-primary fw-bold px-4';
+          btnPrimaryToday.innerHTML = '<i class="ti ti-qrcode me-1"></i> Buka Layar QR Aula';
+        } else {
+          btnPrimaryToday.href = '/admin/kegiatan';
+          btnPrimaryToday.removeAttribute('target');
+          btnPrimaryToday.className = 'btn btn-warning fw-bold px-4';
+          btnPrimaryToday.innerHTML = '<i class="ti ti-calendar-event me-1"></i> Kelola Jadwal Kegiatan';
         }
       }
 
@@ -1985,6 +2008,73 @@
 
       if (doScroll) {
         document.getElementById('sectionTabelRekap')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    async function handleManualStatusOverride(action) {
+      const ev = (allEventsList || []).find(e => e.id === currentSelectedEventId) || eventData;
+      if (!ev || !ev.id) return;
+
+      const labels = {
+        'mulai_sekarang': {
+          title: 'Buka Presensi & QR Sekarang?',
+          msg: `Kegiatan "${ev.title}" akan langsung dibuka (menimpa jadwal jam mulai) dan dicatat di log aktivitas.`,
+          confirm: 'Ya, mulai sekarang',
+          cls: 'btn-success',
+          icon: 'ti-player-play',
+          color: 'success'
+        },
+        'tutup_presensi': {
+          title: 'Tutup Presensi Sekarang?',
+          msg: `Presensi dan QR untuk "${ev.title}" akan segera ditutup dan dicatat di log aktivitas.`,
+          confirm: 'Ya, tutup presensi',
+          cls: 'btn-danger',
+          icon: 'ti-player-stop',
+          color: 'danger'
+        },
+        'reset_jadwal': {
+          title: 'Kembalikan ke Jadwal Otomatis?',
+          msg: `Penimpaan manual dihapus dan status presensi "${ev.title}" kembali mengikuti jam mulai/selesai server (WITA).`,
+          confirm: 'Ya, ikuti jadwal',
+          cls: 'btn-primary',
+          icon: 'ti-calendar-time',
+          color: 'primary'
+        }
+      };
+      const cfg = labels[action];
+      if (!cfg) return;
+
+      const ok = await BPMPComponents.confirmAction({
+        title: cfg.title,
+        message: cfg.msg,
+        confirmText: cfg.confirm,
+        cancelText: 'Kembali',
+        confirmClass: cfg.cls,
+        icon: cfg.icon,
+        iconColor: cfg.color
+      });
+      if (!ok) return;
+
+      try {
+        const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
+        const res = await fetch(`/api/events/${encodeURIComponent(ev.id)}/status-override`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ action })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message, 'success', 'Perubahan status telah dicatat di log aktivitas dan langsung berlaku di Layar Aula & Portal Pegawai.');
+          await loadEventData();
+          updateDynamicQr();
+        } else {
+          showToast(data.message || 'Gagal mengubah status presensi.', 'error');
+        }
+      } catch (err) {
+        showToast('Koneksi gagal: ' + err.message, 'error');
       }
     }
 
@@ -2026,7 +2116,16 @@
         confirmMessage = `⚠️ PERINGATAN JADWAL PELAKSANAAN:\nJadwal kegiatan tercatat: "${ev.schedule}".\nTanggal ini berada di masa depan atau belum jatuh tempo.\n\nApakah Anda benar-benar yakin ingin menyelesaikan dan mengarsipkan kegiatan ini lebih awal?`;
       }
 
-      if (!confirm(confirmMessage)) return;
+      const okConfirm = await BPMPComponents.confirmAction({
+        title: isFutureDate ? 'Selesaikan Kegiatan Lebih Awal?' : 'Selesaikan Kegiatan?',
+        message: confirmMessage,
+        confirmText: 'Ya, selesaikan',
+        cancelText: 'Kembali',
+        confirmClass: isFutureDate ? 'btn-warning' : 'btn-primary',
+        icon: 'ti-flag-check',
+        iconColor: 'warning'
+      });
+      if (!okConfirm) return;
       
       try {
         const res = await fetch(`/api/events/${eventId}/complete`, { method: 'POST' });
@@ -2072,7 +2171,16 @@
     }
 
     async function deleteEventById(eventId) {
-      if (!confirm(`Hapus event ID "${eventId}" dari katalog? Data riwayat presensi terkait akan diarsipkan.`)) return;
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Hapus Kegiatan?',
+        message: `Hapus kegiatan "${eventId}" dari daftar? Data riwayat presensi terkait akan diarsipkan.`,
+        confirmText: 'Ya, hapus',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-danger',
+        icon: 'ti-trash',
+        iconColor: 'danger'
+      });
+      if (!ok) return;
       try {
         const res = await fetch(`/api/events/${eventId}`, { method: 'DELETE' });
         const data = await res.json();
@@ -2096,7 +2204,10 @@
     async function updateDynamicQr() {
       try {
         const queryEvent = currentSelectedEventId ? `?eventId=${encodeURIComponent(currentSelectedEventId)}` : '';
-        const res = await fetch(`/api/qr/current${queryEvent}`);
+        const tok = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken') || '';
+        const res = await fetch(`/api/qr/current${queryEvent}`, {
+          headers: tok ? { 'Authorization': `Bearer ${tok}` } : {}
+        });
         const data = await res.json();
         const btnToggleLabel = document.getElementById('btnToggleEventLabel');
 
@@ -2164,6 +2275,104 @@
       if (currentToken) {
         navigator.clipboard.writeText(currentToken);
         showToast(`Token "${currentToken}" disalin ke clipboard!`, 'success');
+      }
+    }
+
+    let lastGeneratedPairingCode = '';
+
+    function getAdminAuthHeaders(extra = {}) {
+      const tok = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken') || '';
+      return {
+        ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        ...extra
+      };
+    }
+
+    async function createProjectorPairingCode() {
+      const label = (document.getElementById('inputProjectorLabel')?.value || 'Proyektor Aula Utama').trim();
+      try {
+        const res = await fetch('/api/projector/pairing-codes', {
+          method: 'POST',
+          headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ label })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.message || 'Gagal membuat kode pemasangan.', 'error');
+          return;
+        }
+        lastGeneratedPairingCode = data.pairing.code;
+        document.getElementById('generatedPairingCode').textContent = data.pairing.code;
+        document.getElementById('generatedPairingExpiry').textContent =
+          `Untuk "${data.pairing.label}" • Sekali pakai, berlaku 15 menit`;
+        document.getElementById('generatedPairingBox').classList.remove('d-none');
+        showToast('Kode pemasangan 6 digit berhasil dibuat!', 'success');
+      } catch (err) {
+        showToast('Gagal menghubungi server: ' + err.message, 'error');
+      }
+    }
+
+    function copyGeneratedPairingCode() {
+      if (!lastGeneratedPairingCode) return;
+      navigator.clipboard.writeText(lastGeneratedPairingCode);
+      showToast(`Kode "${lastGeneratedPairingCode}" disalin!`, 'success');
+    }
+
+    async function loadProjectorDevices() {
+      const tbody = document.getElementById('projectorDevicesTableBody');
+      if (!tbody) return;
+      try {
+        const res = await fetch('/api/projector/devices', { headers: getAdminAuthHeaders() });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary small py-2">Gagal memuat daftar perangkat.</td></tr>';
+          return;
+        }
+        const devices = data.devices || [];
+        if (devices.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary small py-3">Belum ada perangkat proyektor yang dipasangkan.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = devices.map(d => {
+          const pairedStr = d.paired_at ? new Date(d.paired_at).toLocaleString('id-ID') : '-';
+          const seenStr = d.last_seen_at ? new Date(d.last_seen_at).toLocaleString('id-ID') : '-';
+          const statusBadge = d.revoked
+            ? '<span class="badge bg-danger-lt">Dicabut</span>'
+            : '<span class="badge bg-success-lt">Aktif</span>';
+          const actionBtn = d.revoked
+            ? '<span class="text-muted small">Nonaktif</span>'
+            : `<button type="button" class="btn btn-sm btn-outline-danger" onclick="revokeProjectorDevice('${escapeHtml(d.id)}')"><i class="ti ti-ban me-1"></i> Cabut</button>`;
+          return `
+            <tr>
+              <td class="fw-semibold">${escapeHtml(d.label || d.id)}</td>
+              <td class="small text-secondary">${escapeHtml(pairedStr)}</td>
+              <td class="small text-secondary">${escapeHtml(seenStr)}</td>
+              <td>${statusBadge}</td>
+              <td class="text-end">${actionBtn}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (_) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary small py-2">Gagal terhubung ke server.</td></tr>';
+      }
+    }
+
+    async function revokeProjectorDevice(deviceId) {
+      if (!window.confirm('Cabut akses perangkat proyektor ini? Layar proyektor akan langsung terputus.')) return;
+      try {
+        const res = await fetch(`/api/projector/devices/${encodeURIComponent(deviceId)}/revoke`, {
+          method: 'POST',
+          headers: getAdminAuthHeaders()
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast(data.message || 'Akses perangkat dicabut.', 'success');
+          loadProjectorDevices();
+          return;
+        }
+        showToast(data.message || 'Gagal mencabut perangkat.', 'error');
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error');
       }
     }
 
@@ -2803,6 +3012,47 @@
       if (dashPending) dashPending.textContent = `${pending} Berkas`;
       const dashApproved = document.getElementById('dashCardApproved');
       if (dashApproved) dashApproved.textContent = `${approved} Berkas`;
+
+      // Render Daftar 5 LPTI Teratas yang Menunggu Pemeriksaan
+      renderTop5PendingLpti();
+    }
+
+    function renderTop5PendingLpti() {
+      const container = document.getElementById('top5PendingLptiList');
+      if (!container) return;
+
+      const pendingList = (employeesData || []).filter(e => e.lpti && e.lpti.status === 'pending').slice(0, 5);
+      if (pendingList.length === 0) {
+        container.innerHTML = `
+          <div class="list-group-item p-4 text-center">
+            <i class="ti ti-circle-check text-success d-block mb-2" style="font-size: 2.2rem;"></i>
+            <div class="fw-bold text-dark">Semua berkas LPTI sudah diperiksa!</div>
+            <div class="text-secondary">Tidak ada berkas yang menunggu antrean saat ini.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = pendingList.map(emp => {
+        const upTime = emp.lpti?.uploadedAt
+          ? new Date(emp.lpti.uploadedAt).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+          : 'Baru diunggah';
+        return `
+          <div class="list-group-item p-3 p-md-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+              <div class="fw-bold text-dark" style="font-size: 1.08rem;">${escapeHtml(emp.name)}</div>
+              <div class="text-secondary mt-1">
+                ${escapeHtml(emp.jabatan || 'Aparatur Sipil Negara')} &bull; Diunggah: <strong>${escapeHtml(upTime)}</strong>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <a href="/admin/verifikasi-lpti?nip=${encodeURIComponent(emp.nip)}" class="btn btn-primary fw-bold bpmp-mobile-full">
+                <i class="ti ti-file-search me-1"></i> Periksa Sekarang
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // Klik KPI untuk navigasi cepat ke halaman spesifik terfilter
@@ -2819,7 +3069,7 @@
       } else if (filterType === 'pending' || filterType === 'perlu_dikurasi') {
         window.location.href = `/admin/verifikasi-lpti?status=perlu_dikurasi${eventQuery}`;
       } else if (filterType === 'disetujui' || filterType === 'sertifikat') {
-        window.location.href = `/admin/rekap-presensi?sertifikat=siap${eventQuery}`;
+        window.location.href = `/admin/rekap-presensi?filter=sertifikat_siap${eventQuery}`;
       }
     }
 
@@ -3069,19 +3319,26 @@
           `;
         } else if (lptiStatus === 'approved') {
           const decNama = lpti.diputuskanNama || 'Staf Kepegawaian';
+          const decTime = lpti.diputuskanPada
+            ? ', ' + new Date(lpti.diputuskanPada).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+            : '';
           lptiCell = `
-            <span class="badge bg-teal-lt text-teal fw-bold px-2 py-0.5" title="Disetujui oleh: ${escapeHtml(decNama)}">
+            <span class="badge bg-teal-lt text-teal fw-bold px-2 py-0.5">
               <i class="ti ti-circle-check me-0.5"></i> Disetujui
             </span>
-            <div class="text-muted text-truncate" style="font-size: 0.68rem; max-width: 140px;" title="Disetujui oleh: ${escapeHtml(decNama)}">Oleh: ${escapeHtml(decNama)}</div>
+            <div class="text-secondary mt-1" style="font-size: 0.85rem; line-height: 1.35;">Disetujui oleh: <strong>${escapeHtml(decNama)}</strong>${escapeHtml(decTime)}</div>
           `;
         } else if (lptiStatus === 'revision') {
           const decNama = lpti.diputuskanNama || 'Staf Kepegawaian';
+          const decTime = lpti.diputuskanPada
+            ? ', ' + new Date(lpti.diputuskanPada).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+            : '';
+          const catStr = lpti.catatan || lpti.revisionNote || '';
           lptiCell = `
-            <span class="badge bg-danger-lt text-danger fw-bold px-2 py-0.5" title="Revisi diminta oleh: ${escapeHtml(decNama)}">
-              <i class="ti ti-alert-triangle me-0.5"></i> Revisi
+            <span class="badge bg-danger-lt text-danger fw-bold px-2 py-0.5">
+              <i class="ti ti-alert-triangle me-0.5"></i> Perlu Diperbaiki
             </span>
-            <div class="text-danger-emphasis text-truncate" style="font-size: 0.68rem; max-width: 140px;" title="Catatan: ${escapeHtml(lpti.catatan || lpti.revisionNote || '')}">Oleh: ${escapeHtml(decNama)}</div>
+            <div class="text-danger-emphasis mt-1" style="font-size: 0.85rem; line-height: 1.35;">Diminta oleh: <strong>${escapeHtml(decNama)}</strong>${escapeHtml(decTime)}${catStr ? ` — ${escapeHtml(catStr)}` : ''}</div>
           `;
         } else {
           lptiCell = '<span class="status-empty">—</span>';
@@ -3278,9 +3535,16 @@
         return;
       }
 
-      if (!confirm(`Konfirmasi Kurasi Massal:\nApakah Anda yakin ingin menyetujui berkas LPTI untuk ${ids.length} pegawai terpilih secara serentak?`)) {
-        return;
-      }
+      const okBulkApprove = await BPMPComponents.confirmAction({
+        title: 'Setujui LPTI Terpilih?',
+        message: `Apakah Anda yakin ingin menyetujui berkas LPTI untuk ${ids.length} pegawai terpilih secara serentak?`,
+        confirmText: 'Ya, setujui semua',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-success',
+        icon: 'ti-checks',
+        iconColor: 'success'
+      });
+      if (!okBulkApprove) return;
 
       try {
         const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken') || '';
@@ -3323,9 +3587,16 @@
         return;
       }
 
-      if (!confirm(`Terbitkan e-sertifikat resmi bernomor bagi ${eligible.length} pegawai yang telah Hadir dan LPTI Disetujui?`)) {
-        return;
-      }
+      const okBulkCert = await BPMPComponents.confirmAction({
+        title: 'Terbitkan Sertifikat Terpilih?',
+        message: `Terbitkan e-sertifikat resmi bernomor bagi ${eligible.length} pegawai yang telah Hadir dan LPTI Disetujui?`,
+        confirmText: 'Ya, terbitkan',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-primary',
+        icon: 'ti-certificate',
+        iconColor: 'primary'
+      });
+      if (!okBulkCert) return;
 
       try {
         showToast(`Memproses penerbitan e-sertifikat untuk ${eligible.length} peserta...`, 'info');
@@ -3446,9 +3717,16 @@
               showToast(`LPTI ${emp.name} sedang diperiksa oleh ${claimData.claimed_by || 'staf lain'}.`, 'warning');
               return;
             }
-            if (!confirm(`LPTI ini sedang diklaim oleh "${claimData.claimed_by}". Apakah Anda sebagai Superadmin ingin mengambil alih (take over) kurasi ini?`)) {
-              return;
-            }
+            const okTakeOver = await BPMPComponents.confirmAction({
+              title: 'Ambil Alih Pemeriksaan?',
+              message: `Berkas LPTI ini sedang diperiksa oleh "${claimData.claimed_by}". Apakah Anda sebagai Superadmin ingin mengambil alih pemeriksaan ini?`,
+              confirmText: 'Ya, ambil alih',
+              cancelText: 'Kembali',
+              confirmClass: 'btn-warning',
+              icon: 'ti-lock-open',
+              iconColor: 'warning'
+            });
+            if (!okTakeOver) return;
             // Superadmin paksa klaim ulang
             await fetch(`/api/admin/lpti/${emp.id}/claim`, {
               method: 'POST',
@@ -3557,7 +3835,16 @@
 
     async function handleManualReleaseClaim() {
       if (!currentReviewEmpId) return;
-      if (!confirm('Lepaskan klaim berkas LPTI ini agar staf kepegawaian lain dapat memeriksa?')) return;
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Lepaskan Pemeriksaan Berkas?',
+        message: 'Lepaskan berkas LPTI ini agar staf kepegawaian lain dapat memeriksanya?',
+        confirmText: 'Ya, lepaskan',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-secondary',
+        icon: 'ti-lock-open',
+        iconColor: 'primary'
+      });
+      if (!ok) return;
 
       bootstrap.Modal.getOrCreateInstance(document.getElementById('reviewLptiModal')).hide();
       await handleCloseReviewModal();
@@ -4036,7 +4323,16 @@
 
     async function handleToggleAdminActive(id, username, nextActiveState) {
       const aksiText = nextActiveState ? 'mengaktifkan kembali' : 'menonaktifkan';
-      if (!confirm(`Apakah Anda yakin ingin ${aksiText} akun administrator "${username}"?`)) return;
+      const ok = await BPMPComponents.confirmAction({
+        title: nextActiveState ? 'Aktifkan Akun Admin?' : 'Nonaktifkan Akun Admin?',
+        message: `Apakah Anda yakin ingin ${aksiText} akun pengelola "${username}"?`,
+        confirmText: nextActiveState ? 'Ya, aktifkan' : 'Ya, nonaktifkan',
+        cancelText: 'Kembali',
+        confirmClass: nextActiveState ? 'btn-success' : 'btn-danger',
+        icon: 'ti-user-shield',
+        iconColor: nextActiveState ? 'success' : 'danger'
+      });
+      if (!ok) return;
 
       try {
         const res = await fetch(`/api/admins/${id}/toggle-active`, {
@@ -4060,7 +4356,16 @@
     }
 
     async function handleResetAdminPassword(id, username) {
-      if (!confirm(`Reset kata sandi akun "${username}" ke kata sandi acak sekali pakai?`)) return;
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Reset Kata Sandi Admin?',
+        message: `Buat kata sandi sementara sekali pakai untuk akun "${username}"?`,
+        confirmText: 'Ya, reset sandi',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-warning',
+        icon: 'ti-key',
+        iconColor: 'warning'
+      });
+      if (!ok) return;
 
       try {
         const res = await fetch(`/api/admins/${id}/reset-password`, {

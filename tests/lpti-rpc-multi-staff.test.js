@@ -1,11 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 test('SUITE: Langkah (a) - Migrasi, Transaksi RPC, Optimistic Locking, & Append-Only Riwayat', async (t) => {
-  // Gunakan adapter lokal terisolasi untuk unit test
-  const originalSupabase = db.getClient();
-  db.setSupabaseInstance(null);
+  // Gunakan SQLite :memory: terisolasi untuk unit test
+  db.setDatabasePath(':memory:');
 
   const testPegawaiId = 'emp-multi-staff-test-01';
 

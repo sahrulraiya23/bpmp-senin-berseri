@@ -80,7 +80,7 @@ class MultiEventService {
         nama: 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN BPMP Sultra',
         tgl_mulai: '2026-11-18',
         tgl_selesai: '2026-11-20',
-        jp: 32,
+        jp: 2,
         wajib_lpti: 1,
         batas_unggah_lpti: '2026-12-31T23:59:59Z',
         min_sesi_hadir: 1,

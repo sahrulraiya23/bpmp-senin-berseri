@@ -6,13 +6,14 @@
   <title>Detail Profil & Riwayat Pegawai - BPMP Provinsi Sulawesi Tenggara</title>
 
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
   <!-- Core Styles -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
-  <link rel="stylesheet" href="/css/tokens.css?v=2.5">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
 
   <script>
     function escapeHtml(str) {
@@ -160,8 +161,8 @@
 
   <!-- Scripts -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js"></script>
-  <script src="/js/layout.js?v=2.5"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/layout.js?v=3.1"></script>
 
   <script>
     function getEmployeeIdFromPath() {
@@ -293,7 +294,7 @@
                 <td class="fw-bold small font-monospace">${escapeHtml(l.user_id)}</td>
                 <td><span class="badge bg-secondary-lt text-secondary font-monospace">${escapeHtml(l.aksi)}</span></td>
                 <td class="small font-monospace">${escapeHtml(l.entitas)}</td>
-                <td class="small text-secondary text-truncate" style="max-width: 280px;" title="${escapeHtml(keterangan)}">${escapeHtml(keterangan)}</td>
+                <td class="small text-secondary text-break">${escapeHtml(keterangan)}</td>
               </tr>
             `;
           }).join('');

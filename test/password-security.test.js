@@ -11,7 +11,7 @@ const {
 } = require('../utils/password');
 const MultiEventService = require('../services/multiEventService');
 
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 test('Password Security Suite', async (t) => {
   await t.test('hashPassword produces valid bcrypt hash with cost 12', async () => {

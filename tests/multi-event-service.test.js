@@ -1,11 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const supabaseAdapter = require('../supabase-adapter.js');
+const sqliteAdapter = require('../sqlite-adapter.js');
 const MultiEventService = require('../services/multiEventService.js');
 
 test('SUITE: FASE 1 & FASE 2 - Skema Baru Multi-Event, Aturan Sertifikat & Riwayat Bersama', async (t) => {
-  const service = new MultiEventService(supabaseAdapter);
+  sqliteAdapter.setDatabasePath(':memory:');
+  const service = new MultiEventService(sqliteAdapter);
   await service.init();
 
   let testKegiatan;

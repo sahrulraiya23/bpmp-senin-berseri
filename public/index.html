@@ -7,7 +7,7 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
@@ -15,22 +15,24 @@
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
 
-  <!-- BPMP Custom Design Tokens -->
-  <link rel="stylesheet" href="/css/tokens.css?v=2.4">
+  <!-- BPMP Custom Design Tokens & Tema WCAG AA -->
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/navbar-public.css?v=2.0">
 
   <style>
     body {
-      background-color: #f8fafc;
+      background-color: var(--bpmp-page-bg, #F5F5F5);
     }
     .hero-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(0, 45, 91, 0.05);
+      box-shadow: 0 4px 20px rgba(10, 34, 64, 0.06);
     }
     .service-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 12px;
       padding: 1.5rem;
       text-decoration: none;
@@ -39,18 +41,21 @@
       flex-direction: column;
       height: 100%;
       transition: all 0.2s ease-in-out;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      box-shadow: 0 1px 3px rgba(10, 34, 64, 0.04);
     }
     .service-card:hover {
-      border-color: #0056b3;
-      transform: translateY(-3px);
-      box-shadow: 0 10px 25px rgba(0, 86, 179, 0.08);
+      border-color: var(--bpmp-blue-500, #0070C0);
+      background-color: var(--bpmp-highlight-bg, #EBF4FC);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0, 85, 143, 0.12);
       color: inherit;
     }
   </style>
 </head>
-<body class="bg-light">
+<body>
   <div class="page">
+    <!-- Navbar Resmi Publik & Portal ASN (Terpusat) -->
+    <div id="bpmp-public-navbar"></div>
     
     <!-- Page Body Content -->
     <div class="page-wrapper">
@@ -67,55 +72,56 @@
           </div>
           
           <h1 class="display-6 fw-bold text-dark mb-2" style="letter-spacing: -0.5px;">
-            Presensi Digital &amp; E-Sertifikat <span style="color: #0056b3;">"Senin Berseri"</span>
+            Presensi Digital &amp; E-Sertifikat <span class="text-primary">"Senin Berseri"</span>
           </h1>
           
           <p class="text-secondary mx-auto mb-4" style="max-width: 650px; font-size: 1.05rem; line-height: 1.6;">
-            Platform resmi presensi aula berbasis Dynamic QR, kurasi laporan tugas instansional (LPTI) tanpa kertas, dan penerbitan otomatis E-Sertifikat 4 JP bagi seluruh ASN BPMP Sulawesi Tenggara.
+            Platform resmi presensi aula berbasis Dynamic QR, kurasi laporan tugas instansional (LPTI) tanpa kertas, dan penerbitan otomatis E-Sertifikat kegiatan bagi seluruh ASN BPMP Sulawesi Tenggara.
           </p>
 
-          <!-- 3 Tombol Aksi Utama -->
-          <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+          <!-- Tombol Aksi Utama Peka Peran (Satu tombol utama + tautan sekunder tenang) -->
+          <div id="homeHeroActions" class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-3">
             <a href="/login" class="btn btn-primary px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-2">
-              <i class="ti ti-id-badge fs-2"></i>
+              <i class="ti ti-id-badge fs-2" aria-hidden="true"></i>
               <span>Buka Portal Mandiri Pegawai (ASN)</span>
-              <i class="ti ti-arrow-right"></i>
+              <i class="ti ti-arrow-right" aria-hidden="true"></i>
             </a>
-            <a href="/proyektor" target="_blank" class="btn btn-outline-secondary px-3 py-2 d-inline-flex align-items-center gap-1.5">
-              <i class="ti ti-device-projector"></i>
-              <span>Layar Aula Proyektor ↗</span>
-            </a>
-            <a href="/sertifikat" class="btn btn-outline-teal px-3 py-2 d-inline-flex align-items-center gap-1.5">
-              <i class="ti ti-certificate"></i>
-              <span>Cek Keaslian Sertifikat ↗</span>
+            <a href="/sertifikat" class="text-primary fw-semibold text-decoration-underline d-inline-flex align-items-center gap-1 py-2 px-2">
+              <i class="ti ti-certificate" aria-hidden="true"></i>
+              <span>Cek Keaslian Sertifikat</span>
             </a>
           </div>
 
-          <!-- Status Indikator Sistem -->
+          <!-- Status Indikator Sistem (Dinamis dari /api/public/summary) -->
           <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 pt-3 border-top text-secondary small">
-            <span class="d-inline-flex align-items-center gap-1 text-success fw-semibold">
-              <i class="ti ti-circle-filled text-success" style="font-size: 8px;"></i> Supabase Cloud Online
+            <span id="homeSystemBadge" class="badge bg-success-lt d-none align-items-center gap-1 fw-semibold">
+              <i class="ti ti-circle-check" aria-hidden="true"></i> Sistem Online
             </span>
-            <span class="text-muted">&bull;</span>
-            <span><i class="ti ti-users me-1 text-muted"></i> 104 Pegawai ASN Terdaftar</span>
-            <span class="text-muted">&bull;</span>
-            <span><i class="ti ti-award me-1 text-teal"></i> Standar Bobot 4 JP</span>
+            <span id="homeEmployeesMeta">
+              <i class="ti ti-users me-1 bpmp-icon-muted" aria-hidden="true"></i>
+              <span id="homeRegisteredCount">Data ASN BPMP Sultra</span>
+            </span>
+            <span class="text-secondary">&bull;</span>
+            <span id="homeActiveEventsMeta">
+              <i class="ti ti-calendar-event me-1 text-primary" aria-hidden="true"></i>
+              <span id="homeActiveEventsText">Kegiatan Aktif: -</span>
+            </span>
           </div>
         </div>
 
-        <!-- 3 KARTU LAYANAN TERPADU (RINGKAS & BERJARAK) -->
-        <div class="row g-3 mb-4">
+        <!-- KARTU LAYANAN TERPADU (PUBLIK & PEKA PERAN) -->
+        <div id="homeServiceCardsRow" class="row g-3 mb-4">
           
           <!-- Card 1: Portal ASN -->
-          <div class="col-md-4">
-            <a href="/login" class="service-card">
+          <div class="col-md-6 home-service-col">
+            <a href="/login" id="homePortalCardLink" class="service-card">
               <div class="d-flex align-items-center gap-3 mb-3">
                 <span class="avatar avatar-md rounded bg-primary-lt text-primary">
-                  <i class="ti ti-user-check fs-2"></i>
+                  <i class="ti ti-user-check fs-2" aria-hidden="true"></i>
                 </span>
                 <div>
                   <h3 class="fw-bold fs-3 text-dark mb-0">Portal Pegawai (ASN)</h3>
-                  <span class="badge bg-primary-lt">Masuk dengan NIP</span>
+                  <span class="badge bg-primary-lt"><i class="ti ti-id me-1" aria-hidden="true"></i> Masuk dengan NIP</span>
                 </div>
               </div>
               <p class="text-secondary small flex-fill mb-3">
@@ -123,49 +129,29 @@
               </p>
               <div class="d-flex align-items-center text-primary fw-bold small">
                 <span>Buka Portal Mandiri</span>
-                <i class="ti ti-arrow-right ms-1"></i>
+                <i class="ti ti-arrow-right ms-1" aria-hidden="true"></i>
               </div>
             </a>
           </div>
 
-          <!-- Card 2: Layar Proyektor Aula -->
-          <div class="col-md-4">
-            <a href="/proyektor" target="_blank" class="service-card">
-              <div class="d-flex align-items-center gap-3 mb-3">
-                <span class="avatar avatar-md rounded bg-warning-lt text-warning">
-                  <i class="ti ti-device-projector fs-2"></i>
-                </span>
-                <div>
-                  <h3 class="fw-bold fs-3 text-dark mb-0">Layar Aula Proyektor</h3>
-                  <span class="badge bg-warning-lt text-dark">Layar Utama</span>
-                </div>
-              </div>
-              <p class="text-secondary small flex-fill mb-3">
-                Dynamic QR Code dan kode token aula yang berganti otomatis setiap 30 detik untuk tampilan layar panggung auditorium.
-              </p>
-              <div class="d-flex align-items-center text-warning fw-bold small">
-                <span>Tampilkan Layar Aula ↗</span>
-              </div>
-            </a>
-          </div>
-
-          <!-- Card 3: Cek Keaslian Sertifikat -->
-          <div class="col-md-4">
+          <!-- Card 2: Cek Keaslian Sertifikat -->
+          <div class="col-md-6 home-service-col">
             <a href="/sertifikat" class="service-card">
               <div class="d-flex align-items-center gap-3 mb-3">
-                <span class="avatar avatar-md rounded bg-teal-lt text-teal">
-                  <i class="ti ti-certificate fs-2"></i>
+                <span class="avatar avatar-md rounded bg-success-lt text-success">
+                  <i class="ti ti-certificate fs-2" aria-hidden="true"></i>
                 </span>
                 <div>
                   <h3 class="fw-bold fs-3 text-dark mb-0">Verifikasi Sertifikat</h3>
-                  <span class="badge bg-teal-lt text-teal">ECDSA Valid</span>
+                  <span class="badge bg-success-lt"><i class="ti ti-shield-check me-1" aria-hidden="true"></i> ECDSA Valid</span>
                 </div>
               </div>
               <p class="text-secondary small flex-fill mb-3">
-                Validasi keabsahan dokumen piagam 4 JP menggunakan 12-digit kode kredensial unik atau scan QR Code resmi instansi.
+                Validasi keabsahan dokumen e-sertifikat resmi menggunakan 12-digit kode kredensial unik atau scan QR Code instansi.
               </p>
-              <div class="d-flex align-items-center text-teal fw-bold small">
-                <span>Cek Kredensial ↗</span>
+              <div class="d-flex align-items-center text-success fw-bold small">
+                <span>Cek Kredensial</span>
+                <i class="ti ti-arrow-right ms-1" aria-hidden="true"></i>
               </div>
             </a>
           </div>
@@ -186,10 +172,11 @@
             </div>
             <div class="col-lg-7">
               <form id="formCekIndex" onsubmit="handleCekSertifikatIndex(event)">
+                <label for="inputQueryIndex" class="form-label">Kode Sertifikat (12 Karakter) atau NIP (Nomor Induk Pegawai)</label>
                 <div class="input-group">
-                  <span class="input-group-text bg-white"><i class="ti ti-search text-muted"></i></span>
-                  <input type="text" id="inputQueryIndex" class="form-control font-monospace" placeholder="Ketik ID Kredensial (misal: 6RPNYVJL4Z2M) atau NIP" required>
-                  <button type="submit" class="btn btn-teal text-white fw-bold px-3">
+                  <span class="input-group-text bg-white"><i class="ti ti-search bpmp-icon-muted"></i></span>
+                  <input type="text" id="inputQueryIndex" class="form-control font-monospace" placeholder="Contoh: 6RPNYVJL4Z2M atau 1976..." required>
+                  <button type="submit" class="btn btn-success text-white fw-bold px-3">
                     <i class="ti ti-check me-1"></i> Periksa
                   </button>
                 </div>
@@ -226,8 +213,10 @@
     </footer>
   </div>
 
-  <!-- Tabler Core JS -->
+  <!-- Tabler Core JS & Komponen Aksesibilitas -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/public-navbar.js?v=2.0"></script>
 
   <script>
     function handleCekSertifikatIndex(e) {
@@ -237,6 +226,93 @@
         window.location.href = '/sertifikat/' + encodeURIComponent(q);
       }
     }
+
+    function renderHomepageRoleState() {
+      const user = window.BPMPPublicNavbar && typeof window.BPMPPublicNavbar.getCurrentSessionUser === 'function'
+        ? window.BPMPPublicNavbar.getCurrentSessionUser()
+        : null;
+      const actionsEl = document.getElementById('homeHeroActions');
+      const portalCardLink = document.getElementById('homePortalCardLink');
+
+      if (user && user.kind === 'admin') {
+        const dashHref = user.role === 'superadmin' ? '/superadmin' : '/admin';
+        if (actionsEl) {
+          actionsEl.innerHTML = `
+            <a href="${dashHref}" class="btn btn-primary px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+              <i class="ti ti-dashboard fs-2" aria-hidden="true"></i>
+              <span>Buka Dashboard Kepegawaian</span>
+              <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            </a>
+            <a href="/login" class="text-primary fw-semibold text-decoration-underline d-inline-flex align-items-center gap-1 py-2 px-2">
+              <i class="ti ti-id-badge" aria-hidden="true"></i>
+              <span>Portal ASN</span>
+            </a>
+            <a href="/sertifikat" class="text-secondary fw-semibold text-decoration-underline d-inline-flex align-items-center gap-1 py-2 px-2">
+              <i class="ti ti-certificate" aria-hidden="true"></i>
+              <span>Cek Keaslian Sertifikat</span>
+            </a>
+          `;
+        }
+        return;
+      }
+
+      const portalHref = user && user.kind === 'pegawai' ? '/pegawai' : '/login';
+      if (portalCardLink) {
+        portalCardLink.setAttribute('href', portalHref);
+      }
+      if (actionsEl) {
+        actionsEl.innerHTML = `
+          <a href="${portalHref}" class="btn btn-primary px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="ti ti-id-badge fs-2" aria-hidden="true"></i>
+            <span>Buka Portal Mandiri Pegawai (ASN)</span>
+            <i class="ti ti-arrow-right" aria-hidden="true"></i>
+          </a>
+          <a href="/sertifikat" class="text-primary fw-semibold text-decoration-underline d-inline-flex align-items-center gap-1 py-2 px-2">
+            <i class="ti ti-certificate" aria-hidden="true"></i>
+            <span>Cek Keaslian Sertifikat</span>
+          </a>
+        `;
+      }
+    }
+
+    async function loadPublicSummary() {
+      const badgeEl = document.getElementById('homeSystemBadge');
+      const countEl = document.getElementById('homeRegisteredCount');
+      const activeEventsEl = document.getElementById('homeActiveEventsText');
+      try {
+        const res = await fetch('/api/public/summary', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (badgeEl) {
+          const isHealthy = Boolean(data.success && data.status === 'healthy' && data.sqliteConnected);
+          badgeEl.classList.toggle('d-none', !isHealthy);
+          badgeEl.classList.toggle('d-inline-flex', isHealthy);
+        }
+        if (countEl && typeof data.registeredEmployees === 'number') {
+          countEl.textContent = `${data.registeredEmployees} Pegawai ASN Terdaftar`;
+        }
+        if (activeEventsEl) {
+          const activeCount = typeof data.activeEventsCount === 'number' ? data.activeEventsCount : 0;
+          activeEventsEl.textContent = `Kegiatan Aktif: ${activeCount}`;
+        }
+      } catch (_) {
+        if (badgeEl) {
+          badgeEl.classList.add('d-none');
+          badgeEl.classList.remove('d-inline-flex');
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderHomepageRoleState();
+      loadPublicSummary();
+    });
+    window.addEventListener('bpmp:userChanged', renderHomepageRoleState);
+    window.addEventListener('storage', (ev) => {
+      if (!ev.key || /adminToken|adminUser|bpmp_auth/.test(ev.key)) {
+        renderHomepageRoleState();
+      }
+    });
   </script>
 </body>
 </html>

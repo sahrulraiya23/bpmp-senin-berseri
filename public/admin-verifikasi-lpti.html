@@ -7,14 +7,15 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a3a5c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
   <!-- Tabler Core CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
-  <link rel="stylesheet" href="/css/tokens.css?v=2.5">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
 
   <style>
     .lpti-table-wrapper {
@@ -87,12 +88,38 @@
       font-size: 0.78rem;
     }
 
-    /* Modal PDF Viewer Responsive */
+    /* Modal PDF Viewer Responsive & Antrean LPTI */
     .pdf-viewer-frame {
       width: 100%;
-      height: 70vh;
-      border: none;
-      border-radius: 4px;
+      height: 68vh;
+      min-height: 460px;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
+      border-radius: 8px;
+      background-color: #FFFFFF;
+    }
+
+    @media (max-width: 767.98px) {
+      .lpti-table-wrapper {
+        background: transparent;
+        border: 0;
+        padding: 0.5rem;
+      }
+      .lpti-table, .lpti-table tbody { display: block; width: 100%; }
+      .lpti-table thead { display: none; }
+      .lpti-table tbody tr {
+        display: block;
+        background: #FFFFFF;
+        border: 1.5px solid var(--bpmp-border, #C0C0C0);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+      .lpti-table tbody td {
+        display: block;
+        border-bottom: 1px dashed var(--bpmp-border, #C0C0C0);
+        padding: 0.5rem 0;
+      }
+      .lpti-table tbody td:last-child { border-bottom: 0; padding-top: 0.75rem; }
     }
 
     /* Timeline Riwayat Audit */
@@ -163,31 +190,34 @@
 
         <!-- Page Header -->
         <div class="page-header d-print-none mb-3">
-          <div class="row g-2 align-items-center justify-content-between">
+          <div class="row g-3 align-items-end justify-content-between">
             <div class="col">
               <div class="page-pretitle text-secondary">BPMP PROVINSI SULAWESI TENGGARA</div>
-              <h2 class="page-title text-primary fw-bold d-flex align-items-center gap-2">
+              <h2 class="h2 text-primary fw-bold d-flex align-items-center gap-2 mb-1">
                 <i class="ti ti-file-check text-warning"></i>
-                <span>Verifikasi LPTI ASN BPMP Sultra</span>
+                <span>Verifikasi Berkas LPTI</span>
               </h2>
-              <p class="text-secondary mb-0 small">
-                Kurasi notula atau resume laporan materi pelatihan ASN. Persetujuan LPTI membuka hak unduh e-sertifikat resmi.
+              <p class="text-secondary mb-0">
+                Periksa berkas LPTI (Laporan Pengembangan Tindak Lanjut) satu per satu. Persetujuan membuka hak cetak sertifikat pegawai.
               </p>
             </div>
 
-            <!-- Dropdown Pilihan Kegiatan & Tombol Ambil LPTI -->
-            <div class="col-12 col-md-auto d-flex align-items-center gap-2 flex-wrap">
-              <div class="d-flex align-items-center gap-1.5">
-                <label class="form-label small fw-bold mb-0 text-muted d-none d-lg-inline">Kegiatan:</label>
-                <select id="selectKegiatanLpti" class="form-select form-select-sm" style="min-width: 250px;" onchange="handleKegiatanFilterChange(this.value)">
+            <!-- Pilihan Kegiatan & Toggle Mode Antrean / Daftar -->
+            <div class="col-12 col-lg-auto d-flex flex-wrap align-items-end gap-2">
+              <div>
+                <label for="selectKegiatanLpti" class="form-label mb-1">Pilih Kegiatan:</label>
+                <select id="selectKegiatanLpti" class="form-select" style="min-width: 250px;" onchange="handleKegiatanFilterChange(this.value)">
                   <option value="all">Semua Kegiatan Pelatihan</option>
                 </select>
               </div>
-              <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm d-inline-flex align-items-center gap-1.5" id="btnClaimNextLpti" onclick="handleClaimNext()">
-                <i class="ti ti-player-track-next font-16"></i>
-                <span>Ambil LPTI Berikutnya</span>
-                <span class="badge bg-warning text-dark font-monospace" id="badgePendingCount">0</span>
-              </button>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary fw-bold" id="btnModeQueue" onclick="switchLptiViewMode('queue')">
+                  <i class="ti ti-layout-columns me-1"></i> Mode Antrean (<span id="badgePendingCount">0</span>)
+                </button>
+                <button type="button" class="btn btn-outline-primary fw-bold" id="btnModeList" onclick="switchLptiViewMode('list')">
+                  <i class="ti ti-list me-1"></i> Daftar Semua
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -195,84 +225,197 @@
         <!-- Alert Bebas LPTI (Tampil jika kegiatan yang dipilih wajib_lpti = 0) -->
         <div id="alertBebasLpti" class="alert alert-info border-info-subtle shadow-sm py-2 px-3 small mb-3 d-none">
           <i class="ti ti-info-circle me-1 text-info fs-3 align-middle"></i>
-          <strong>Informasi Kegiatan:</strong> Kegiatan yang dipilih berstatus <strong>Bebas LPTI (wajib_lpti = 0)</strong>. Peserta pada kegiatan ini tidak diwajibkan mengunggah resume materi untuk memperoleh E-Sertifikat resmi.
+          <strong>Informasi Kegiatan:</strong> Kegiatan yang dipilih berstatus <strong>Bebas LPTI</strong>. Peserta pada kegiatan ini tidak diwajibkan mengunggah berkas LPTI untuk memperoleh sertifikat.
         </div>
 
-        <!-- MAIN TABLE CARD -->
-        <div class="card shadow-sm border-0 mb-4">
-          <!-- Toolbar Filter Tabs & Search -->
-          <div class="card-body border-bottom py-2 bg-light-subtle">
-            <div class="row g-2 align-items-center justify-content-between">
-              <!-- Filter Tabs: Semua / Perlu Dikurasi / Disetujui / Revisi -->
-              <div class="col-12 col-lg-auto">
-                <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filter LPTI">
-                  <button type="button" id="btnTabAll" class="btn btn-outline-primary active" onclick="setTabFilter('all')">
-                    Semua (<span id="countTabAll">105</span>)
-                  </button>
-                  <button type="button" id="btnTabPending" class="btn btn-outline-warning" onclick="setTabFilter('pending')">
-                    <i class="ti ti-clock me-1"></i> Perlu Dikurasi (<span id="countTabPending">0</span>)
-                  </button>
-                  <button type="button" id="btnTabApproved" class="btn btn-outline-teal" onclick="setTabFilter('approved')">
-                    <i class="ti ti-circle-check me-1"></i> Disetujui (<span id="countTabApproved">0</span>)
-                  </button>
-                  <button type="button" id="btnTabRevision" class="btn btn-outline-danger" onclick="setTabFilter('revision')">
-                    <i class="ti ti-alert-triangle me-1"></i> Revisi (<span id="countTabRevision">0</span>)
-                  </button>
-                </div>
+        <!-- ========================================================== -->
+        <!-- WORKSPACE 1 (DEFAULT): MODE ANTREAN SATU BERKAS PER LAYAR -->
+        <!-- ========================================================== -->
+        <div id="lptiQueueWorkspace" class="mb-4">
+          <!-- Bar Navigasi Antrean -->
+          <div class="card border mb-3">
+            <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-2 bg-light">
+              <div class="fw-bold text-primary" id="queuePositionTitle" style="font-size: 1.05rem;">
+                Memuat antrean pemeriksaan LPTI...
               </div>
-
-              <!-- Search Box -->
-              <div class="col-12 col-lg-auto d-flex align-items-center gap-2 flex-wrap">
-                <!-- Search Input with Debounce -->
-                <div class="input-icon" style="min-width: 250px;">
-                  <span class="input-icon-addon">
-                    <i class="ti ti-search"></i>
-                  </span>
-                  <input type="text" id="searchLpti" class="form-control form-control-sm" placeholder="Cari nama pegawai atau NIP..." oninput="handleSearchDebounced(this.value)">
-                </div>
-
-                <button class="btn btn-outline-secondary btn-sm" onclick="resetSearchFilter()" title="Reset Filter" id="btnResetFilter" style="display: none;">
-                  <i class="ti ti-x"></i> Reset
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary fw-bold" id="btnQueuePrev" onclick="stepQueue(-1)">
+                  <i class="ti ti-chevron-left me-1"></i> Sebelumnya
+                </button>
+                <button type="button" class="btn btn-outline-secondary fw-bold" id="btnQueueNext" onclick="stepQueue(1)">
+                  Lewati <i class="ti ti-chevron-right ms-1"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary fw-bold d-none" id="btnResetTargetNip" onclick="clearTargetNipAndShowQueue()">
+                  <i class="ti ti-inbox me-1"></i> Kembali ke Antrean
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Tabel Verifikasi LPTI (Table-layout fixed, responsif ≥1280px tanpa horizontal scroll) -->
-          <div class="table-responsive lpti-table-wrapper">
-            <table class="table table-vcenter lpti-table" id="mainLptiTable">
-              <thead>
-                <tr>
-                  <th style="width: 40px;" class="text-center">No</th>
-                  <th style="width: 170px;">Nama Pegawai</th>
-                  <th style="width: 135px;">NIP</th>
-                  <th style="width: 140px;">Jabatan / Unit</th>
-                  <th style="width: 95px;" class="text-center">Berkas LPTI</th>
-                  <th style="width: 110px;" class="text-center">Status</th>
-                  <th style="width: 135px;">Diputuskan Oleh</th>
-                  <th style="width: 135px;">Catatan Revisi</th>
-                  <th style="width: 125px;" class="text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="lptiTableBody">
-                <tr>
-                  <td colspan="9" class="text-center py-4 text-muted">
-                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                    Memuat antrean berkas LPTI...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- Empty State saat antrean habis -->
+          <div id="queueEmptyState" class="card border p-5 text-center d-none">
+            <i class="ti ti-circle-check text-success d-block mb-3" style="font-size: 3.5rem;"></i>
+            <h3 class="h2 fw-bold text-dark mb-2">Semua Berkas LPTI Sudah Diperiksa!</h3>
+            <p class="text-secondary mb-4">Tidak ada berkas yang sedang menunggu keputusan pada kegiatan ini.</p>
+            <div>
+              <button type="button" class="btn btn-primary fw-bold" onclick="switchLptiViewMode('list')">
+                <i class="ti ti-list me-1"></i> Lihat Daftar Semua Pegawai
+              </button>
+            </div>
           </div>
 
-          <!-- Pagination Footer -->
-          <div class="card-footer d-flex flex-wrap align-items-center justify-content-between py-2 bg-light-subtle gap-2">
-            <div class="text-secondary small" id="paginationInfoText">
-              Menampilkan 0 dari 0 pegawai
+          <!-- Grid 2 Sisi: Pratinjau di Kiri, Keputusan di Kanan -->
+          <div id="queueSplitContainer" class="row g-4">
+            <!-- SISI KIRI: PRATINJAU DOKUMEN -->
+            <div class="col-12 col-lg-7">
+              <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <div>
+                    <h3 class="card-title text-primary fw-bold mb-1" id="queueEmpName">-</h3>
+                    <div class="text-secondary" id="queueEmpMeta">-</div>
+                  </div>
+                  <a id="queueDownloadLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary fw-bold">
+                    <i class="ti ti-external-link me-1"></i> Buka Berkas di Tab Baru
+                  </a>
+                </div>
+                <div class="card-body p-3 bg-light">
+                  <div id="queueNoFileBox" class="alert alert-warning d-none mb-0">
+                    <i class="ti ti-file-off me-1"></i> Pegawai ini belum mengunggah berkas PDF atau foto LPTI.
+                  </div>
+                  <div id="queueViewerLoading" class="text-center py-5 text-secondary d-none">
+                    <div class="spinner-border text-primary mb-2"></div>
+                    <div>Memuat pratinjau dokumen LPTI...</div>
+                  </div>
+                  <iframe id="queuePdfFrame" class="pdf-viewer-frame d-none" title="Pratinjau Dokumen LPTI"></iframe>
+                  <img id="queueImgPreview" class="img-fluid rounded border d-none mx-auto" style="max-height: 68vh;" alt="Pratinjau Berkas LPTI">
+                </div>
+              </div>
             </div>
-            <ul class="pagination pagination-sm m-0" id="paginationUl">
-              <!-- Rendered via JS -->
-            </ul>
+
+            <!-- SISI KANAN: PANEL KEPUTUSAN & RIWAYAT -->
+            <div class="col-12 col-lg-5">
+              <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                  <h3 class="card-title fw-bold text-dark mb-0">
+                    <i class="ti ti-gavel me-2 text-primary"></i> Keputusan Pemeriksaan
+                  </h3>
+                </div>
+                <div class="card-body p-4 d-flex flex-column gap-3">
+                  <!-- Status Presensi & Status LPTI saat ini -->
+                  <div class="p-3 rounded border" style="background-color: #EAF1F8;">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                      <span id="queueAttendanceBadge"></span>
+                      <span id="queueLptiStatusBadge"></span>
+                    </div>
+                    <div class="text-secondary" id="queueUploadMeta">-</div>
+                  </div>
+
+                  <!-- Riwayat Keputusan Sebelumnya (Disetujui oleh siapa / Catatan) -->
+                  <div class="p-3 rounded border bg-white" id="queueHistorySummaryBox">
+                    <div class="fw-bold text-dark mb-1">Riwayat Keputusan:</div>
+                    <div class="text-secondary mb-2" id="queueHistorySummaryText">Belum ada keputusan petugas.</div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" id="btnQueueShowHistory" onclick="openCurrentQueueHistory()">
+                      <i class="ti ti-history me-1"></i> Lihat Riwayat Lengkap
+                    </button>
+                  </div>
+
+                  <!-- Catatan Pemeriksaan (Wajib untuk Perlu Diperbaiki) -->
+                  <div>
+                    <label for="queueDecisionNote" class="form-label">
+                      Catatan Pemeriksaan <span class="text-danger fw-bold">(Wajib diisi jika Perlu Diperbaiki)</span>
+                    </label>
+                    <textarea id="queueDecisionNote" class="form-control" rows="4" placeholder="Tuliskan catatan bila ada bagian notula atau materi yang perlu diperbaiki pegawai..."></textarea>
+                    <div class="form-hint">Catatan akan tampil jelas di halaman pegawai agar pegawai tahu apa yang harus diperbaiki.</div>
+                  </div>
+
+                  <!-- Tombol Besar Keputusan -->
+                  <div class="d-grid gap-3 mt-auto pt-2">
+                    <button type="button" class="btn btn-success fw-bold" id="btnQueueApprove" onclick="handleQueueApprove()">
+                      <i class="ti ti-circle-check fs-2 me-1"></i> Setujui
+                    </button>
+                    <button type="button" class="btn btn-danger fw-bold" id="btnQueueRevise" onclick="handleQueueRevise()">
+                      <i class="ti ti-alert-triangle fs-2 me-1"></i> Perlu Diperbaiki
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- WORKSPACE 2 (SEKUNDER): DAFTAR SEMUA BERKAS LPTI          -->
+        <!-- ========================================================== -->
+        <div id="lptiListWorkspace" class="d-none">
+          <div class="card shadow-sm border mb-4">
+            <!-- Toolbar Filter Tabs & Search -->
+            <div class="card-body border-bottom p-3 bg-light-subtle">
+              <div class="row g-3 align-items-end justify-content-between">
+                <div class="col-12 col-lg-auto">
+                  <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter LPTI">
+                    <button type="button" id="btnTabAll" class="btn btn-outline-primary active fw-bold" onclick="setTabFilter('all')">
+                      Semua (<span id="countTabAll">0</span>)
+                    </button>
+                    <button type="button" id="btnTabPending" class="btn btn-outline-warning fw-bold" onclick="setTabFilter('pending')">
+                      <i class="ti ti-clock me-1"></i> Perlu Diperiksa (<span id="countTabPending">0</span>)
+                    </button>
+                    <button type="button" id="btnTabApproved" class="btn btn-outline-success fw-bold" onclick="setTabFilter('approved')">
+                      <i class="ti ti-circle-check me-1"></i> Disetujui (<span id="countTabApproved">0</span>)
+                    </button>
+                    <button type="button" id="btnTabRevision" class="btn btn-outline-danger fw-bold" onclick="setTabFilter('revision')">
+                      <i class="ti ti-alert-triangle me-1"></i> Perlu Diperbaiki (<span id="countTabRevision">0</span>)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-auto d-flex align-items-end gap-2 flex-wrap">
+                  <div style="min-width: 260px;">
+                    <label for="searchLpti" class="form-label mb-1">Cari Nama atau NIP:</label>
+                    <div class="input-icon">
+                      <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                      <input type="text" id="searchLpti" class="form-control" placeholder="Ketik nama atau NIP..." oninput="handleSearchDebounced(this.value)">
+                    </div>
+                  </div>
+                  <button class="btn btn-outline-secondary fw-bold" onclick="resetSearchFilter()" id="btnResetFilter" style="display: none;">
+                    <i class="ti ti-x me-1"></i> Hapus Filter
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Daftar Berkas (Kartu di HP) -->
+            <div class="lpti-table-wrapper">
+              <table class="table table-vcenter lpti-table" id="mainLptiTable">
+                <thead>
+                  <tr>
+                    <th style="width: 48px;" class="text-center">No</th>
+                    <th>Nama Pegawai</th>
+                    <th>Jabatan / Unit</th>
+                    <th class="text-center">Berkas LPTI</th>
+                    <th class="text-center">Status</th>
+                    <th>Disetujui / Diperiksa Oleh</th>
+                    <th>Catatan</th>
+                    <th class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="lptiTableBody">
+                  <tr>
+                    <td colspan="8" class="text-center py-4 text-secondary">
+                      <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                      Memuat daftar berkas LPTI...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="card-footer d-flex flex-wrap align-items-center justify-content-between p-3 bg-light-subtle gap-2">
+              <div class="text-secondary fw-semibold" id="paginationInfoText">
+                Menampilkan 0 dari 0 pegawai
+              </div>
+              <ul class="pagination m-0 gap-1" id="paginationUl"></ul>
+            </div>
           </div>
         </div>
 
@@ -378,11 +521,14 @@
 
   <!-- Tabler & Application Scripts -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js"></script>
-  <script src="/js/layout.js?v=2.5"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/layout.js?v=3.1"></script>
 
   <script>
     // State Halaman Verifikasi LPTI
+    let viewMode = 'queue';         // 'queue' (default 1 berkas per layar) atau 'list'
+    let queueItems = [];
+    let queueIndex = 0;
     let currentFilter = 'all';      // 'all', 'pending', 'approved', 'revision'
     let currentSearch = '';
     let targetNipParam = '';
@@ -487,48 +633,54 @@
 
       try {
         const params = new URLSearchParams({
-          filter: currentFilter,
+          filter: viewMode === 'queue' && !targetNipParam ? 'all' : currentFilter,
           search: targetNipParam || currentSearch,
           nip: targetNipParam,
           kegiatanId: currentKegiatanId,
-          page: currentPage,
-          limit: 25
+          page: viewMode === 'queue' ? 1 : currentPage,
+          limit: viewMode === 'queue' ? 100 : 25
         });
 
         const resp = await fetch(`/api/admin/verifikasi-lpti?${params.toString()}`);
         const data = await resp.json();
 
         if (data.success) {
-          // Populate Dropdown Pilihan Kegiatan
           if (!hasPopulatedKegiatan && data.kegiatanList && data.kegiatanList.length > 0) {
             populateKegiatanDropdown(data.kegiatanList, data.activeKegiatan);
             hasPopulatedKegiatan = true;
           }
 
-          // Cek apakah kegiatan yang dipilih bebas LPTI (wajib_lpti = 0)
           const alertBebas = document.getElementById('alertBebasLpti');
           if (alertBebas) {
-            if (data.wajib_lpti === false) {
-              alertBebas.classList.remove('d-none');
-            } else {
-              alertBebas.classList.add('d-none');
-            }
+            if (data.wajib_lpti === false) alertBebas.classList.remove('d-none');
+            else alertBebas.classList.add('d-none');
           }
 
-          renderLptiTableRows(data.employees);
+          // Bangun daftar antrean: jika ada ?nip= fokus ke pegawai tsb, jika tidak prioritaskan berkas pending/revisi
+          const allEmp = data.employees || [];
+          if (targetNipParam) {
+            queueItems = allEmp;
+          } else {
+            const pendingOnly = allEmp.filter(e => e.lpti && e.lpti.status === 'pending');
+            queueItems = pendingOnly;
+          }
+          if (queueIndex >= queueItems.length) queueIndex = 0;
+
+          renderQueueWorkspace();
+          renderLptiTableRows(allEmp);
           renderPagination(data.pagination);
           updateCounts(data.counts);
           updateClockBadge();
           updateUrlState();
         } else {
           document.getElementById('lptiTableBody').innerHTML = `
-            <tr><td colspan="9" class="text-center py-4 text-danger"><i class="ti ti-alert-triangle me-1"></i> ${escapeHtml(data.message)}</td></tr>
+            <tr><td colspan="8" class="text-center py-4 text-danger"><i class="ti ti-alert-triangle me-1"></i> ${escapeHtml(data.message)}</td></tr>
           `;
         }
       } catch (err) {
         console.error('Gagal memuat LPTI:', err);
         document.getElementById('lptiTableBody').innerHTML = `
-          <tr><td colspan="9" class="text-center py-4 text-danger"><i class="ti ti-wifi-off me-1"></i> Gagal terhubung ke server: ${escapeHtml(err.message)}</td></tr>
+          <tr><td colspan="8" class="text-center py-4 text-danger"><i class="ti ti-wifi-off me-1"></i> Gagal terhubung ke server: ${escapeHtml(err.message)}</td></tr>
         `;
       } finally {
         const icon = document.getElementById('iconRefresh');
@@ -607,31 +759,34 @@
             </span>
           `;
         } else {
-          statusBadge = '<span class="badge bg-secondary-lt text-muted px-2 py-0.5">Belum Unggah</span>';
+          statusBadge = '<span class="badge bg-secondary-lt px-2 py-0.5"><i class="ti ti-minus me-0.5"></i> Belum Unggah</span>';
         }
 
-        // Diputuskan Oleh Column
+        // Diputuskan Oleh Column (tanpa bergantung pada hover tooltip)
         let decidedHtml = '';
         if (lpti.diputuskanNama) {
-          const tglStr = lpti.diputuskanPada ? new Date(lpti.diputuskanPada).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+          const tglStr = lpti.diputuskanPada
+            ? new Date(lpti.diputuskanPada).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+            : '';
+          const roleVerb = status === 'revision' ? 'Diminta oleh' : 'Disetujui oleh';
           decidedHtml = `
-            <div class="fw-semibold text-truncate small" style="max-width: 140px;" title="${escapeHtml(lpti.diputuskanNama)}">
-              ${escapeHtml(lpti.diputuskanNama)}
+            <div class="fw-semibold text-dark" style="font-size: 0.9rem;">
+              ${roleVerb}: ${escapeHtml(lpti.diputuskanNama)}
             </div>
-            <div class="text-muted font-monospace" style="font-size: 0.68rem;">${tglStr}</div>
+            ${tglStr ? `<div class="text-secondary font-monospace" style="font-size: 0.82rem;">${escapeHtml(tglStr)}</div>` : ''}
           `;
         } else {
           decidedHtml = '<span class="status-empty">—</span>';
         }
 
-        // Catatan Revisi Column
+        // Catatan Revisi Column (tampil utuh, tidak terpotong tooltip)
         let catatanHtml = '';
         if (lpti.catatan || lpti.revisionNote) {
           const cText = lpti.catatan || lpti.revisionNote;
           catatanHtml = `
-            <span class="catatan-text text-danger-emphasis" title="${escapeHtml(cText)}">
+            <div class="text-danger-emphasis text-break" style="font-size: 0.9rem; line-height: 1.45;">
               ${escapeHtml(cText)}
-            </span>
+            </div>
           `;
         } else {
           catatanHtml = '<span class="status-empty">—</span>';
@@ -677,15 +832,13 @@
           <tr class="${isRowHighlight ? 'row-highlight' : ''}">
             <td class="text-center font-monospace text-secondary">${emp.no}</td>
             <td>
-              <a href="/admin/pegawai/${encodeURIComponent(emp.id || emp.nip)}" class="emp-name-text fw-bold text-primary text-decoration-none" title="Lihat Profil & Riwayat Lengkap: ${escapeHtml(emp.name)}">
-                ${escapeHtml(emp.name)} <i class="ti ti-external-link font-12 opacity-75"></i>
+              <a href="/admin/pegawai/${encodeURIComponent(emp.id || emp.nip)}" class="fw-bold text-primary text-decoration-none d-block">
+                ${escapeHtml(emp.name)}
               </a>
+              <div class="font-monospace text-secondary" style="font-size: 0.85rem;">NIP. ${escapeHtml(emp.nip)}</div>
             </td>
-            <td class="font-monospace small text-secondary">${escapeHtml(emp.nip)}</td>
             <td>
-              <span class="text-truncate d-inline-block small text-secondary" style="max-width: 150px;" title="${escapeHtml(emp.jabatan)}">
-                ${escapeHtml(emp.jabatan)}
-              </span>
+              <div class="text-secondary">${escapeHtml(emp.jabatan)}</div>
             </td>
             <td class="text-center">${berkasHtml}</td>
             <td class="text-center">${statusBadge}</td>
@@ -767,12 +920,251 @@
       select.innerHTML = opts;
     }
 
+    function switchLptiViewMode(mode) {
+      viewMode = mode === 'list' ? 'list' : 'queue';
+      const qEl = document.getElementById('lptiQueueWorkspace');
+      const lEl = document.getElementById('lptiListWorkspace');
+      const bQ = document.getElementById('btnModeQueue');
+      const bL = document.getElementById('btnModeList');
+
+      if (viewMode === 'queue') {
+        qEl?.classList.remove('d-none');
+        lEl?.classList.add('d-none');
+        bQ?.classList.add('btn-primary'); bQ?.classList.remove('btn-outline-primary');
+        bL?.classList.add('btn-outline-primary'); bL?.classList.remove('btn-primary');
+      } else {
+        qEl?.classList.add('d-none');
+        lEl?.classList.remove('d-none');
+        bL?.classList.add('btn-primary'); bL?.classList.remove('btn-outline-primary');
+        bQ?.classList.add('btn-outline-primary'); bQ?.classList.remove('btn-primary');
+      }
+      loadLptiData(false);
+    }
+
+    function clearTargetNipAndShowQueue() {
+      targetNipParam = '';
+      currentSearch = '';
+      queueIndex = 0;
+      switchLptiViewMode('queue');
+    }
+
+    function stepQueue(delta) {
+      if (!queueItems || queueItems.length <= 1) return;
+      queueIndex = (queueIndex + delta + queueItems.length) % queueItems.length;
+      renderQueueWorkspace();
+    }
+
+    function openCurrentQueueHistory() {
+      const emp = queueItems[queueIndex];
+      if (emp) openHistoryModal(emp.id);
+    }
+
+    function renderQueueWorkspace() {
+      const emptyEl = document.getElementById('queueEmptyState');
+      const splitEl = document.getElementById('queueSplitContainer');
+      const titleEl = document.getElementById('queuePositionTitle');
+      const btnPrev = document.getElementById('btnQueuePrev');
+      const btnNext = document.getElementById('btnQueueNext');
+      const btnResetTarget = document.getElementById('btnResetTargetNip');
+
+      if (btnResetTarget) btnResetTarget.classList.toggle('d-none', !targetNipParam);
+
+      if (!queueItems || queueItems.length === 0) {
+        if (titleEl) titleEl.textContent = 'Antrean LPTI: 0 berkas menunggu';
+        emptyEl?.classList.remove('d-none');
+        splitEl?.classList.add('d-none');
+        if (btnPrev) btnPrev.disabled = true;
+        if (btnNext) btnNext.disabled = true;
+        return;
+      }
+
+      emptyEl?.classList.add('d-none');
+      splitEl?.classList.remove('d-none');
+      if (btnPrev) btnPrev.disabled = queueItems.length <= 1;
+      if (btnNext) btnNext.disabled = queueItems.length <= 1;
+
+      const emp = queueItems[queueIndex] || queueItems[0];
+      const lpti = emp.lpti || {};
+
+      if (titleEl) {
+        titleEl.textContent = targetNipParam
+          ? `Memeriksa Berkas Pegawai: ${emp.name}`
+          : `Antrean ke-${queueIndex + 1} dari ${queueItems.length} berkas menunggu`;
+      }
+
+      document.getElementById('queueEmpName').textContent = emp.name || '-';
+      document.getElementById('queueEmpMeta').textContent = `NIP. ${emp.nip || '-'} • ${emp.jabatan || 'Aparatur Sipil Negara'}`;
+
+      const dlLink = document.getElementById('queueDownloadLink');
+      const noFileBox = document.getElementById('queueNoFileBox');
+      const iframe = document.getElementById('queuePdfFrame');
+      const img = document.getElementById('queueImgPreview');
+      const loader = document.getElementById('queueViewerLoading');
+
+      if (lpti.filePath) {
+        dlLink.href = lpti.filePath;
+        dlLink.classList.remove('d-none');
+        noFileBox.classList.add('d-none');
+        const isImg = /\.(png|jpe?g|webp)$/i.test(lpti.filePath);
+        if (isImg) {
+          iframe.classList.add('d-none');
+          loader.classList.remove('d-none');
+          img.onload = () => { loader.classList.add('d-none'); img.classList.remove('d-none'); };
+          img.src = lpti.filePath;
+        } else {
+          img.classList.add('d-none');
+          loader.classList.remove('d-none');
+          iframe.onload = () => { loader.classList.add('d-none'); iframe.classList.remove('d-none'); };
+          iframe.src = lpti.filePath;
+          setTimeout(() => { loader.classList.add('d-none'); iframe.classList.remove('d-none'); }, 1500);
+        }
+      } else {
+        dlLink.classList.add('d-none');
+        noFileBox.classList.remove('d-none');
+        iframe.classList.add('d-none');
+        img.classList.add('d-none');
+        loader.classList.add('d-none');
+      }
+
+      // Attendance + LPTI status
+      const attBadge = document.getElementById('queueAttendanceBadge');
+      attBadge.innerHTML = emp.attended
+        ? '<span class="badge bg-success text-white fw-bold px-2.5 py-1"><i class="ti ti-check me-1"></i> Hadir di Aula</span>'
+        : '<span class="badge bg-danger text-white fw-bold px-2.5 py-1"><i class="ti ti-x me-1"></i> Belum Hadir di Aula</span>';
+
+      const stBadge = document.getElementById('queueLptiStatusBadge');
+      const st = lpti.status || 'none';
+      if (st === 'approved') {
+        stBadge.innerHTML = '<span class="badge bg-teal-lt text-teal fw-bold px-2.5 py-1"><i class="ti ti-circle-check me-1"></i> LPTI Disetujui</span>';
+      } else if (st === 'revision') {
+        stBadge.innerHTML = '<span class="badge bg-danger-lt text-danger fw-bold px-2.5 py-1"><i class="ti ti-alert-triangle me-1"></i> Perlu Diperbaiki</span>';
+      } else if (st === 'pending') {
+        stBadge.innerHTML = '<span class="badge bg-warning-lt text-warning fw-bold px-2.5 py-1"><i class="ti ti-clock me-1"></i> Menunggu Keputusan</span>';
+      } else {
+        stBadge.innerHTML = '<span class="badge bg-secondary-lt px-2.5 py-1"><i class="ti ti-minus me-1"></i> Belum Unggah</span>';
+      }
+
+      const upStr = lpti.uploadedAt
+        ? new Date(lpti.uploadedAt).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+        : 'Belum ada unggahan';
+      document.getElementById('queueUploadMeta').textContent = `Diunggah pada: ${upStr}`;
+
+      // Pertahankan riwayat "disetujui oleh siapa" secara terlihat
+      const histTextEl = document.getElementById('queueHistorySummaryText');
+      if (lpti.diputuskanNama) {
+        const decDate = lpti.diputuskanPada
+          ? ' pada ' + new Date(lpti.diputuskanPada).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA'
+          : '';
+        const verb = st === 'revision' ? 'Diminta perbaikan oleh' : 'Disetujui oleh';
+        const prevNote = lpti.catatan || lpti.revisionNote ? ` — Catatan: "${lpti.catatan || lpti.revisionNote}"` : '';
+        histTextEl.textContent = `${verb}: ${lpti.diputuskanNama}${decDate}${prevNote}`;
+      } else {
+        histTextEl.textContent = 'Belum ada keputusan petugas sebelumnya.';
+      }
+
+      const noteInput = document.getElementById('queueDecisionNote');
+      if (noteInput) noteInput.value = lpti.catatan || lpti.revisionNote || '';
+
+      const btnApp = document.getElementById('btnQueueApprove');
+      const btnRev = document.getElementById('btnQueueRevise');
+      const hasFile = Boolean(lpti.filePath);
+      if (btnApp) btnApp.disabled = !hasFile || !emp.attended;
+      if (btnRev) btnRev.disabled = !hasFile;
+    }
+
+    async function handleQueueApprove() {
+      const emp = queueItems[queueIndex];
+      if (!emp) return;
+      const note = (document.getElementById('queueDecisionNote')?.value || '').trim() || 'LPTI memenuhi standar kelayakan materi pelatihan.';
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Setujui Berkas LPTI?',
+        message: `Apakah Anda yakin ingin menyetujui berkas LPTI milik ${emp.name}? Persetujuan ini mengaktifkan hak cetak sertifikat pegawai.`,
+        confirmText: 'Ya, setujui',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-success',
+        icon: 'ti-circle-check',
+        iconColor: 'success'
+      });
+      if (!ok) return;
+
+      const btn = document.getElementById('btnQueueApprove');
+      if (btn) btn.disabled = true;
+      try {
+        const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
+        const res = await fetch(`/api/admin/verifikasi-lpti/${emp.id}/approve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ catatan: note })
+        });
+        const data = await res.json();
+        if (data.success) {
+          BPMPComponents.showToast(`Berkas LPTI milik ${emp.name} disetujui.`, 'success', 'Langkah berikutnya: Sistem otomatis menampilkan berkas berikutnya dalam antrean.');
+          targetNipParam = '';
+          await loadLptiData(false);
+        } else {
+          BPMPComponents.showToast(data.message || 'Gagal menyetujui berkas LPTI.', 'error');
+        }
+      } catch (err) {
+        BPMPComponents.showToast('Koneksi gagal: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function handleQueueRevise() {
+      const emp = queueItems[queueIndex];
+      if (!emp) return;
+      const noteEl = document.getElementById('queueDecisionNote');
+      const note = (noteEl?.value || '').trim();
+      if (!note || note.length < 5) {
+        BPMPComponents.showToast('Catatan perbaikan wajib diisi minimal 5 karakter sebelum mengirim.', 'warning', 'Langkah berikutnya: Tulis bagian berkas yang perlu diperbaiki pada kotak Catatan Pemeriksaan.');
+        noteEl?.focus();
+        return;
+      }
+
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Kirim Permintaan Perbaikan?',
+        message: `Kirim catatan perbaikan "${note}" kepada ${emp.name}?`,
+        confirmText: 'Ya, kirim catatan',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-danger',
+        icon: 'ti-alert-triangle',
+        iconColor: 'danger'
+      });
+      if (!ok) return;
+
+      const btn = document.getElementById('btnQueueRevise');
+      if (btn) btn.disabled = true;
+      try {
+        const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
+        const res = await fetch(`/api/admin/verifikasi-lpti/${emp.id}/revise`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ catatan: note })
+        });
+        const data = await res.json();
+        if (data.success) {
+          BPMPComponents.showToast(`Catatan perbaikan terkirim kepada ${emp.name}.`, 'success', 'Langkah berikutnya: Sistem menampilkan berkas antrean berikutnya.');
+          targetNipParam = '';
+          await loadLptiData(false);
+        } else {
+          BPMPComponents.showToast(data.message || 'Gagal mengirim catatan perbaikan.', 'error');
+        }
+      } catch (err) {
+        BPMPComponents.showToast('Koneksi gagal: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     // 4. Tombol "Ambil LPTI Berikutnya"
     async function handleClaimNext() {
       const btn = document.getElementById('btnClaimNextLpti');
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengambil Antrean...';
+      const originalText = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengambil Antrean...';
+      }
 
       try {
         const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
@@ -788,32 +1180,34 @@
         const data = await res.json();
         if (data.success && data.employee) {
           const emp = data.employee;
-          alert(`✅ Berkas LPTI milik ${emp.name} berhasil diklaim!\nDokumen otomatis dibuka untuk kurasi.`);
-          
-          // Buka preview dokumen
-          if (emp.lpti?.filePath) {
-            openPreviewModal(emp.lpti.filePath, emp.lpti.fileOriginalName || 'Berkas LPTI', emp.name, emp.lpti.uploadedAt);
-          }
-          
+          BPMPComponents.showToast(`Berkas LPTI milik ${emp.name} berhasil diklaim untuk Anda periksa.`, 'success');
           targetNipParam = emp.nip;
-          document.getElementById('btnResetFilter').style.display = 'inline-block';
-          await loadLptiData(false);
+          switchLptiViewMode('queue');
         } else {
-          alert(data.message || 'Tidak ada berkas LPTI yang menunggu kurasi saat ini.');
+          BPMPComponents.showToast(data.message || 'Tidak ada berkas LPTI yang menunggu pemeriksaan saat ini.', 'info');
         }
       } catch (err) {
-        alert('Terjadi kesalahan jaringan: ' + err.message);
+        BPMPComponents.showToast('Terjadi kesalahan jaringan: ' + err.message, 'error');
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalText;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }
       }
     }
 
     // 5. Setujui LPTI
     async function handleApproveLpti(id, name) {
-      if (!confirm(`Apakah Anda yakin ingin menyetujui berkas LPTI untuk ${name}?\n\nPersetujuan ini otomatis menerbitkan e-sertifikat resmi.`)) {
-        return;
-      }
+      const ok = await BPMPComponents.confirmAction({
+        title: 'Setujui Berkas LPTI?',
+        message: `Apakah Anda yakin ingin menyetujui berkas LPTI untuk ${name}? Persetujuan ini otomatis mengaktifkan penerbitan e-sertifikat resmi.`,
+        confirmText: 'Ya, setujui',
+        cancelText: 'Kembali',
+        confirmClass: 'btn-success',
+        icon: 'ti-circle-check',
+        iconColor: 'success'
+      });
+      if (!ok) return;
 
       try {
         const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
@@ -828,13 +1222,13 @@
 
         const data = await res.json();
         if (data.success) {
-          alert(`✅ Berkas LPTI milik ${name} berhasil disetujui!`);
+          BPMPComponents.showToast(`Berkas LPTI milik ${name} berhasil disetujui.`, 'success', 'Langkah berikutnya: Pegawai kini dapat mengunduh e-sertifikat resmi.');
           loadLptiData(false);
         } else {
-          alert('❌ Gagal: ' + (data.message || 'Persetujuan ditolak server.'));
+          BPMPComponents.showToast(data.message || 'Persetujuan ditolak oleh server.', 'error');
         }
       } catch (err) {
-        alert('Kesalahan jaringan: ' + err.message);
+        BPMPComponents.showToast('Kesalahan jaringan: ' + err.message, 'error');
       }
     }
 
@@ -850,7 +1244,7 @@
       if (!targetEmployeeForRevision) return;
       const note = document.getElementById('revisionNoteInput').value.trim();
       if (!note || note.length < 5) {
-        alert('Harap masukkan catatan revisi minimal 5 karakter!');
+        BPMPComponents.showToast('Harap masukkan catatan perbaikan minimal 5 karakter.', 'warning', 'Langkah berikutnya: Tuliskan bagian berkas yang perlu diperbaiki pegawai.');
         return;
       }
 
@@ -871,13 +1265,13 @@
         const data = await res.json();
         if (data.success) {
           bootstrap.Modal.getInstance(document.getElementById('modalRevisionInput')).hide();
-          alert(`✅ Catatan revisi berhasil dikirim kepada ${targetEmployeeForRevision.name}.`);
+          BPMPComponents.showToast(`Catatan perbaikan berhasil dikirim kepada ${targetEmployeeForRevision.name}.`, 'success');
           loadLptiData(false);
         } else {
-          alert('❌ Gagal: ' + (data.message || 'Revisi ditolak server.'));
+          BPMPComponents.showToast(data.message || 'Revisi ditolak server.', 'error');
         }
       } catch (err) {
-        alert('Kesalahan jaringan: ' + err.message);
+        BPMPComponents.showToast('Kesalahan jaringan: ' + err.message, 'error');
       } finally {
         btn.disabled = false;
       }
@@ -1021,13 +1415,18 @@
       BPMPLayout.init({
         role: isSuper ? 'superadmin' : 'kepegawaian',
         activeMenu: 'verifikasi-lpti',
-        title: 'Verifikasi LPTI ASN BPMP Sultra',
+        title: 'Verifikasi LPTI Pegawai',
         breadcrumb: isSuper ? 'BPMP SULTRA / SUPERADMIN' : 'BPMP SULTRA / KEPEGAWAIAN',
         user: currentAdminUser
       });
 
       syncStateFromUrl();
-      loadLptiData(false);
+      const urlP = new URLSearchParams(window.location.search);
+      if (urlP.get('view') === 'list' || urlP.get('filter') === 'approved' || urlP.get('filter') === 'revision') {
+        switchLptiViewMode('list');
+      } else {
+        loadLptiData(false);
+      }
 
       // Sinkronkan saat event diubah lewat sidebar
       window.addEventListener('bpmp:eventChanged', (e) => {

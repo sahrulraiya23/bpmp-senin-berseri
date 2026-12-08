@@ -11,7 +11,7 @@
 
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0c233c">
+  <meta name="theme-color" content="#0A2240">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 
@@ -19,18 +19,20 @@
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <!-- Tabler Icons (Local Dist) -->
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
-  <!-- Design Tokens BPMP Sultra -->
-  <link rel="stylesheet" href="/css/tokens.css">
+  <!-- Tema Warna & Design Tokens BPMP Sultra -->
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/navbar-public.css?v=2.0">
 
   <style>
     :root {
-      --bpmp-navy: #0c233c;
-      --bpmp-blue: #0056b3;
-      --bpmp-gold: #cf9742;
-      --bpmp-emerald: #15815f;
+      --bpmp-navy: #0A2240;
+      --bpmp-blue: #0070C0;
+      --bpmp-gold: #F2A900;
+      --bpmp-emerald: #1E7B34;
     }
     body {
-      background-color: #f8fafc;
+      background-color: var(--bpmp-page-bg, #F5F5F5);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -45,9 +47,9 @@
     }
     .hero-search-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(12, 35, 60, 0.05);
+      box-shadow: 0 10px 25px rgba(10, 34, 64, 0.06);
     }
     .cert-input-lg {
       height: 54px;
@@ -61,20 +63,20 @@
     }
     .step-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 12px;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .step-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 16px rgba(12, 35, 60, 0.06);
+      box-shadow: 0 8px 16px rgba(10, 34, 64, 0.08);
     }
     .badge-step-num {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #e0f2fe;
-      color: #0369a1;
+      background: #EBF4FC;
+      color: #00558F;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -82,9 +84,9 @@
     }
     .dicoding-result-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(12, 35, 60, 0.07);
+      box-shadow: 0 12px 30px rgba(10, 34, 64, 0.08);
       overflow: hidden;
     }
     .status-badge-lg {
@@ -99,16 +101,16 @@
     .pdf-preview-frame {
       width: 100%;
       height: 480px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--bpmp-border, #C0C0C0);
       border-radius: 10px;
-      background: #f1f5f9;
+      background: #EAF1F8;
     }
     .camera-viewport {
       width: 100%;
       height: 260px;
       object-fit: cover;
       border-radius: 12px;
-      background: #000000;
+      background: #051329;
     }
     .scan-guide-box {
       position: absolute;
@@ -117,44 +119,25 @@
       transform: translate(-50%, -50%);
       width: 180px;
       height: 180px;
-      border: 2px dashed #38bdf8;
+      border: 2px dashed #4D9ED9;
       border-radius: 16px;
       pointer-events: none;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 0 0 9999px rgba(5, 19, 41, 0.55);
     }
     .footer-single-line {
-      font-size: 0.82rem;
-      color: #64748b;
+      font-size: 0.85rem;
+      color: #404040;
       padding: 1.25rem 0;
       text-align: center;
       background: #ffffff;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #C0C0C0;
     }
   </style>
 </head>
 <body>
 
-  <!-- Header Navigasi Resmi Instansi -->
-  <header class="navbar navbar-expand bg-white border-bottom shadow-xs py-2 sticky-top">
-    <div class="container-xl d-flex justify-content-between align-items-center">
-      <a href="/sertifikat" class="navbar-brand d-flex align-items-center text-decoration-none">
-        <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen" width="36" height="36" class="me-2" style="object-fit: contain;">
-        <div class="d-flex flex-column text-start">
-          <span class="fw-bold" style="font-size: 13.5px; line-height: 1.15; color: #0056b3;">Kemendikdasmen</span>
-          <span class="text-secondary fw-semibold" style="font-size: 10px; line-height: 1.2;">BPMP Provinsi Sulawesi Tenggara</span>
-        </div>
-      </a>
-      
-      <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-primary text-white d-none d-sm-inline-flex align-items-center px-2 py-1">
-          <i class="ti ti-shield-check me-1"></i> Portal Verifikasi Resmi
-        </span>
-        <a href="/" class="btn btn-outline-secondary btn-sm min-touch-target" title="Kembali ke portal utama">
-          <i class="ti ti-home me-1"></i> Beranda
-        </a>
-      </div>
-    </div>
-  </header>
+  <!-- Header Navigasi Resmi Publik & Portal ASN (Terpusat) -->
+  <div id="bpmp-public-navbar"></div>
 
   <!-- Kontainer Utama -->
   <main class="container-xl py-4 flex-fill">
@@ -464,8 +447,10 @@
     </div>
   </footer>
 
-  <!-- Tabler Core JS (Local Dist) -->
+  <!-- Tabler Core JS (Local Dist) & Komponen Global -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
+  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/public-navbar.js?v=2.0"></script>
 
   <script>
     let cameraMediaStream = null;

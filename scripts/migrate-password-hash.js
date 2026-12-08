@@ -118,69 +118,17 @@ async function runMigration() {
   console.log(`  - Pegawai di-hash baru : ${migratedEmployees}`);
   console.log(`  - Pegawai sudah hash   : ${alreadyHashedEmployees}`);
 
-  // 4. MIGRASI DI SUPABASE (Jika terkonfigurasi)
+  // 4. MIGRASI DI SQLITE
   try {
-    const supabaseAdapter = require('../supabase-adapter');
-    const client = supabaseAdapter.getClient();
-    if (client) {
-      console.log('\n[SUPABASE] Memeriksa koneksi Supabase Cloud Database...');
-      
-      // Update Admins di Supabase
-      const { data: remoteAdmins, error: errAdmins } = await client.from('admins').select('id, username, password, password_hash, wajib_ganti_password');
-      if (!errAdmins && remoteAdmins) {
-        let sbAdminCount = 0;
-        for (const ra of remoteAdmins) {
-          if (!ra.password_hash || !isBcryptHash(ra.password_hash)) {
-            const rawP = ra.password || (ra.username === 'superadmin' ? (process.env.SUPERADMIN_PASSWORD || 'Bpmp2026!') : 'Bpmp2026!');
-            const hashed = hashPasswordSync(rawP);
-            await client.from('admins').update({
-              password_hash: hashed,
-              wajib_ganti_password: true
-            }).eq('id', ra.id);
-            sbAdminCount++;
-          }
-        }
-        console.log(`[SUPABASE] Berhasil memigrasi ${sbAdminCount} akun admin di Cloud.`);
-      }
-
-      // Update Employees di Supabase
-      const { data: remoteEmployees, error: errEmp } = await client.from('employees').select('id, nip, password, password_hash, wajib_ganti_password').limit(500);
-      if (!errEmp && remoteEmployees) {
-        let sbEmpCount = 0;
-        for (const re of remoteEmployees) {
-          if (!re.password_hash || !isBcryptHash(re.password_hash)) {
-            const rawP = re.password || 'Bpmp2026!';
-            const hashed = hashPasswordSync(rawP);
-            await client.from('employees').update({
-              password_hash: hashed,
-              wajib_ganti_password: true
-            }).eq('id', re.id);
-            sbEmpCount++;
-          }
-        }
-        console.log(`[SUPABASE] Berhasil memigrasi ${sbEmpCount} akun pegawai di Cloud.`);
-      }
+    const sqliteAdapter = require('../sqlite-adapter');
+    const sqlite = sqliteAdapter.getDb();
+    if (sqlite) {
+      console.log('\n[SQLITE] Memastikan kolom password_hash & wajib_ganti_password di SQLite...');
+      await sqliteAdapter.initDb();
+      console.log('[SQLITE] Kolom schema SQLite berhasil dipastikan.');
     }
-  } catch (errSb) {
-    console.log('[SUPABASE INFO] Melewati Supabase migration (offline/in-memory mode):', errSb.message);
-  }
-
-  // 5. MIGRASI DI MYSQL (Jika terkonfigurasi)
-  try {
-    if (process.env.DB_DRIVER === 'mysql') {
-      const mysqlAdapter = require('../mysql-adapter');
-      const pool = mysqlAdapter.getPool ? mysqlAdapter.getPool() : null;
-      if (pool) {
-        console.log('\n[MYSQL] Menjalankan migrasi kolom password_hash di MySQL...');
-        await pool.execute('ALTER TABLE admins ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL');
-        await pool.execute('ALTER TABLE admins ADD COLUMN IF NOT EXISTS wajib_ganti_password TINYINT(1) DEFAULT 1');
-        await pool.execute('ALTER TABLE employees ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL');
-        await pool.execute('ALTER TABLE employees ADD COLUMN IF NOT EXISTS wajib_ganti_password TINYINT(1) DEFAULT 1');
-        console.log('[MYSQL] Kolom schema berhasil dipastikan.');
-      }
-    }
-  } catch (errMy) {
-    console.log('[MYSQL INFO] Melewati MySQL migration:', errMy.message);
+  } catch (errSq) {
+    console.log('[SQLITE INFO] Melewati SQLite migration:', errSq.message);
   }
 
   console.log('\n=== MIGRASI SELESAI DENGAN SUKSES (IDEMPOTEN) ===\n');

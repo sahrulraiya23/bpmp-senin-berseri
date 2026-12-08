@@ -10,7 +10,7 @@
  */
 
 const MultiEventService = require('../services/multiEventService');
-const db = require('../supabase-adapter');
+const db = require('../sqlite-adapter');
 
 async function runConsistencyCheck() {
   console.log('='.repeat(70));

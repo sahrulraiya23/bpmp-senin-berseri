@@ -23,50 +23,64 @@ function escapeHtml(str) {
 window.escapeHtml = escapeHtml;
 
 const BPMPLayout = {
-  // Master menu items definition
+  // Master menu items definition (5 Menu Utama Kepegawaian: Beranda, Kegiatan, Rekap Presensi, Verifikasi LPTI, Layar QR Aula)
   menuItems: [
-    // 1. GRUP OPERASIONAL
+    // 1. MENU UTAMA KEPEGAWAIAN (5 Item Utama - Sidebar & Bottom Nav HP)
     {
       id: 'ringkasan',
-      label: 'Ringkasan',
+      label: 'Beranda',
+      shortLabel: 'Beranda',
       href: '/admin',
-      icon: 'ti-layout-dashboard',
-      group: 'OPERASIONAL',
+      icon: 'ti-home',
+      group: 'MENU UTAMA',
+      roles: ['superadmin', 'kepegawaian', 'admin']
+    },
+    {
+      id: 'kegiatan',
+      label: 'Kegiatan',
+      shortLabel: 'Kegiatan',
+      href: '/admin/kegiatan',
+      icon: 'ti-calendar-event',
+      group: 'MENU UTAMA',
       roles: ['superadmin', 'kepegawaian', 'admin']
     },
     {
       id: 'rekap-presensi',
       label: 'Rekap Presensi',
+      shortLabel: 'Rekap',
       href: '/admin/rekap-presensi',
       icon: 'ti-clipboard-check',
-      group: 'OPERASIONAL',
+      group: 'MENU UTAMA',
       roles: ['superadmin', 'kepegawaian', 'admin']
     },
     {
       id: 'verifikasi-lpti',
       label: 'Verifikasi LPTI',
+      shortLabel: 'LPTI',
       href: '/admin/verifikasi-lpti',
       icon: 'ti-file-check',
-      group: 'OPERASIONAL',
+      group: 'MENU UTAMA',
       roles: ['superadmin', 'kepegawaian', 'admin'],
       badgeKey: 'lptiPending'
     },
+    {
+      id: 'layar-aula',
+      label: 'Layar QR Aula',
+      shortLabel: 'QR Aula',
+      href: '/proyektor',
+      icon: 'ti-qrcode',
+      group: 'MENU UTAMA',
+      roles: ['superadmin', 'kepegawaian', 'admin'],
+      target: '_blank'
+    },
+
+    // 2. PENGATURAN & ALAT TAMBAHAN (Superadmin)
     {
       id: 'riwayat-pegawai',
       label: 'Riwayat Pegawai',
       href: 'javascript:void(0)',
       onclick: 'BPMPLayout.openLookupPegawai()',
       icon: 'ti-user-search',
-      group: 'OPERASIONAL',
-      roles: ['superadmin', 'kepegawaian', 'admin']
-    },
-
-    // 2. GRUP PENGATURAN (Khusus Superadmin)
-    {
-      id: 'kegiatan',
-      label: 'Manajemen Kegiatan',
-      href: '/admin/kegiatan',
-      icon: 'ti-calendar-event',
       group: 'PENGATURAN',
       roles: ['superadmin']
     },
@@ -80,16 +94,8 @@ const BPMPLayout = {
       roles: ['superadmin']
     },
     {
-      id: 'qr',
-      label: 'Dynamic QR',
-      href: '/admin?tab=qr',
-      icon: 'ti-qrcode',
-      group: 'PENGATURAN',
-      roles: ['superadmin']
-    },
-    {
       id: 'audit-log',
-      label: 'Audit Log',
+      label: 'Log Aktivitas',
       href: '/admin/audit-log',
       icon: 'ti-history',
       group: 'PENGATURAN',
@@ -97,40 +103,20 @@ const BPMPLayout = {
     },
     {
       id: 'pengguna',
-      label: 'Pengguna',
+      label: 'Kelola Akun Admin',
       href: 'javascript:void(0)',
       onclick: 'BPMPLayout.openAdminAccountManager()',
       icon: 'ti-users',
       group: 'PENGATURAN',
       roles: ['superadmin']
     },
-
-    // 3. GRUP TAUTAN
     {
       id: 'cek-sertifikat',
-      label: 'Cek Sertifikat',
+      label: 'Cek Sertifikat Publik',
       href: '/sertifikat',
       icon: 'ti-certificate',
       group: 'TAUTAN',
-      roles: ['superadmin', 'kepegawaian', 'admin'],
-      target: '_blank'
-    },
-    {
-      id: 'layar-aula',
-      label: 'Layar Aula',
-      href: '/proyektor',
-      icon: 'ti-device-projector',
-      group: 'TAUTAN',
-      roles: ['superadmin', 'kepegawaian', 'admin'],
-      target: '_blank'
-    },
-    {
-      id: 'beranda-portal',
-      label: 'Beranda Portal',
-      href: '/',
-      icon: 'ti-home',
-      group: 'TAUTAN',
-      roles: ['superadmin', 'kepegawaian', 'admin'],
+      roles: ['superadmin'],
       target: '_blank'
     }
   ],
@@ -176,7 +162,56 @@ const BPMPLayout = {
   },
 
   /**
-   * Render Sidebar Tabler Vertical Layout (Tema Terang: Latar Putih Bersih #FFFFFF, Border #E5E7EB, Lebar 260px)
+   * Toggle Drawer Sidebar pada layar < 1200px atau saat ukuran huruf A+ dipilih
+   */
+  toggleSidebarDrawer(forceOpen) {
+    const isOpen = typeof forceOpen === 'boolean'
+      ? forceOpen
+      : !document.body.classList.contains('bpmp-drawer-open');
+    document.body.classList.toggle('bpmp-drawer-open', isOpen);
+    const backdrop = document.getElementById('bpmpSidebarBackdrop');
+    if (backdrop) backdrop.classList.toggle('is-open', isOpen);
+    const btn = document.getElementById('btnDrawerMenuToggle');
+    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  },
+
+  /**
+   * Render Pemilih Kegiatan Utama di Header Konten (tidak di sidebar)
+   */
+  renderMainEventBar() {
+    return `
+      <section id="bpmpMainEventBar" class="bpmp-event-bar mb-3 d-print-none" aria-label="Pemilih kegiatan aktif">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-xl-8">
+            <label for="sidebarGlobalEventSelect" class="form-label mb-1">
+              <i class="ti ti-calendar-event me-1" aria-hidden="true"></i>
+              Kegiatan Aktif
+            </label>
+            <select id="sidebarGlobalEventSelect"
+                    class="form-select bpmp-event-bar-select"
+                    onchange="BPMPLayout.onGlobalEventChange(this.value)">
+              <option value="">Memuat kegiatan...</option>
+            </select>
+            <div id="bpmpSelectedEventFullTitle" class="bpmp-event-full-title mt-2">
+              Memuat judul kegiatan...
+            </div>
+          </div>
+          <div class="col-12 col-xl-4 d-flex align-items-center justify-content-xl-end">
+            <label class="bpmp-event-archive-toggle form-check mb-0" for="chkShowArchivedEvents">
+              <input class="form-check-input"
+                     type="checkbox"
+                     id="chkShowArchivedEvents"
+                     onchange="BPMPLayout.toggleArchivedEvents(this.checked)">
+              <span class="form-check-label">Tampilkan kegiatan yang sudah selesai</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    `;
+  },
+
+  /**
+   * Render Sidebar Tabler Vertical Layout (Kerangka Terang: Putih #FFFFFF, Border #C0C0C0, 17rem)
    */
   renderSidebar(opts = {}) {
     const user = opts.user || this.getCurrentUser() || {};
@@ -184,42 +219,44 @@ const BPMPLayout = {
     const isSuper = role === 'superadmin';
     const activeMenu = opts.activeMenu || '';
 
-    // Filter menu items berdasarkan role
     const allowedItems = this.menuItems.filter(item => item.roles.includes(role));
 
-    // Kelompokkan berdasarkan grup, grup kosong disembunyikan
-    const groups = ['OPERASIONAL', 'PENGATURAN', 'TAUTAN'];
+    const groupLabels = {
+      'MENU UTAMA': 'Menu Utama',
+      'PENGATURAN': 'Pengaturan',
+      'TAUTAN': 'Tautan'
+    };
+    const groups = ['MENU UTAMA', 'PENGATURAN', 'TAUTAN'];
     let menuHtml = '';
 
     groups.forEach(groupName => {
       const groupItems = allowedItems.filter(item => item.group === groupName);
-      if (groupItems.length === 0) return; // Sembunyikan grup jika tidak ada item
+      if (groupItems.length === 0) return;
 
       menuHtml += `
         <li class="nav-item-header bpmp-group-title">
-          ${groupName}
+          ${groupLabels[groupName] || groupName}
         </li>
       `;
 
       groupItems.forEach(item => {
         const isActive = item.id === activeMenu;
         const activeClass = isActive ? 'active' : '';
-        const targetAttr = item.target ? `target="${item.target}"` : '';
+        const ariaCurrent = isActive ? 'aria-current="page"' : '';
+        const targetAttr = item.target ? `target="${item.target}" rel="noopener noreferrer"` : '';
         const onclickAttr = item.onclick ? `onclick="${item.onclick}"` : '';
 
         let badgeHtml = '';
         if (item.badgeKey === 'lptiPending') {
-          const badgeStyle = this.lptiPendingCount > 0 
-            ? 'background-color: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;' 
-            : 'background-color: #F3F4F6; color: #6B7280; border: 1px solid #E5E7EB;';
-          badgeHtml = `<span id="sidebarBadgeLptiPending" class="badge ms-auto font-monospace px-1.5 py-0.5 rounded-pill" style="${badgeStyle} font-size: 10.5px;">${this.lptiPendingCount}</span>`;
+          const hasPending = Number(this.lptiPendingCount) > 0;
+          badgeHtml = `<span id="sidebarBadgeLptiPending" class="badge ms-auto rounded-pill ${hasPending ? '' : 'd-none'}" style="background-color: #F2A900; color: #121212; font-weight: 700; font-variant-numeric: tabular-nums;">${hasPending ? this.lptiPendingCount : ''}</span>`;
         }
 
         menuHtml += `
           <li class="nav-item">
-            <a class="bpmp-nav-link ${activeClass}" href="${item.href}" ${targetAttr} ${onclickAttr}>
+            <a class="bpmp-nav-link ${activeClass}" ${ariaCurrent} href="${item.href}" ${targetAttr} ${onclickAttr}>
               <span class="nav-link-icon d-inline-block me-2">
-                <i class="ti ${item.icon} fs-3"></i>
+                <i class="ti ${item.icon}" aria-hidden="true"></i>
               </span>
               <span class="nav-link-title">${item.label}</span>
               ${badgeHtml}
@@ -234,68 +271,55 @@ const BPMPLayout = {
     const roleLabel = isSuper ? 'Super Administrator' : 'Bagian Kepegawaian';
 
     return `
-      <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" id="sidebarMenu" style="z-index: 1030; background: #ffffff !important; background-color: #ffffff !important; border-right: 1px solid #E5E7EB !important;">
-        <div class="container-fluid px-0 h-100 d-flex flex-column" style="background-color: #ffffff !important;">
-          
-          <!-- Mobile Toggle Button (Drawer) -->
-          <div class="d-lg-none d-flex justify-content-between align-items-center px-3 py-2 border-bottom" style="border-color: #E5E7EB !important; background-color: #ffffff !important;">
-            <span class="fw-bold text-dark small">Menu Navigasi</span>
-            <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Tutup Menu">
-              <i class="ti ti-x fs-2 text-dark"></i>
+      <aside class="navbar navbar-vertical navbar-expand-xl d-print-none" id="sidebarMenu" aria-label="Navigasi panel kepegawaian">
+        <div class="container-fluid px-0 h-100 d-flex flex-column">
+
+          <!-- Bar Tutup Drawer (< 1200px atau A+) -->
+          <div class="bpmp-drawer-close-row d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <span class="fw-bold" style="color: #0A2240;">Menu Navigasi</span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" onclick="BPMPLayout.toggleSidebarDrawer(false)" aria-label="Tutup Menu Navigasi">
+              <i class="ti ti-x" aria-hidden="true"></i>
+              <span>Tutup</span>
             </button>
           </div>
 
-          <!-- Brand Logo & Instansi (Latar Putih, Teks #0056b3) -->
-          <div class="navbar-brand px-3 py-3 d-flex align-items-center justify-content-between" style="background-color: #ffffff !important;">
+          <!-- Brand Logo & Instansi (#FFFFFF + #0A2240) -->
+          <div class="navbar-brand px-3 py-3 d-flex align-items-center justify-content-between">
             <a href="/admin" class="d-flex align-items-center text-decoration-none">
-              <img src="/icons/tutwurihandayani.png" alt="Kemendikdasmen" width="34" height="34" class="me-2 flex-shrink-0" style="object-fit: contain;">
+              <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen" width="38" height="38" class="me-2 flex-shrink-0 rounded-circle" style="object-fit: contain; background-color: #FFFFFF; border: 1px solid #C0C0C0; padding: 2px;">
               <div class="brand-text-hide d-flex flex-column text-start lh-sm">
-                <span class="fw-bold" style="font-size: 13.5px; letter-spacing: -0.2px; color: #0056b3;">Kemendikdasmen</span>
-                <span style="font-size: 10px; letter-spacing: 0.1px; color: #6B7280;">BPMP Sultra</span>
+                <span class="fw-bold" style="font-size: 1.05rem; color: #0A2240;">Kemendikdasmen</span>
+                <span class="fw-semibold" style="font-size: 0.9rem; color: #404040;">BPMP Sultra</span>
               </div>
             </a>
           </div>
 
-          <!-- Pemilih Event Aktif Global (Latar Terang, Tanpa Badge Arsip, Ada Checkbox Tampilkan Arsip) -->
-          <div class="sidebar-event-selector px-3 py-2.5 mb-1 border-top border-bottom" style="border-color: #E5E7EB !important; background-color: #F9FAFB !important;">
-            <label for="sidebarGlobalEventSelect" class="form-label text-uppercase fw-bold mb-1 d-flex justify-content-between align-items-center" style="font-size: 10px; letter-spacing: 0.5px; color: #6B7280;">
-              <span><i class="ti ti-calendar-event me-1"></i> EVENT AKTIF</span>
-            </label>
-            <select id="sidebarGlobalEventSelect" class="form-select form-select-sm bg-white border" style="font-size: 11.5px; border-color: #D1D5DB; color: #1F2937; cursor: pointer;" onchange="BPMPLayout.onGlobalEventChange(this.value)">
-              <option value="">Memuat kegiatan...</option>
-            </select>
-            <div class="form-check form-check-inline mt-1.5 mb-0" style="min-height: auto;">
-              <input class="form-check-input" type="checkbox" id="chkShowArchivedEvents" style="cursor: pointer; width: 13px; height: 13px; margin-top: 3px;" onchange="BPMPLayout.toggleArchivedEvents(this.checked)">
-              <label class="form-check-label small" for="chkShowArchivedEvents" style="font-size: 11px; cursor: pointer; user-select: none; color: #6B7280 !important;">
-                Tampilkan arsip
-              </label>
-            </div>
-          </div>
-
-          <!-- Menu Items Collapsible -->
-          <div class="collapse navbar-collapse flex-grow-1" id="sidebar-menu" style="background-color: #ffffff !important;">
-            <ul class="navbar-nav pt-lg-1 w-100 flex-grow-1 overflow-y-auto" style="background-color: #ffffff !important;">
+          <!-- Menu Items -->
+          <div class="flex-grow-1 d-flex flex-column" id="sidebar-menu">
+            <ul class="navbar-nav pt-2 w-100 flex-grow-1 overflow-y-auto">
               ${menuHtml}
             </ul>
 
-            <!-- Sidebar Footer: Avatar + Nama (Truncated) + Peran (Teks Kecil, Bukan Badge) + Tombol Keluar Tautan Teks Merah -->
-            <div class="sidebar-footer mt-auto p-3 border-top w-100" style="border-color: #E5E7EB !important; background-color: #FAFAFA !important;">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="avatar avatar-sm bg-primary text-white fw-bold flex-shrink-0" id="sidebarUserAvatar">${initial}</span>
-                <div class="sidebar-user-details text-truncate flex-grow-1" style="min-width: 0;">
-                  <div class="fw-bold small text-truncate" id="sidebarUserName" style="color: #111827;" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</div>
-                  <div class="small text-truncate" id="sidebarUserRoleDisplay" style="color: #6B7280; font-size: 11px;">${roleLabel}</div>
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer mt-auto p-3 border-top w-100">
+              <div class="d-flex align-items-start gap-2 mb-3">
+                <span class="avatar avatar-sm fw-bold flex-shrink-0" style="background-color: #EBF4FC; color: #0A2240; border: 1px solid #C0C0C0;" id="sidebarUserAvatar">${initial}</span>
+                <div class="sidebar-user-details flex-grow-1" style="min-width: 0;">
+                  <div class="fw-bold" id="sidebarUserName" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</div>
+                  <div id="sidebarUserRoleDisplay">${roleLabel}</div>
                 </div>
               </div>
-              <div class="sidebar-user-details d-flex align-items-center justify-content-between pt-1 border-top" style="border-color: #F3F4F6 !important;">
+              <div class="sidebar-user-details d-flex flex-column gap-2 pt-2 border-top">
                 ${isSuper ? `
-                  <a href="javascript:void(0)" onclick="BPMPLayout.openSettingsModal()" class="small text-decoration-none d-inline-flex align-items-center gap-1 text-secondary" style="font-size: 11.5px;" title="Pengaturan Sistem & Reset Data">
-                    <i class="ti ti-settings fs-4"></i> Pengaturan
+                  <a href="javascript:void(0)" onclick="BPMPLayout.openSettingsModal()" class="btn btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i class="ti ti-settings" aria-hidden="true"></i>
+                    <span>Pengaturan</span>
                   </a>
-                ` : '<div></div>'}
-                <a href="javascript:void(0)" onclick="handleLogout()" class="small text-decoration-none d-inline-flex align-items-center gap-1 text-danger fw-semibold" style="font-size: 11.5px;" title="Keluar dari sesi admin">
-                  <i class="ti ti-logout fs-4"></i> Keluar
-                </a>
+                ` : ''}
+                <button type="button" onclick="handleLogout()" class="btn bpmp-sidebar-logout-btn w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                  <i class="ti ti-logout" aria-hidden="true"></i>
+                  <span>Keluar</span>
+                </button>
               </div>
             </div>
           </div>
@@ -306,50 +330,59 @@ const BPMPLayout = {
   },
 
   /**
-   * Render Topbar Tipis (Judul/Breadcrumb di kiri, Tanggal + Jam WITA di kanan, Tombol Aksi bila ada)
+   * Render Satu Header Terang (Putih #FFFFFF, Garis Emas #F2A900 3px)
    */
   renderSlimHeader(opts = {}) {
     const role = (opts.role || this.getUserRole()).toLowerCase();
     const isSuper = role === 'superadmin';
-    const breadcrumb = opts.breadcrumb || (isSuper ? 'BPMP SULTRA / SUPERADMIN' : 'BPMP SULTRA / KEPEGAWAIAN');
+    const subtitle = opts.breadcrumb || (isSuper ? 'BPMP Sultra • Superadmin' : 'BPMP Sultra • Bagian Kepegawaian');
     const pageTitle = opts.title || 'Dashboard';
     const actionButton = opts.actionButton || '';
 
     return `
-      <header class="navbar navbar-expand-md d-print-none sticky-top bg-white border-bottom shadow-xs py-2 px-3" id="slimHeader" style="z-index: 1020; border-color: #E5E7EB !important;">
-        <div class="container-fluid px-0 d-flex align-items-center justify-content-between">
-          
-          <!-- Sisi Kiri: Hamburger Mobile & Desktop Collapse Toggle & Breadcrumb / Judul -->
-          <div class="d-flex align-items-center gap-2">
-            <!-- Mobile Drawer Button (< 992px) -->
-            <button class="navbar-toggler d-lg-none border-0 p-1" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Buka Menu">
-              <i class="ti ti-menu-2 fs-2 text-dark"></i>
+      <header class="navbar navbar-expand-md d-print-none sticky-top bpmp-navbar py-2 px-3" id="slimHeader" style="z-index: 1020;">
+        <div class="container-fluid px-0 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+
+          <!-- Sisi Kiri: Tombol Menu (Layar Sempit / A+), Collapse Desktop, Judul Halaman -->
+          <div class="d-flex align-items-center gap-2" style="min-width: 0;">
+            <button type="button"
+                    id="btnDrawerMenuToggle"
+                    class="btn bpmp-drawer-toggle-btn d-inline-flex align-items-center gap-2"
+                    onclick="BPMPLayout.toggleSidebarDrawer()"
+                    aria-controls="sidebarMenu"
+                    aria-expanded="false"
+                    aria-label="Buka atau tutup menu navigasi">
+              <i class="ti ti-menu-2" aria-hidden="true"></i>
+              <span>Menu</span>
             </button>
 
-            <!-- Desktop Collapse Toggle Button (>= 992px) -->
-            <button class="btn btn-ghost-secondary btn-icon btn-sm d-none d-lg-inline-flex text-muted border-0" type="button" onclick="BPMPLayout.toggleSidebarCollapse()" title="Kecilkan / Perluas Sidebar">
-              <i class="ti ti-layout-sidebar-left-collapse fs-3" id="btnToggleCollapseIcon"></i>
+            <button class="btn bpmp-sidebar-collapse-btn btn-icon d-none d-xl-inline-flex"
+                    type="button"
+                    onclick="BPMPLayout.toggleSidebarCollapse()"
+                    title="Kecilkan atau perluas sidebar"
+                    aria-label="Kecilkan atau perluas sidebar">
+              <i class="ti ti-layout-sidebar-left-collapse fs-3" id="btnToggleCollapseIcon" aria-hidden="true"></i>
             </button>
 
-            <div>
-              <div class="text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.5px; color: #6B7280;">
-                ${breadcrumb}
+            <div style="min-width: 0;">
+              <div class="fw-semibold" style="font-size: 0.9rem; color: #404040;">
+                ${subtitle}
               </div>
-              <h2 class="page-title fw-bold mb-0 lh-1" style="font-size: 1.15rem; color: #0056b3 !important;">
+              <h1 class="page-title fw-bold mb-0">
                 ${pageTitle}
-              </h2>
+              </h1>
             </div>
           </div>
 
-          <!-- Sisi Kanan: Live Date & Jam WITA + Tombol Aksi Halaman -->
-          <div class="d-flex align-items-center gap-2">
-            <!-- Live Clock WITA -->
-            <div id="topbarLiveClockBadge" class="badge font-monospace px-2.5 py-1.5 d-none d-sm-inline-flex align-items-center" style="background-color: #F3F4F6; color: #374151; border: 1px solid #E5E7EB;" title="Waktu Indonesia Tengah (WITA)">
-              <i class="ti ti-clock me-1.5 text-muted"></i>
+          <!-- Sisi Kanan: Ukuran Huruf A- A A+, Butuh Bantuan?, Jam WITA tabular-nums, Aksi Halaman -->
+          <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+            ${window.BPMPComponents ? window.BPMPComponents.renderA11yControlsHtml() : ''}
+
+            <div id="topbarLiveClockBadge" class="badge px-3 py-2 d-none d-xl-inline-flex align-items-center gap-2" data-tabular="true">
+              <i class="ti ti-clock" aria-hidden="true"></i>
               <span id="topbarLiveClockText">--:--:-- WITA</span>
             </div>
 
-            <!-- Tombol Aksi Halaman (Mis. Tambah Event khusus superadmin) -->
             ${actionButton}
           </div>
 
@@ -359,19 +392,44 @@ const BPMPLayout = {
   },
 
   /**
+   * Render Navbar Atas Resmi untuk Halaman Non-Admin (Pegawai / Publik)
+   */
+  renderPublicHeader(opts = {}) {
+    if (window.BPMPPublicNavbar && typeof window.BPMPPublicNavbar.buildHtml === 'function') {
+      return window.BPMPPublicNavbar.buildHtml(opts);
+    }
+    return `
+      <header class="bpmp-pubnav d-print-none" role="banner">
+        <nav class="container-xl bpmp-pubnav-inner" aria-label="Navigasi utama publik">
+          <a href="/" class="bpmp-pubnav-brand">
+            <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen" class="bpmp-pubnav-logo">
+            <div class="bpmp-pubnav-brand-text">
+              <span class="bpmp-pubnav-brand-title">Kemendikdasmen</span>
+              <span class="bpmp-pubnav-brand-sub">BPMP Provinsi Sulawesi Tenggara</span>
+            </div>
+          </a>
+        </nav>
+      </header>
+    `;
+  },
+
+  /**
    * Render Standard Footer
    */
   renderFooter() {
     return `
-      <footer class="footer footer-transparent d-print-none mt-auto py-2.5 border-top bg-white" style="border-color: #E5E7EB !important;">
+      <footer class="footer footer-transparent d-print-none mt-auto py-3 border-top bg-white" style="border-color: #C0C0C0 !important; color: #404040;">
         <div class="container-xl">
-          <div class="row text-center align-items-center flex-row-reverse">
-            <div class="col-lg-auto ms-lg-auto">
-              <span class="small text-muted">Kementerian Pendidikan Dasar dan Menengah &bull; BPMP Sulawesi Tenggara</span>
+          <div class="row text-center align-items-center flex-row-reverse gy-2">
+            <div class="col-lg-auto ms-lg-auto d-flex align-items-center justify-content-center gap-3 flex-wrap">
+              <button type="button" class="btn btn-sm btn-outline-primary bpmp-compact-btn fw-bold" onclick="window.BPMPComponents && BPMPComponents.openHelpModal()">
+                <i class="ti ti-brand-whatsapp me-1"></i> Butuh bantuan?
+              </button>
+              <span class="small text-secondary">Kementerian Pendidikan Dasar dan Menengah &bull; BPMP Sulawesi Tenggara</span>
             </div>
             <div class="col-12 col-lg-auto mt-2 mt-lg-0">
-              <span class="small text-muted">
-                <strong>Senin Berseri</strong> &copy; 2026 BPMP Sultra &bull; Presensi Aula, Verifikasi LPTI &amp; E-Sertifikat ASN
+              <span class="small text-secondary">
+                <strong class="text-dark">Senin Berseri</strong> &copy; 2026 BPMP Sultra &bull; Presensi Aula, LPTI (${(window.BPMPComponents && window.BPMPComponents.LPTI_FULL_NAME) || 'Laporan Pengembangan Tindak Lanjut'}) &amp; E-Sertifikat ASN
               </span>
             </div>
           </div>
@@ -381,60 +439,105 @@ const BPMPLayout = {
   },
 
   /**
-   * Pengaturan Modal (Superadmin: Reset Data dengan konfirmasi RESET & log audit)
+   * Pengaturan Modal (Kontak WhatsApp Bantuan + Pengaturan Cepat + Reset Data Superadmin)
    */
-  renderSettingsModal() {
+  renderSettingsModal(role = 'superadmin') {
+    const isSuper = String(role || this.getUserRole()).toLowerCase() === 'superadmin';
     return `
-      <div class="modal modal-blur fade" id="modalSystemSettings" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal modal-blur fade" id="modalSystemSettings" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modalSystemSettingsTitle">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
           <div class="modal-content">
-            <div class="modal-header py-2.5 border-bottom" style="background-color: #F8FAFC; border-color: #E5E7EB !important;">
-              <h5 class="modal-title fw-bold text-dark">
-                <i class="ti ti-settings me-2 text-primary"></i> Pengaturan Sistem (Superadmin)
-              </h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            <div class="modal-header py-3 border-bottom" style="background-color: #0A2240; color: #FFFFFF; border-bottom: 3px solid #F2A900 !important;">
+              <h4 class="modal-title fw-bold text-white mb-0" id="modalSystemSettingsTitle">
+                <i class="ti ti-settings me-2" style="color: #FFCE47;"></i> Pengaturan Sistem &amp; Kontak Bantuan
+              </h4>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body">
-              <div class="mb-3">
-                <label class="form-label fw-bold mb-1 text-dark">Tautan Cepat Pengaturan</label>
-                <div class="list-group list-group-flush border rounded" style="border-color: #E5E7EB !important;">
-                  <a href="/admin/kegiatan" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2">
+            <div class="modal-body p-4">
+              <!-- Pengaturan Kontak WhatsApp Bantuan (untuk tombol Butuh bantuan?) -->
+              <div class="card border mb-4">
+                <div class="card-header bg-light py-2.5">
+                  <h4 class="card-title mb-0 fw-bold text-dark">
+                    <i class="ti ti-brand-whatsapp text-success me-1"></i> Kontak WhatsApp "Butuh bantuan?"
+                  </h4>
+                </div>
+                <form id="formHelpContactSettings" onsubmit="BPMPLayout.saveHelpSettings(event)">
+                  <div class="card-body p-3">
+                    <p class="text-secondary mb-3">
+                      Nomor dan keterangan di bawah ini ditampilkan saat pegawai atau admin menekan tombol <strong>Butuh bantuan?</strong> di halaman mana saja.
+                    </p>
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label for="inputWaHelpNumber" class="form-label required">Nomor WhatsApp Admin</label>
+                        <input type="text" id="inputWaHelpNumber" class="form-control" placeholder="Contoh: 08114000000 atau 62811..." required>
+                        <div class="form-hint">Masukkan nomor aktif WhatsApp petugas piket bantuan.</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label for="inputWaHelpName" class="form-label required">Nama / Unit Kontak</label>
+                        <input type="text" id="inputWaHelpName" class="form-control" placeholder="Bagian Kepegawaian BPMP Sultra" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label for="inputWaHelpHours" class="form-label">Jam Layanan Bantuan</label>
+                        <input type="text" id="inputWaHelpHours" class="form-control" placeholder="Senin - Jumat, 08.00 - 16.00 WITA">
+                      </div>
+                      <div class="col-md-6">
+                        <label for="inputWaHelpNote" class="form-label">Pesan Singkat untuk Pengguna</label>
+                        <input type="text" id="inputWaHelpNote" class="form-control" placeholder="Hubungi petugas bila mengalami kendala...">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-footer bg-light py-2.5 d-flex justify-content-end">
+                    <button type="submit" id="btnSaveHelpSettings" class="btn btn-primary fw-bold">
+                      <i class="ti ti-device-floppy me-1"></i> Simpan Kontak Bantuan
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              ${isSuper ? `
+              <div class="mb-4">
+                <label class="form-label fw-bold mb-2 text-dark">Tautan Cepat Pengaturan Superadmin</label>
+                <div class="list-group list-group-flush border rounded">
+                  <a href="/admin/kegiatan" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2.5">
                     <span><i class="ti ti-calendar-event me-2 text-primary"></i> Manajemen Kegiatan Pelatihan</span>
                     <i class="ti ti-chevron-right text-muted"></i>
                   </a>
-                  <a href="javascript:void(0)" onclick="BPMPLayout.openTemplateModal()" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2">
-                    <span><i class="ti ti-palette me-2 text-primary"></i> Katalog & Template E-Sertifikat</span>
+                  <a href="javascript:void(0)" onclick="BPMPLayout.openTemplateModal()" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2.5">
+                    <span><i class="ti ti-palette me-2 text-primary"></i> Katalog &amp; Template E-Sertifikat</span>
                     <i class="ti ti-chevron-right text-muted"></i>
                   </a>
-                  <a href="/admin/audit-log" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2">
+                  <a href="/admin/audit-log" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2.5">
                     <span><i class="ti ti-history me-2 text-primary"></i> Log Aktivitas (Audit Trail)</span>
                     <i class="ti ti-chevron-right text-muted"></i>
                   </a>
                 </div>
               </div>
 
-              <!-- Bagian Reset Data Pengujian -->
+              <!-- Bagian Reset Data Pengujian (Khusus Superadmin) -->
               <div class="card bg-danger-lt border-danger p-3 mt-3">
                 <div class="d-flex align-items-center gap-2 mb-2">
                   <i class="ti ti-alert-triangle text-danger fs-2"></i>
-                  <h4 class="text-danger fw-bold mb-0">Reset Data Presensi &amp; LPTI</h4>
+                  <h4 class="text-danger fw-bold mb-0">Reset Data Presensi &amp; LPTI Pengujian</h4>
                 </div>
-                <p class="small text-danger mb-2">
-                  Tindakan ini akan mengosongkan riwayat presensi aula, berkas LPTI, dan nomor sertifikat pengujian. <strong>104 data master ASN BPMP tetap aman.</strong>
+                <p class="text-danger mb-2">
+                  Tindakan ini akan mengosongkan riwayat presensi aula, berkas LPTI, dan nomor sertifikat pengujian. <strong>Data induk pegawai ASN BPMP tetap aman.</strong>
                 </p>
-                <div class="mb-2">
-                  <label class="form-label small fw-bold text-dark mb-1">
-                    Ketik <span class="badge bg-danger text-white font-monospace">RESET</span> untuk konfirmasi:
+                <div class="mb-3">
+                  <label for="inputResetConfirmation" class="form-label fw-bold text-dark mb-1">
+                    Ketik kata <span class="badge bg-danger text-white font-monospace">RESET</span> di kotak ini untuk mengaktifkan tombol:
                   </label>
-                  <input type="text" id="inputResetConfirmation" class="form-control form-control-sm font-monospace text-uppercase" placeholder="Ketik RESET" oninput="BPMPLayout.checkResetInput(this.value)">
+                  <input type="text" id="inputResetConfirmation" class="form-control font-monospace text-uppercase" placeholder="Ketik RESET" oninput="BPMPLayout.checkResetInput(this.value)">
                 </div>
-                <button type="button" id="btnExecuteResetData" class="btn btn-danger btn-sm w-100 fw-bold" disabled onclick="BPMPLayout.executeResetData()">
-                  <i class="ti ti-trash me-1"></i> Eksekusi Reset Data
+                <button type="button" id="btnExecuteResetData" class="btn btn-danger w-100 fw-bold" disabled onclick="BPMPLayout.executeResetData()">
+                  <i class="ti ti-trash me-1"></i> Reset Data Pengujian Sekarang
                 </button>
               </div>
+              ` : ''}
             </div>
-            <div class="modal-footer py-2">
-              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer p-3 bg-light">
+              <button type="button" class="btn btn-outline-secondary fw-bold" data-bs-dismiss="modal">
+                <i class="ti ti-arrow-left me-1"></i> Kembali
+              </button>
             </div>
           </div>
         </div>
@@ -519,16 +622,16 @@ const BPMPLayout = {
     if (!select) return;
 
     select.innerHTML = '';
+    const summaryEl = document.getElementById('bpmpSelectedEventFullTitle');
     if (this.cachedEvents.length === 0) {
       select.innerHTML = '<option value="">Tidak ada kegiatan</option>';
+      if (summaryEl) summaryEl.textContent = 'Belum ada kegiatan terjadwal';
       return;
     }
 
-    // Default: hanya event aktif (status === 'aktif' || is_active || active || status !== 'completed' && status !== 'arsip')
     let displayList = this.cachedEvents;
     if (!this.showArchivedEvents) {
       displayList = this.cachedEvents.filter(e => e.status === 'aktif' || e.is_active || e.active || (e.status !== 'completed' && e.status !== 'arsip'));
-      // Jika tidak ada yang aktif sama sekali, fallback ke seluruh event
       if (displayList.length === 0) {
         displayList = this.cachedEvents;
       }
@@ -542,16 +645,36 @@ const BPMPLayout = {
       sessionStorage.setItem('bpmp_selected_event_id', targetId);
     }
 
+    let selectedEventObj = null;
     displayList.forEach(ev => {
       const opt = document.createElement('option');
       opt.value = ev.id;
       const isActive = ev.status === 'aktif' || ev.is_active || ev.active;
-      opt.textContent = `${isActive ? '● ' : ''}${ev.title || ev.nama || 'Pelatihan'}`;
+      opt.textContent = `${isActive ? '[Aktif] ' : '[Selesai] '}${ev.title || ev.nama || 'Pelatihan'}`;
       if (String(ev.id) === String(targetId)) {
         opt.selected = true;
+        selectedEventObj = ev;
       }
       select.appendChild(opt);
     });
+
+    if (!selectedEventObj && displayList[0]) {
+      selectedEventObj = displayList[0];
+    }
+    this.updateSelectedEventDisplay(selectedEventObj);
+  },
+
+  updateSelectedEventDisplay(evObj) {
+    const summaryEl = document.getElementById('bpmpSelectedEventFullTitle');
+    if (!summaryEl) return;
+    if (!evObj) {
+      summaryEl.textContent = 'Pilih kegiatan dari daftar di atas';
+      return;
+    }
+    const title = evObj.title || evObj.nama || 'Kegiatan';
+    const isActive = evObj.status === 'aktif' || evObj.is_active || evObj.active;
+    const statusText = isActive ? 'Aktif' : 'Selesai';
+    summaryEl.textContent = `${title} (${statusText})`;
   },
 
   /**
@@ -584,17 +707,18 @@ const BPMPLayout = {
   },
 
   /**
-   * Event Listener saat user ganti Event Aktif di sidebar
+   * Event Listener saat user ganti Event Aktif
    */
   onGlobalEventChange(eventId) {
     if (!eventId) return;
     localStorage.setItem('bpmp_selected_event_id', eventId);
     sessionStorage.setItem('bpmp_selected_event_id', eventId);
 
-    // Pancarkan event custom ke halaman aktif
+    const selectedObj = this.cachedEvents.find(ev => String(ev.id) === String(eventId));
+    this.updateSelectedEventDisplay(selectedObj);
+
     window.dispatchEvent(new CustomEvent('bpmp:eventChanged', { detail: { eventId } }));
 
-    // Sinkronkan dropdown lokal di halaman jika ada
     const localSelect = document.getElementById('filterEventSelect') || document.getElementById('filterKegiatan');
     if (localSelect && localSelect.value !== eventId) {
       localSelect.value = eventId;
@@ -603,40 +727,133 @@ const BPMPLayout = {
   },
 
   /**
-   * Cek pending LPTI untuk badge sidebar
-   * Kuning bila >0 (#FEF3C7, teks #92400E, border #FCD34D), abu bila 0 (#F3F4F6, teks #6B7280, border #E5E7EB)
+   * Cek pending LPTI untuk badge sidebar (hanya tampil bila nilainya > 0)
    */
   async updateLptiPendingCount() {
     try {
       const res = await fetch('/api/admin/verifikasi-lpti?status=perlu_dikurasi&limit=1');
       const data = await res.json();
-      if (data.success && typeof data.total === 'number') {
-        this.lptiPendingCount = data.total;
+      const pendingVal = typeof data.counts?.pending === 'number'
+        ? data.counts.pending
+        : (typeof data.total === 'number' ? data.total : null);
+      if (data.success && pendingVal !== null) {
+        this.lptiPendingCount = pendingVal;
         const badge = document.getElementById('sidebarBadgeLptiPending');
         if (badge) {
-          badge.textContent = data.total;
-          if (data.total > 0) {
-            badge.style.backgroundColor = '#FEF3C7';
-            badge.style.color = '#92400E';
-            badge.style.border = '1px solid #FCD34D';
-          } else {
-            badge.style.backgroundColor = '#F3F4F6';
-            badge.style.color = '#6B7280';
-            badge.style.border = '1px solid #E5E7EB';
-          }
+          badge.textContent = pendingVal > 0 ? pendingVal : '';
+          badge.classList.toggle('d-none', pendingVal <= 0);
+        }
+        const mobileBadge = document.getElementById('bottomNavBadgeLptiPending');
+        if (mobileBadge) {
+          mobileBadge.textContent = pendingVal > 0 ? pendingVal : '';
+          mobileBadge.classList.toggle('d-none', pendingVal <= 0);
+        }
+        const superBadge = document.getElementById('sideBadgePendingLpti');
+        if (superBadge) {
+          superBadge.textContent = pendingVal > 0 ? pendingVal : '';
+          superBadge.classList.toggle('d-none', pendingVal <= 0);
         }
       }
     } catch (_) {}
   },
 
   /**
-   * Open Settings Modal
+   * Navigasi Bawah Khusus HP (< 992px): 5 Menu Utama Kepegawaian
    */
-  openSettingsModal() {
-    const el = document.getElementById('modalSystemSettings');
+  renderMobileBottomNav(opts = {}) {
+    const activeMenu = opts.activeMenu === 'dashboard' ? 'ringkasan' : (opts.activeMenu || 'ringkasan');
+    const items = this.menuItems.filter(i => i.group === 'MENU UTAMA');
+    return `
+      <nav id="bpmpMobileBottomNav" class="bpmp-mobile-bottom-nav d-print-none" aria-label="Menu Utama Kepegawaian">
+        ${items.map(item => {
+          const isActive = item.id === activeMenu;
+          const targetAttr = item.target ? `target="${item.target}" rel="noopener noreferrer"` : '';
+          const badgeHtml = item.badgeKey === 'lptiPending'
+            ? `<span id="bottomNavBadgeLptiPending" class="bpmp-bottom-nav-badge ${this.lptiPendingCount > 0 ? '' : 'd-none'}">${this.lptiPendingCount}</span>`
+            : '';
+          return `
+            <a href="${item.href}" ${targetAttr} class="bpmp-bottom-nav-item ${isActive ? 'active' : ''}" aria-current="${isActive ? 'page' : 'false'}">
+              <i class="ti ${item.icon}"></i>
+              <span>${item.shortLabel || item.label}</span>
+              ${badgeHtml}
+            </a>
+          `;
+        }).join('')}
+      </nav>
+    `;
+  },
+
+  /**
+   * Open Settings Modal & muat pengaturan kontak WhatsApp terbaru
+   */
+  async openSettingsModal() {
+    let el = document.getElementById('modalSystemSettings');
+    if (!el) {
+      document.body.insertAdjacentHTML('beforeend', this.renderSettingsModal(this.getUserRole()));
+      el = document.getElementById('modalSystemSettings');
+    }
     if (el) {
       const modal = new window.bootstrap.Modal(el);
       modal.show();
+      try {
+        const res = await fetch('/api/settings/public');
+        const data = await res.json();
+        if (data.success && data.settings) {
+          const s = data.settings;
+          const waEl = document.getElementById('inputWaHelpNumber');
+          const nameEl = document.getElementById('inputWaHelpName');
+          const hrsEl = document.getElementById('inputWaHelpHours');
+          const noteEl = document.getElementById('inputWaHelpNote');
+          if (waEl) waEl.value = s.whatsappNumber || '';
+          if (nameEl) nameEl.value = s.contactName || '';
+          if (hrsEl) hrsEl.value = s.serviceHours || '';
+          if (noteEl) noteEl.value = s.helpNote || '';
+        }
+      } catch (_) {}
+    }
+  },
+
+  async saveHelpSettings(e) {
+    if (e) e.preventDefault();
+    const btn = document.getElementById('btnSaveHelpSettings');
+    const whatsappNumber = document.getElementById('inputWaHelpNumber')?.value.trim() || '';
+    const contactName = document.getElementById('inputWaHelpName')?.value.trim() || '';
+    const serviceHours = document.getElementById('inputWaHelpHours')?.value.trim() || '';
+    const helpNote = document.getElementById('inputWaHelpNote')?.value.trim() || '';
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    try {
+      const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ whatsappNumber, contactName, serviceHours, helpNote })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (window.BPMPComponents) {
+          window.BPMPComponents.cachedHelpSettings = data.settings;
+          window.BPMPComponents.showToast(
+            'Kontak WhatsApp bantuan berhasil disimpan.',
+            'success',
+            'Langkah berikutnya: Pengguna yang menekan tombol "Butuh bantuan?" akan langsung melihat nomor terbaru ini.'
+          );
+        }
+      } else if (window.BPMPComponents) {
+        window.BPMPComponents.showToast(data.message || 'Gagal menyimpan kontak bantuan.', 'error');
+      }
+    } catch (err) {
+      if (window.BPMPComponents) {
+        window.BPMPComponents.showToast('Koneksi gagal saat menyimpan pengaturan: ' + err.message, 'error');
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-device-floppy me-1"></i> Simpan Kontak Bantuan';
+      }
     }
   },
 
@@ -730,18 +947,30 @@ const BPMPLayout = {
   async executeResetData() {
     const input = document.getElementById('inputResetConfirmation');
     if (!input || input.value.trim().toUpperCase() !== 'RESET') {
-      alert('Ketik RESET untuk mengonfirmasi reset data.');
+      if (window.BPMPComponents) {
+        window.BPMPComponents.showToast('Ketik kata RESET pada kotak konfirmasi terlebih dahulu.', 'warning', 'Langkah berikutnya: Ketik RESET lalu tekan tombol Reset Data Pengujian Sekarang.');
+      }
       return;
     }
 
-    if (!confirm('PERINGATAN TERAKHIR: Seluruh data presensi dan kurasi LPTI pengujian akan dikosongkan. Lanjutkan?')) {
-      return;
-    }
+    const confirmed = window.BPMPComponents
+      ? await window.BPMPComponents.confirmAction({
+          title: 'Reset Data Pengujian?',
+          message: 'Seluruh data presensi dan pemeriksaan LPTI pengujian akan dikosongkan. Data induk pegawai ASN BPMP Sultra tetap aman.',
+          confirmText: 'Ya, reset data',
+          cancelText: 'Kembali',
+          confirmClass: 'btn-danger',
+          icon: 'ti-alert-triangle',
+          iconColor: 'danger'
+        })
+      : window.confirm('Seluruh data presensi dan LPTI pengujian akan dikosongkan. Lanjutkan?');
+
+    if (!confirmed) return;
 
     const btn = document.getElementById('btnExecuteResetData');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mereset...';
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memproses reset...';
     }
 
     try {
@@ -756,17 +985,21 @@ const BPMPLayout = {
       });
       const data = await res.json();
       if (data.success) {
-        alert(data.message || 'Reset data pengujian berhasil!');
-        window.location.reload();
-      } else {
-        alert(data.message || 'Gagal mereset data.');
+        if (window.BPMPComponents) {
+          window.BPMPComponents.showToast(data.message || 'Reset data pengujian berhasil.', 'success', 'Halaman akan dimuat ulang untuk menampilkan data bersih.');
+        }
+        setTimeout(() => window.location.reload(), 1200);
+      } else if (window.BPMPComponents) {
+        window.BPMPComponents.showToast(data.message || 'Gagal mereset data.', 'error');
       }
     } catch (e) {
-      alert('Terjadi kesalahan saat memproses reset data: ' + e.message);
+      if (window.BPMPComponents) {
+        window.BPMPComponents.showToast('Terjadi kesalahan saat memproses reset data: ' + e.message, 'error');
+      }
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = '<i class="ti ti-trash me-1"></i> Eksekusi Reset Data';
+        btn.innerHTML = '<i class="ti ti-trash me-1"></i> Reset Data Pengujian Sekarang';
       }
     }
   },
@@ -805,31 +1038,21 @@ const BPMPLayout = {
   },
 
   /**
-   * Injeksi CSS Layout & Tema Terang Sidebar Langsung ke Dokumen
-   * Semua offset & aturan sidebar di-scope ketat ke body.has-admin-sidebar
+   * Injeksi CSS Layout Minimal (gaya utama ada di theme-bpmp.css)
    */
   injectLayoutStyles() {
     if (document.getElementById('bpmp-injected-layout-styles')) return;
     const style = document.createElement('style');
     style.id = 'bpmp-injected-layout-styles';
     style.textContent = `
-      :root {
-        --bpmp-sidebar-w: 260px;
-        --bpmp-sidebar-collapsed-w: 72px;
-      }
-
       html, body {
         overflow-x: hidden !important;
       }
-
-      /* HANYA HALAMAN ADMIN (body.has-admin-sidebar) */
       body.has-admin-sidebar #app-sidebar,
       body.has-admin-sidebar #sidebar-container,
       body.has-admin-sidebar #bpmp-sidebar {
         display: block;
       }
-
-      /* HALAMAN NON-ADMIN (Landing Page, Portal Pegawai, Sertifikat, Login): SEMBUNYIKAN SIDEBAR TOTAL */
       body:not(.has-admin-sidebar) #app-sidebar,
       body:not(.has-admin-sidebar) #sidebar-container,
       body:not(.has-admin-sidebar) #bpmp-sidebar,
@@ -837,168 +1060,34 @@ const BPMPLayout = {
       body:not(.has-admin-sidebar) aside.navbar-vertical {
         display: none !important;
       }
-
-      /* HALAMAN NON-ADMIN: Konten 100% lebar tanpa offset margin kiri */
       body:not(.has-admin-sidebar) .page-wrapper {
         margin-left: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
       }
-
-      /* Sidebar Admin (Latar Putih Bersih / Theme Light) */
-      #sidebarMenu,
-      .navbar-vertical.navbar-expand-lg {
-        background-color: #ffffff !important;
-        border-right: 1px solid #E5E7EB !important;
-      }
-
-      @media (min-width: 992px) {
-        body.has-admin-sidebar #sidebarMenu,
-        body.has-admin-sidebar .navbar-vertical.navbar-expand-lg {
-          width: var(--bpmp-sidebar-w) !important;
-          position: fixed !important;
-          top: 0 !important;
-          bottom: 0 !important;
-          left: 0 !important;
-          z-index: 1030 !important;
-          background-color: #ffffff !important;
-          border-right: 1px solid #E5E7EB !important;
-          box-shadow: none !important;
-          transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-          overflow-y: auto !important;
-          overflow-x: hidden !important;
-        }
-
-        body.has-admin-sidebar .page-wrapper {
-          margin-left: var(--bpmp-sidebar-w) !important;
-          width: calc(100% - var(--bpmp-sidebar-w)) !important;
-          max-width: calc(100% - var(--bpmp-sidebar-w)) !important;
-          min-height: 100vh;
-          transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1), width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-          display: flex;
-          flex-direction: column;
-        }
-
-        /* Mode Ikon Collapsed */
-        body.has-admin-sidebar.sidebar-collapsed #sidebarMenu,
-        body.has-admin-sidebar.sidebar-collapsed .navbar-vertical.navbar-expand-lg {
-          width: var(--bpmp-sidebar-collapsed-w) !important;
-        }
-
-        body.has-admin-sidebar.sidebar-collapsed .page-wrapper {
-          margin-left: var(--bpmp-sidebar-collapsed-w) !important;
-          width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
-          max-width: calc(100% - var(--bpmp-sidebar-collapsed-w)) !important;
-        }
-
-        body.has-admin-sidebar.sidebar-collapsed .sidebar-hide-collapsed,
-        body.has-admin-sidebar.sidebar-collapsed .bpmp-group-title,
-        body.has-admin-sidebar.sidebar-collapsed .sidebar-event-selector,
-        body.has-admin-sidebar.sidebar-collapsed .sidebar-user-details,
-        body.has-admin-sidebar.sidebar-collapsed .nav-link-title,
-        body.has-admin-sidebar.sidebar-collapsed #sidebarBadgeLptiPending {
+      @media (min-width: 1200px) {
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .sidebar-hide-collapsed,
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .bpmp-group-title,
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .sidebar-user-details,
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .nav-link-title,
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed #sidebarBadgeLptiPending {
           display: none !important;
         }
-
-        body.has-admin-sidebar.sidebar-collapsed .navbar-brand {
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .navbar-brand {
           justify-content: center !important;
-          padding-left: 0 !important;
-          padding-right: 0 !important;
+          padding-inline: 0 !important;
         }
-
-        body.has-admin-sidebar.sidebar-collapsed .navbar-brand .brand-text-hide {
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .navbar-brand .brand-text-hide {
           display: none !important;
         }
-
-        body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link {
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link {
           justify-content: center !important;
           padding: 0.65rem 0.5rem !important;
           margin: 0.15rem 0.35rem !important;
-          border-left: 3px solid transparent !important;
-          border-radius: 6px !important;
         }
-
-        body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link.active {
-          border-left: 3px solid #1D4ED8 !important;
-          border-radius: 0 6px 6px 0 !important;
-        }
-
-        body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link .nav-link-icon {
+        html:not([data-bpmp-font="lg"]) body.has-admin-sidebar.sidebar-collapsed .bpmp-nav-link .nav-link-icon {
           margin-right: 0 !important;
         }
-
-        body.has-admin-sidebar.sidebar-collapsed .sidebar-footer {
-          padding: 0.75rem 0.25rem !important;
-          display: flex !important;
-          flex-direction: column !important;
-          align-items: center !important;
-        }
-      }
-
-      @media (max-width: 991.98px) {
-        body.has-admin-sidebar .page-wrapper {
-          margin-left: 0 !important;
-          width: 100% !important;
-          max-width: 100% !important;
-        }
-
-        body.has-admin-sidebar #sidebarMenu,
-        body.has-admin-sidebar .navbar-vertical.navbar-expand-lg {
-          width: 260px !important;
-          background-color: #ffffff !important;
-          border-right: 1px solid #E5E7EB !important;
-        }
-      }
-
-      /* Nav Item Link Styling Tema Terang */
-      .bpmp-nav-link {
-        color: #374151 !important;
-        font-weight: 500;
-        font-size: 0.85rem;
-        padding: 0.55rem 0.75rem !important;
-        border-radius: 0.375rem;
-        margin: 0.1rem 0.5rem;
-        transition: all 0.15s ease;
-        border-left: 3px solid transparent;
-        display: flex;
-        align-items: center;
-        text-decoration: none !important;
-      }
-
-      .bpmp-nav-link .nav-link-icon {
-        color: #6B7280 !important;
-        transition: color 0.15s ease;
-      }
-
-      .bpmp-nav-link:hover {
-        background-color: #F3F4F6 !important;
-        color: #111827 !important;
-      }
-
-      .bpmp-nav-link:hover .nav-link-icon {
-        color: #374151 !important;
-      }
-
-      .bpmp-nav-link.active {
-        background-color: #E8F0FE !important;
-        color: #1D4ED8 !important;
-        border-left: 3px solid #1D4ED8 !important;
-        font-weight: 600 !important;
-        border-radius: 0 0.375rem 0.375rem 0 !important;
-      }
-
-      .bpmp-nav-link.active .nav-link-icon {
-        color: #1D4ED8 !important;
-      }
-
-      .bpmp-group-title {
-        text-transform: uppercase;
-        color: #9CA3AF !important;
-        font-size: 10px !important;
-        letter-spacing: 0.8px;
-        font-weight: 700;
-        padding: 0.85rem 1rem 0.25rem 1rem;
-        user-select: none;
       }
     `;
     document.head.appendChild(style);
@@ -1012,16 +1101,19 @@ const BPMPLayout = {
 
     const isAdmin = this.isAdminPage(opts);
     const role = opts.role || (isAdmin ? this.getUserRole() : 'pegawai');
-    const isSuper = role === 'superadmin';
+
+    // Bersihkan strip fallback ganda sebelum merender header tunggal
+    document.querySelectorAll('.bpmp-floating-a11y-bar').forEach(el => el.remove());
 
     if (isAdmin) {
-      // 1. Terapkan kelas body khusus Admin
       document.body.classList.add('has-admin-sidebar');
 
-      // Auto-detect menu aktif dari rute jika di halaman detail pegawai atau belum diset spesifik
       const currentPath = (window.location.pathname || '').toLowerCase();
+      if (opts.activeMenu === 'dashboard') opts.activeMenu = 'ringkasan';
       if (!opts.activeMenu || opts.activeMenu === 'rekap-presensi') {
-        if (currentPath.startsWith('/admin/pegawai')) {
+        if (currentPath === '/admin' || currentPath === '/admin/') {
+          opts.activeMenu = 'ringkasan';
+        } else if (currentPath.startsWith('/admin/pegawai')) {
           opts.activeMenu = 'riwayat-pegawai';
         } else if (currentPath.startsWith('/admin/verifikasi-lpti')) {
           opts.activeMenu = 'verifikasi-lpti';
@@ -1034,27 +1126,50 @@ const BPMPLayout = {
         }
       }
 
-      // Pulihkan status collapse sidebar dari localStorage
       if (localStorage.getItem('bpmp_sidebar_collapsed') === 'true') {
         document.body.classList.add('sidebar-collapsed');
       } else {
         document.body.classList.remove('sidebar-collapsed');
       }
 
-      // 2. Sidebar Container (HANYA UNTUK ADMIN)
       const sidebarEl = document.getElementById('app-sidebar') || document.getElementById('sidebar-container') || document.getElementById('bpmp-sidebar');
       if (sidebarEl) {
         sidebarEl.style.display = 'block';
         sidebarEl.innerHTML = this.renderSidebar({ ...opts, role });
       }
 
-      // 3. Slim Topbar Header (HANYA UNTUK ADMIN)
+      if (!document.getElementById('bpmpSidebarBackdrop')) {
+        const backdrop = document.createElement('div');
+        backdrop.id = 'bpmpSidebarBackdrop';
+        backdrop.className = 'bpmp-sidebar-backdrop d-print-none';
+        backdrop.addEventListener('click', () => this.toggleSidebarDrawer(false));
+        document.body.appendChild(backdrop);
+      }
+
       const topbarEl = document.getElementById('app-topbar') || document.getElementById('topbar-container') || document.getElementById('bpmp-header');
       if (topbarEl) {
         topbarEl.innerHTML = this.renderSlimHeader({ ...opts, role });
       }
 
-      // Update icon toggle collapse jika ada
+      const publicNav = document.getElementById('bpmp-public-navbar');
+      if (publicNav) {
+        publicNav.innerHTML = '';
+        publicNav.style.display = 'none';
+      }
+
+      // Mount Pemilih Kegiatan Utama di atas konten (.page-body > .container-xl)
+      if (opts.showEventSelector !== false && !document.getElementById('bpmpMainEventBar')) {
+        const explicitMount = document.getElementById('app-main-event-bar');
+        if (explicitMount) {
+          explicitMount.innerHTML = this.renderMainEventBar();
+        } else {
+          const container = document.querySelector('.page-wrapper .page-body > .container-xl') || document.querySelector('.page-body > .container-xl');
+          if (container) {
+            container.insertAdjacentHTML('afterbegin', this.renderMainEventBar());
+          }
+        }
+      }
+
       const toggleIcon = document.getElementById('btnToggleCollapseIcon');
       if (toggleIcon) {
         toggleIcon.className = document.body.classList.contains('sidebar-collapsed')
@@ -1062,22 +1177,28 @@ const BPMPLayout = {
           : 'ti ti-layout-sidebar-left-collapse fs-3';
       }
 
-      // 4. Modal Pengaturan & Lookup Pegawai (Superadmin)
-      if (!document.getElementById('modalSystemSettings') && isSuper) {
-        document.body.insertAdjacentHTML('beforeend', this.renderSettingsModal());
+      if (!document.getElementById('modalSystemSettings')) {
+        document.body.insertAdjacentHTML('beforeend', this.renderSettingsModal(role));
       }
       if (!document.getElementById('modalLookupPegawai')) {
         document.body.insertAdjacentHTML('beforeend', this.renderLookupModal());
       }
 
-      // 5. Jalankan Jam WITA & Selector Event Global
       this.startClock();
       this.initGlobalEvents();
       this.updateLptiPendingCount();
+
+      const oldBottomNav = document.getElementById('bpmpMobileBottomNav');
+      if (oldBottomNav) oldBottomNav.remove();
+      document.body.insertAdjacentHTML('beforeend', this.renderMobileBottomNav({ ...opts, role }));
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && document.body.classList.contains('bpmp-drawer-open')) {
+          this.toggleSidebarDrawer(false);
+        }
+      });
     } else {
-      // HALAMAN NON-ADMIN (Beranda, Portal Pegawai, Proyektor, Sertifikat, Login):
-      // Bersihkan class dan pastikan sidebar TIDAK ADA sama sekali
-      document.body.classList.remove('has-admin-sidebar', 'sidebar-collapsed');
+      document.body.classList.remove('has-admin-sidebar', 'sidebar-collapsed', 'bpmp-drawer-open');
 
       const sidebarEl = document.getElementById('app-sidebar') || document.getElementById('sidebar-container') || document.getElementById('bpmp-sidebar');
       if (sidebarEl) {
@@ -1089,24 +1210,33 @@ const BPMPLayout = {
         existingSidebar.remove();
       }
       document.querySelectorAll('aside.navbar-vertical').forEach(el => el.remove());
+
+      const publicHeaderEl = document.getElementById('bpmp-header') || document.getElementById('app-header');
+      if (publicHeaderEl) {
+        publicHeaderEl.innerHTML = this.renderPublicHeader(opts);
+        if (window.BPMPPublicNavbar && typeof window.BPMPPublicNavbar.bindEvents === 'function') {
+          window.BPMPPublicNavbar.bindEvents(publicHeaderEl);
+        }
+      }
     }
 
-    // Bersihkan banner instansi 3-lapis lama (#bpmp-top-strip / #app-topstrip)
     const topStrip = document.getElementById('bpmp-top-strip') || document.getElementById('app-topstrip');
     if (topStrip) {
       topStrip.innerHTML = '';
     }
 
-    // Bersihkan legacy navbar kosong agar tidak mengganggu layout
     const legacyNavbar = document.getElementById('bpmp-navbar') || document.getElementById('app-navbar');
     if (legacyNavbar && !isAdmin) {
       legacyNavbar.innerHTML = '';
     }
 
-    // Footer Container (Bisa dimuat di semua halaman)
     const footerEl = document.getElementById('app-footer') || document.getElementById('bpmp-footer');
     if (footerEl) {
       footerEl.innerHTML = this.renderFooter();
+    }
+
+    if (window.BPMPComponents && typeof window.BPMPComponents.initGlobalA11y === 'function') {
+      window.BPMPComponents.initGlobalA11y();
     }
   }
 };
