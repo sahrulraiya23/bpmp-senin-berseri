@@ -350,10 +350,8 @@ function createVerifikasiLptiRouter(db, helpers = {}) {
           }
         } else {
           const activeEvent = await db.getActiveEvent();
-          const seq = await db.getNextCertificateSequence();
-          const year = new Date().getFullYear();
-          const padSeq = String(seq).padStart(4, '0');
-          const certNumber = `${padSeq}/C6.26/Sertifikat/KP.04.00/${year}`;
+          const gen = await db.generateNextCertificateNumberForEvent(activeEvent?.id);
+          const certNumber = gen.certNumber;
 
           await db.saveCertificate({
             employee_id: employee.id,

@@ -320,6 +320,15 @@ body.has-admin-sidebar #sidebarMenu .bpmp-nav-link {
   font-weight: 600 !important;
   padding: 0.6rem 0.9rem !important;
   margin: 0.12rem 0.5rem 0.12rem 0 !important;
+  white-space: normal !important;
+}
+body.has-admin-sidebar #sidebarMenu .bpmp-nav-link .nav-link-title {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.3;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 body.has-admin-sidebar #sidebarMenu .bpmp-nav-link .nav-link-icon,
 body.has-admin-sidebar #sidebarMenu .bpmp-nav-link .nav-link-icon i {
@@ -1192,6 +1201,44 @@ body:not(.bpmp-projector-page) .btn-icon:not(.bpmp-font-btn) {
   display: none;
 }
 
+/* Penjaga Responsif Lintas Layar (360px - 1920px):
+   overflow-x: clip tidak merusak position: sticky pada #slimHeader */
+html,
+body:not(.bpmp-projector-page) {
+  overflow-x: clip !important;
+  max-width: 100%;
+}
+body:not(.bpmp-projector-page) .page,
+body:not(.bpmp-projector-page) .page-wrapper,
+body:not(.bpmp-projector-page) .page-body,
+body:not(.bpmp-projector-page) .container-xl,
+body:not(.bpmp-projector-page) .row > *,
+body:not(.bpmp-projector-page) .card,
+body:not(.bpmp-projector-page) .card-body,
+body:not(.bpmp-projector-page) .form-select {
+  min-width: 0;
+  max-width: 100%;
+}
+body:not(.bpmp-projector-page) .table-responsive,
+body:not(.bpmp-projector-page) .lpti-table-wrapper,
+body:not(.bpmp-projector-page) .admin-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 575.98px) {
+  body.has-admin-sidebar header#slimHeader {
+    padding: 0.5rem 0.75rem !important;
+  }
+  body.has-admin-sidebar header#slimHeader .page-title {
+    font-size: 1.25rem !important;
+  }
+  .bpmp-event-bar {
+    padding: 0.75rem 0.85rem;
+  }
+}
+
 @media (max-width: 991.98px) {
   body.has-admin-sidebar .page-wrapper {
     padding-bottom: 88px !important;
@@ -1223,11 +1270,17 @@ body:not(.bpmp-projector-page) .btn-icon:not(.bpmp-font-btn) {
     border-radius: 8px;
     text-decoration: none !important;
     color: var(--bpmp-text-secondary) !important;
-    font-size: 0.9rem !important;
+    font-size: clamp(0.74rem, 2.7vw, 0.9rem) !important;
     font-weight: 600;
     line-height: 1.15;
     position: relative;
     text-align: center;
+  }
+  .bpmp-bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .bpmp-bottom-nav-item i {
     font-size: 1.3rem;
@@ -1246,7 +1299,7 @@ body:not(.bpmp-projector-page) .btn-icon:not(.bpmp-font-btn) {
     color: var(--bpmp-neutral-900);
     border: 1px solid var(--bpmp-gold-500);
     border-radius: 999px;
-    font-size: 0.9rem;
+    font-size: 0.78rem;
     font-weight: 700;
     padding: 0 6px;
     line-height: 1.3;

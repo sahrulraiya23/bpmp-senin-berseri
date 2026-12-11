@@ -6,31 +6,21 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#002d5b",
-  "theme_color": "#002d5b",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0A2240",
   "categories": ["government", "productivity", "education"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
+      "src": "/icons/tutwurihandayani.png",
+      "sizes": "960x960",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
+      "src": "/icons/tutwurihandayani.png",
+      "sizes": "960x960",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    },
-    {
-      "src": "/icons/favicon.png",
-      "sizes": "64x64",
-      "type": "image/png"
+      "purpose": "maskable"
     }
   ]
 }

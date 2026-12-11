@@ -8,14 +8,14 @@
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0A2240">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/tutwurihandayani.png">
+  <link rel="icon" type="image/png" href="/icons/tutwurihandayani.png">
 
   <!-- Tabler Core CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
-  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
-  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.2">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.2">
 
   <style>
     .lpti-table-wrapper {
@@ -190,9 +190,9 @@
 
         <!-- Page Header -->
         <div class="page-header d-print-none mb-3">
-          <div class="row g-3 align-items-end justify-content-between">
-            <div class="col">
-              <div class="page-pretitle text-secondary">BPMP PROVINSI SULAWESI TENGGARA</div>
+          <div class="row g-3 align-items-end">
+            <div class="col-12">
+              <div class="page-pretitle text-secondary">BPMP Provinsi Sulawesi Tenggara</div>
               <h2 class="h2 text-primary fw-bold d-flex align-items-center gap-2 mb-1">
                 <i class="ti ti-file-check text-warning"></i>
                 <span>Verifikasi Berkas LPTI</span>
@@ -203,14 +203,14 @@
             </div>
 
             <!-- Pilihan Kegiatan & Toggle Mode Antrean / Daftar -->
-            <div class="col-12 col-lg-auto d-flex flex-wrap align-items-end gap-2">
-              <div>
+            <div class="col-12 d-flex flex-wrap align-items-end justify-content-between gap-2">
+              <div class="flex-grow-1" style="min-width: 0; max-width: 520px;">
                 <label for="selectKegiatanLpti" class="form-label mb-1">Pilih Kegiatan:</label>
-                <select id="selectKegiatanLpti" class="form-select" style="min-width: 250px;" onchange="handleKegiatanFilterChange(this.value)">
+                <select id="selectKegiatanLpti" class="form-select w-100" onchange="handleKegiatanFilterChange(this.value)">
                   <option value="all">Semua Kegiatan Pelatihan</option>
                 </select>
               </div>
-              <div class="d-flex gap-2">
+              <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-primary fw-bold" id="btnModeQueue" onclick="switchLptiViewMode('queue')">
                   <i class="ti ti-layout-columns me-1"></i> Mode Antrean (<span id="badgePendingCount">0</span>)
                 </button>
@@ -368,8 +368,8 @@
                   </div>
                 </div>
 
-                <div class="col-12 col-lg-auto d-flex align-items-end gap-2 flex-wrap">
-                  <div style="min-width: 260px;">
+                <div class="col-12 col-lg-auto d-flex align-items-end gap-2 flex-wrap" style="max-width: 100%;">
+                  <div class="flex-grow-1" style="min-width: 0; width: 100%; max-width: 320px;">
                     <label for="searchLpti" class="form-label mb-1">Cari Nama atau NIP:</label>
                     <div class="input-icon">
                       <span class="input-icon-addon"><i class="ti ti-search"></i></span>
@@ -521,8 +521,8 @@
 
   <!-- Tabler & Application Scripts -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js?v=2.1"></script>
-  <script src="/js/layout.js?v=3.1"></script>
+  <script src="/js/components.js?v=2.2"></script>
+  <script src="/js/layout.js?v=3.5"></script>
 
   <script>
     // State Halaman Verifikasi LPTI

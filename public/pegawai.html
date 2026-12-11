@@ -7,14 +7,14 @@
   <title>Portal Mandiri Pegawai ASN - BPMP Provinsi Sulawesi Tenggara</title>
 
   <!-- PWA & Mobile Web App Meta Tags -->
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json?v=3">
   <meta name="theme-color" content="#0A2240">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Senin Berseri">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/tutwurihandayani.png">
+  <link rel="icon" type="image/png" href="/icons/tutwurihandayani.png">
 
   <!-- Tabler Core CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
@@ -23,9 +23,9 @@
   <!-- ApexCharts CSS (Local Dist) -->
   <link rel="stylesheet" href="/vendor/apexcharts/apexcharts.css">
   <!-- Tema Warna & Design Tokens BPMP Sultra -->
-  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
-  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
-  <link rel="stylesheet" href="/css/navbar-public.css?v=2.0">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.2">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.2">
+  <link rel="stylesheet" href="/css/navbar-public.css?v=2.1">
 
   <style>
     /* Styling Sentuh Mobile & Stepper Portal */
@@ -221,6 +221,11 @@
                           <span id="eyeLabel" class="bpmp-pw-text">Tampilkan</span>
                         </button>
                       </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 mb-3">
+                      <i class="ti ti-clock me-1"></i>
+                      Durasi sesi masuk Pegawai ASN: <strong>10.080 menit (7 hari)</strong>. Peringatan perpanjang muncul <strong>10 menit</strong> sebelum sesi berakhir.
                     </div>
 
                     <!-- Tombol Masuk -->
@@ -891,10 +896,10 @@
     }
   </script>
   <!-- Components & Layout Helpers -->
-  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/components.js?v=2.2"></script>
   <script src="/js/public-navbar.js?v=2.0"></script>
-  <script src="/js/layout.js?v=3.1"></script>
-  <script src="/pwa-install.js"></script>
+  <script src="/js/layout.js?v=3.5"></script>
+  <script src="/pwa-install.js?v=2.1"></script>
 
   <!-- Fallback loader untuk html5-qrcode -->
   <script>
@@ -1021,7 +1026,7 @@
           localStorage.setItem('bpmp_auth_user', JSON.stringify(currentAuthUser));
           sessionStorage.setItem('bpmp_auth_user', JSON.stringify(currentAuthUser));
           if (data.sessionExpiresAt && window.BPMPComponents) {
-            BPMPComponents.setSessionExpiry('pegawai', data.sessionExpiresAt);
+            BPMPComponents.setSessionExpiry('pegawai', data.sessionExpiresAt, data.sessionTtlMinutes, data.warnThresholdMinutes);
           }
           window.dispatchEvent(new CustomEvent('bpmp:userChanged'));
 
@@ -2192,7 +2197,7 @@
           const chkRes = await fetch('/api/auth/employee-check');
           const chkData = await chkRes.json();
           if (chkData.success && chkData.sessionExpiresAt && window.BPMPComponents) {
-            BPMPComponents.setSessionExpiry('pegawai', chkData.sessionExpiresAt);
+            BPMPComponents.setSessionExpiry('pegawai', chkData.sessionExpiresAt, chkData.sessionTtlMinutes, chkData.warnThresholdMinutes);
           }
         } catch (_) {}
 

@@ -23,9 +23,103 @@ function escapeHtml(str) {
 window.escapeHtml = escapeHtml;
 
 const BPMPLayout = {
-  // Master menu items definition (5 Menu Utama Kepegawaian: Beranda, Kegiatan, Rekap Presensi, Verifikasi LPTI, Layar QR Aula)
+  // Master menu items definition (Sidebar terpisah ketat: fitur Superadmin hanya untuk Superadmin, fitur Kepegawaian hanya untuk Kepegawaian)
   menuItems: [
-    // 1. MENU UTAMA KEPEGAWAIAN (5 Item Utama - Sidebar & Bottom Nav HP)
+    // 0. KONSOL SUPERADMIN (Eksklusif Superadmin)
+    {
+      id: 'superadmin-summary',
+      label: 'Ringkasan Superadmin',
+      shortLabel: 'Ringkasan',
+      href: '/superadmin#dashboard',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'dashboard')",
+      icon: 'ti-shield-lock',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin']
+    },
+    {
+      id: 'superadmin-employees',
+      label: 'Kelola Pengguna (ASN)',
+      shortLabel: 'Pengguna',
+      href: '/superadmin#employees',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'employees')",
+      icon: 'ti-address-book',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin']
+    },
+    {
+      id: 'pengguna',
+      label: 'Kelola Akun Admin',
+      shortLabel: 'Admin',
+      href: '/superadmin#admins',
+      onclick: 'BPMPLayout.openAdminAccountManager(event)',
+      icon: 'ti-users',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin']
+    },
+    {
+      id: 'superadmin-events',
+      label: 'Agenda Pelatihan',
+      shortLabel: 'Kegiatan',
+      href: '/superadmin#events',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'events')",
+      icon: 'ti-calendar-event',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin']
+    },
+    {
+      id: 'superadmin-certificates',
+      label: 'Daftar Sertifikat',
+      shortLabel: 'Sertifikat',
+      href: '/superadmin#certificates',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'certificates')",
+      icon: 'ti-certificate',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin']
+    },
+    {
+      id: 'superadmin-lpti',
+      label: 'Verifikasi LPTI',
+      shortLabel: 'LPTI',
+      href: '/superadmin#lpti',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'lpti')",
+      icon: 'ti-file-check',
+      group: 'KONSOL SUPERADMIN',
+      roles: ['superadmin'],
+      badgeKey: 'lptiPending'
+    },
+
+    // 1. KEAMANAN & SISTEM (Eksklusif Superadmin)
+    {
+      id: 'superadmin-crypto',
+      label: 'Keamanan Kriptografi (ECDSA)',
+      shortLabel: 'Kripto',
+      href: '/superadmin#crypto',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'crypto')",
+      icon: 'ti-key',
+      group: 'KEAMANAN & SISTEM',
+      roles: ['superadmin']
+    },
+    {
+      id: 'superadmin-maintenance',
+      label: 'Basis Data & Backup',
+      shortLabel: 'Backup',
+      href: '/superadmin#maintenance',
+      onclick: "BPMPLayout.navigateSuperadminSection(event, 'maintenance')",
+      icon: 'ti-database-cog',
+      group: 'KEAMANAN & SISTEM',
+      roles: ['superadmin']
+    },
+    {
+      id: 'audit-log',
+      label: 'Log Aktivitas',
+      shortLabel: 'Log',
+      href: '/admin/audit-log',
+      icon: 'ti-history',
+      group: 'KEAMANAN & SISTEM',
+      roles: ['superadmin']
+    },
+
+    // 2. MENU UTAMA KEPEGAWAIAN (Khusus Bagian Kepegawaian)
     {
       id: 'ringkasan',
       label: 'Beranda',
@@ -33,7 +127,7 @@ const BPMPLayout = {
       href: '/admin',
       icon: 'ti-home',
       group: 'MENU UTAMA',
-      roles: ['superadmin', 'kepegawaian', 'admin']
+      roles: ['kepegawaian', 'admin']
     },
     {
       id: 'kegiatan',
@@ -42,7 +136,7 @@ const BPMPLayout = {
       href: '/admin/kegiatan',
       icon: 'ti-calendar-event',
       group: 'MENU UTAMA',
-      roles: ['superadmin', 'kepegawaian', 'admin']
+      roles: ['kepegawaian', 'admin']
     },
     {
       id: 'rekap-presensi',
@@ -51,7 +145,7 @@ const BPMPLayout = {
       href: '/admin/rekap-presensi',
       icon: 'ti-clipboard-check',
       group: 'MENU UTAMA',
-      roles: ['superadmin', 'kepegawaian', 'admin']
+      roles: ['kepegawaian', 'admin']
     },
     {
       id: 'verifikasi-lpti',
@@ -60,8 +154,18 @@ const BPMPLayout = {
       href: '/admin/verifikasi-lpti',
       icon: 'ti-file-check',
       group: 'MENU UTAMA',
-      roles: ['superadmin', 'kepegawaian', 'admin'],
+      roles: ['kepegawaian', 'admin'],
       badgeKey: 'lptiPending'
+    },
+    {
+      id: 'desain-sertifikat',
+      label: 'Desain Sertifikat',
+      shortLabel: 'Desain',
+      href: '/admin#template',
+      onclick: 'BPMPLayout.openTemplateModal(event)',
+      icon: 'ti-palette',
+      group: 'MENU UTAMA',
+      roles: ['kepegawaian', 'admin']
     },
     {
       id: 'layar-aula',
@@ -70,53 +174,7 @@ const BPMPLayout = {
       href: '/proyektor',
       icon: 'ti-qrcode',
       group: 'MENU UTAMA',
-      roles: ['superadmin', 'kepegawaian', 'admin'],
-      target: '_blank'
-    },
-
-    // 2. PENGATURAN & ALAT TAMBAHAN (Superadmin)
-    {
-      id: 'riwayat-pegawai',
-      label: 'Riwayat Pegawai',
-      href: 'javascript:void(0)',
-      onclick: 'BPMPLayout.openLookupPegawai()',
-      icon: 'ti-user-search',
-      group: 'PENGATURAN',
-      roles: ['superadmin']
-    },
-    {
-      id: 'template',
-      label: 'Template Sertifikat',
-      href: 'javascript:void(0)',
-      onclick: 'BPMPLayout.openTemplateModal()',
-      icon: 'ti-palette',
-      group: 'PENGATURAN',
-      roles: ['superadmin']
-    },
-    {
-      id: 'audit-log',
-      label: 'Log Aktivitas',
-      href: '/admin/audit-log',
-      icon: 'ti-history',
-      group: 'PENGATURAN',
-      roles: ['superadmin']
-    },
-    {
-      id: 'pengguna',
-      label: 'Kelola Akun Admin',
-      href: 'javascript:void(0)',
-      onclick: 'BPMPLayout.openAdminAccountManager()',
-      icon: 'ti-users',
-      group: 'PENGATURAN',
-      roles: ['superadmin']
-    },
-    {
-      id: 'cek-sertifikat',
-      label: 'Cek Sertifikat Publik',
-      href: '/sertifikat',
-      icon: 'ti-certificate',
-      group: 'TAUTAN',
-      roles: ['superadmin'],
+      roles: ['kepegawaian', 'admin'],
       target: '_blank'
     }
   ],
@@ -222,11 +280,11 @@ const BPMPLayout = {
     const allowedItems = this.menuItems.filter(item => item.roles.includes(role));
 
     const groupLabels = {
-      'MENU UTAMA': 'Menu Utama',
-      'PENGATURAN': 'Pengaturan',
-      'TAUTAN': 'Tautan'
+      'KONSOL SUPERADMIN': 'Konsol Superadmin',
+      'KEAMANAN & SISTEM': 'Keamanan & Sistem',
+      'MENU UTAMA': 'Menu Utama'
     };
-    const groups = ['MENU UTAMA', 'PENGATURAN', 'TAUTAN'];
+    const groups = ['KONSOL SUPERADMIN', 'KEAMANAN & SISTEM', 'MENU UTAMA'];
     let menuHtml = '';
 
     groups.forEach(groupName => {
@@ -245,6 +303,7 @@ const BPMPLayout = {
         const ariaCurrent = isActive ? 'aria-current="page"' : '';
         const targetAttr = item.target ? `target="${item.target}" rel="noopener noreferrer"` : '';
         const onclickAttr = item.onclick ? `onclick="${item.onclick}"` : '';
+        const displayLabel = isSuper && item.superLabel ? item.superLabel : item.label;
 
         let badgeHtml = '';
         if (item.badgeKey === 'lptiPending') {
@@ -254,11 +313,11 @@ const BPMPLayout = {
 
         menuHtml += `
           <li class="nav-item">
-            <a class="bpmp-nav-link ${activeClass}" ${ariaCurrent} href="${item.href}" ${targetAttr} ${onclickAttr}>
+            <a class="bpmp-nav-link ${activeClass}" data-menu-id="${item.id}" ${ariaCurrent} href="${item.href}" ${targetAttr} ${onclickAttr}>
               <span class="nav-link-icon d-inline-block me-2">
                 <i class="ti ${item.icon}" aria-hidden="true"></i>
               </span>
-              <span class="nav-link-title">${item.label}</span>
+              <span class="nav-link-title">${displayLabel}</span>
               ${badgeHtml}
             </a>
           </li>
@@ -269,6 +328,7 @@ const BPMPLayout = {
     const displayName = user.name || (isSuper ? 'Super Administrator' : 'Staf Kepegawaian');
     const initial = (displayName || 'A').charAt(0).toUpperCase();
     const roleLabel = isSuper ? 'Super Administrator' : 'Bagian Kepegawaian';
+    const homeHref = isSuper ? '/superadmin' : '/admin';
 
     return `
       <aside class="navbar navbar-vertical navbar-expand-xl d-print-none" id="sidebarMenu" aria-label="Navigasi panel kepegawaian">
@@ -285,8 +345,8 @@ const BPMPLayout = {
 
           <!-- Brand Logo & Instansi (#FFFFFF + #0A2240) -->
           <div class="navbar-brand px-3 py-3 d-flex align-items-center justify-content-between">
-            <a href="/admin" class="d-flex align-items-center text-decoration-none">
-              <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen" width="38" height="38" class="me-2 flex-shrink-0 rounded-circle" style="object-fit: contain; background-color: #FFFFFF; border: 1px solid #C0C0C0; padding: 2px;">
+            <a href="${homeHref}" class="d-flex align-items-center text-decoration-none">
+              <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen" width="40" height="40" class="me-2 flex-shrink-0" style="object-fit: contain; background-color: #FFFFFF; border-radius: 6px; padding: 2px;">
               <div class="brand-text-hide d-flex flex-column text-start lh-sm">
                 <span class="fw-bold" style="font-size: 1.05rem; color: #0A2240;">Kemendikdasmen</span>
                 <span class="fw-semibold" style="font-size: 0.9rem; color: #404040;">BPMP Sultra</span>
@@ -310,6 +370,9 @@ const BPMPLayout = {
                 </div>
               </div>
               <div class="sidebar-user-details d-flex flex-column gap-2 pt-2 border-top">
+                <div class="small fw-semibold px-2 py-1 rounded text-center" style="background-color: #EBF4FC; color: #0A2240; border: 1px solid #C0C0C0; font-variant-numeric: tabular-nums;" data-bpmp-session-badge="true" id="sidebarSessionMinutesBadge">
+                  Sesi: 43.200 menit
+                </div>
                 ${isSuper ? `
                   <a href="javascript:void(0)" onclick="BPMPLayout.openSettingsModal()" class="btn btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-2">
                     <i class="ti ti-settings" aria-hidden="true"></i>
@@ -624,8 +687,10 @@ const BPMPLayout = {
     select.innerHTML = '';
     const summaryEl = document.getElementById('bpmpSelectedEventFullTitle');
     if (this.cachedEvents.length === 0) {
-      select.innerHTML = '<option value="">Tidak ada kegiatan</option>';
-      if (summaryEl) summaryEl.textContent = 'Belum ada kegiatan terjadwal';
+      localStorage.removeItem('bpmp_selected_event_id');
+      sessionStorage.removeItem('bpmp_selected_event_id');
+      select.innerHTML = '<option value="">0 kegiatan tersedia</option>';
+      if (summaryEl) summaryEl.textContent = '0 kegiatan terjadwal';
       return;
     }
 
@@ -761,18 +826,27 @@ const BPMPLayout = {
    * Navigasi Bawah Khusus HP (< 992px): 5 Menu Utama Kepegawaian
    */
   renderMobileBottomNav(opts = {}) {
-    const activeMenu = opts.activeMenu === 'dashboard' ? 'ringkasan' : (opts.activeMenu || 'ringkasan');
-    const items = this.menuItems.filter(i => i.group === 'MENU UTAMA');
+    const role = (opts.role || this.getUserRole()).toLowerCase();
+    const isSuper = role === 'superadmin';
+    const activeMenu = opts.activeMenu === 'dashboard'
+      ? (isSuper ? 'superadmin-summary' : 'ringkasan')
+      : (opts.activeMenu || (isSuper ? 'superadmin-summary' : 'ringkasan'));
+
+    const items = isSuper
+      ? this.menuItems.filter(i => ['superadmin-summary', 'superadmin-employees', 'pengguna', 'superadmin-certificates', 'superadmin-crypto'].includes(i.id))
+      : this.menuItems.filter(i => i.group === 'MENU UTAMA');
+
     return `
-      <nav id="bpmpMobileBottomNav" class="bpmp-mobile-bottom-nav d-print-none" aria-label="Menu Utama Kepegawaian">
+      <nav id="bpmpMobileBottomNav" class="bpmp-mobile-bottom-nav d-print-none" aria-label="${isSuper ? 'Menu Utama Superadmin' : 'Menu Utama Kepegawaian'}">
         ${items.map(item => {
           const isActive = item.id === activeMenu;
           const targetAttr = item.target ? `target="${item.target}" rel="noopener noreferrer"` : '';
+          const onclickAttr = item.onclick ? `onclick="${item.onclick}"` : '';
           const badgeHtml = item.badgeKey === 'lptiPending'
             ? `<span id="bottomNavBadgeLptiPending" class="bpmp-bottom-nav-badge ${this.lptiPendingCount > 0 ? '' : 'd-none'}">${this.lptiPendingCount}</span>`
             : '';
           return `
-            <a href="${item.href}" ${targetAttr} class="bpmp-bottom-nav-item ${isActive ? 'active' : ''}" aria-current="${isActive ? 'page' : 'false'}">
+            <a href="${item.href}" ${targetAttr} ${onclickAttr} class="bpmp-bottom-nav-item ${isActive ? 'active' : ''}" aria-current="${isActive ? 'page' : 'false'}">
               <i class="ti ${item.icon}"></i>
               <span>${item.shortLabel || item.label}</span>
               ${badgeHtml}
@@ -860,8 +934,11 @@ const BPMPLayout = {
   /**
    * Open Template Modal
    */
-  openTemplateModal() {
+  openTemplateModal(event) {
     if (typeof window.openTemplateManagerModal === 'function') {
+      if (event) event.preventDefault();
+      this.toggleSidebarDrawer(false);
+      this.setActiveMenu('desain-sertifikat');
       window.openTemplateManagerModal();
     } else {
       window.location.href = '/admin#template';
@@ -869,14 +946,68 @@ const BPMPLayout = {
   },
 
   /**
-   * Open Admin Accounts Modal
+   * Sinkronkan status item aktif di sidebar
    */
-  openAdminAccountManager() {
-    if (typeof window.openAdminAccountManagerModal === 'function') {
-      window.openAdminAccountManagerModal();
-    } else {
-      window.location.href = '/superadmin';
+  setActiveMenu(menuId) {
+    if (!menuId) return;
+    document.querySelectorAll('#sidebarMenu .bpmp-nav-link[data-menu-id]').forEach(link => {
+      const isMatch = link.getAttribute('data-menu-id') === menuId;
+      link.classList.toggle('active', isMatch);
+      if (isMatch) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  },
+
+  /**
+   * Navigasi tab Konsol Superadmin tanpa reload bila sudah berada di /superadmin
+   */
+  navigateSuperadminSection(event, sectionId) {
+    const valid = ['dashboard', 'employees', 'events', 'admins', 'certificates', 'lpti', 'crypto', 'maintenance'];
+    const targetSec = valid.includes(sectionId) ? sectionId : 'dashboard';
+    const menuMap = {
+      dashboard: 'superadmin-summary',
+      employees: 'superadmin-employees',
+      events: 'superadmin-events',
+      admins: 'pengguna',
+      certificates: 'superadmin-certificates',
+      lpti: 'superadmin-lpti',
+      crypto: 'superadmin-crypto',
+      maintenance: 'superadmin-maintenance'
+    };
+
+    const currentPath = (window.location.pathname || '').toLowerCase();
+    if (currentPath.startsWith('/superadmin') && typeof window.switchSection === 'function') {
+      if (event) event.preventDefault();
+      window.switchSection(targetSec);
+      this.setActiveMenu(menuMap[targetSec] || 'superadmin-summary');
+      this.toggleSidebarDrawer(false);
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', `/superadmin#${targetSec}`);
+      }
+      return false;
     }
+    return true;
+  },
+
+  /**
+   * Open Admin Accounts Modal / Halaman Admin Kepegawaian Superadmin
+   */
+  openAdminAccountManager(event) {
+    const currentPath = (window.location.pathname || '').toLowerCase();
+    if (currentPath.startsWith('/superadmin') && typeof window.switchSection === 'function') {
+      return this.navigateSuperadminSection(event, 'admins');
+    }
+    if (typeof window.openAdminAccountManagerModal === 'function') {
+      if (event) event.preventDefault();
+      this.toggleSidebarDrawer(false);
+      window.openAdminAccountManagerModal();
+      return false;
+    }
+    window.location.href = '/superadmin#admins';
+    return false;
   },
 
   /**
@@ -1046,7 +1177,7 @@ const BPMPLayout = {
     style.id = 'bpmp-injected-layout-styles';
     style.textContent = `
       html, body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
       }
       body.has-admin-sidebar #app-sidebar,
       body.has-admin-sidebar #sidebar-container,
@@ -1111,7 +1242,9 @@ const BPMPLayout = {
       const currentPath = (window.location.pathname || '').toLowerCase();
       if (opts.activeMenu === 'dashboard') opts.activeMenu = 'ringkasan';
       if (!opts.activeMenu || opts.activeMenu === 'rekap-presensi') {
-        if (currentPath === '/admin' || currentPath === '/admin/') {
+        if (currentPath.startsWith('/superadmin')) {
+          opts.activeMenu = 'superadmin-summary';
+        } else if (currentPath === '/admin' || currentPath === '/admin/') {
           opts.activeMenu = 'ringkasan';
         } else if (currentPath.startsWith('/admin/pegawai')) {
           opts.activeMenu = 'riwayat-pegawai';

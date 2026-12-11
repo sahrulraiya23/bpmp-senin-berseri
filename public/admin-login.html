@@ -11,16 +11,16 @@
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0A2240">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/tutwurihandayani.png">
+  <link rel="icon" type="image/png" href="/icons/tutwurihandayani.png">
 
   <!-- Tabler Core CSS & Tabler Icons (Local Vendor) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
   <link rel="stylesheet" href="/vendor/tabler-icons/tabler-icons.min.css">
 
   <!-- BPMP Tema Warna & Custom Design Tokens -->
-  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
-  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.2">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.2">
 </head>
 <body>
   <div class="page">
@@ -112,6 +112,11 @@
               </span>
             </div>
 
+            <div class="alert alert-info py-2 px-3 mb-3">
+              <i class="ti ti-clock me-1"></i>
+              Durasi sesi Admin/Superadmin: <strong>43.200 menit (30 hari)</strong> &bull; Layar QR Aula: <strong>720 menit (12 jam)</strong>. Peringatan perpanjang muncul <strong>10 menit</strong> sebelum berakhir.
+            </div>
+
             <div class="form-footer">
               <button type="submit" id="btnAdminLogin" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 shadow-xs py-2 fw-bold">
                 <span>Masuk ke Dashboard</span>
@@ -170,7 +175,7 @@
 
   <!-- Tabler Core JS -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
-  <script src="/js/components.js?v=2.1"></script>
+  <script src="/js/components.js?v=2.2"></script>
 
   <script>
     function getSafeRedirectUrl() {
@@ -267,7 +272,7 @@
           sessionStorage.setItem('adminToken', data.token);
           sessionStorage.setItem('adminUser', JSON.stringify(data.admin));
           if (data.sessionExpiresAt && window.BPMPComponents) {
-            BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt);
+            BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt, data.sessionTtlMinutes, data.warnThresholdMinutes);
           }
 
           setTimeout(() => {

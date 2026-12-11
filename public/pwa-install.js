@@ -5,11 +5,12 @@
 
 let deferredInstallPrompt = null;
 
-// 1. Daftarkan Service Worker
+// 1. Daftarkan Service Worker (tanpa cache HTTP lama agar ikon & manifest selalu mutakhir)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/service-worker.js')
+    navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
       .then(reg => {
+        reg.update().catch(() => {});
         console.log('PWA ServiceWorker terdaftar:', reg.scope);
       })
       .catch(err => {
@@ -51,16 +52,17 @@ function injectPwaInstallBanner() {
     max-width: 460px;
     margin: 0 auto;
     background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-left: 5px solid #0f766e;
+    border: 1px solid #C0C0C0;
+    border-top: 4px solid #F2A900;
     border-radius: 14px;
-    box-shadow: 0 14px 32px rgba(0, 45, 91, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-    padding: 14px 16px;
+    box-shadow: 0 14px 32px rgba(10, 34, 64, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 16px;
     z-index: 999999;
     display: flex;
     flex-direction: column;
     animation: pwaSlideUp 0.35s ease-out;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: inherit;
+    color: #121212;
   `;
 
   const isIos = isIosDevice();
@@ -72,33 +74,33 @@ function injectPwaInstallBanner() {
         to { transform: translateY(0); opacity: 1; }
       }
     </style>
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-      <div style="display: flex; align-items: center;">
-        <img src="/icons/icon-192.png" alt="Senin Berseri" style="width: 42px; height: 42px; border-radius: 10px; margin-right: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-        <div>
-          <div style="font-weight: 800; font-size: 13.5px; color: #002d5b; line-height: 1.2;">Pasang Aplikasi di HP</div>
-          <div style="font-size: 11px; color: #0f766e; font-weight: 700; text-transform: uppercase;">Senin Berseri &bull; BPMP Sultra</div>
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px;">
+      <div style="display: flex; align-items: center; min-width: 0;">
+        <img src="/icons/tutwurihandayani.png" alt="Logo Kemendikdasmen BPMP Sultra" style="width: 44px; height: 44px; object-fit: contain; background: #ffffff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 3px; margin-right: 12px; flex-shrink: 0;">
+        <div style="min-width: 0;">
+          <div style="font-weight: 700; font-size: 1rem; color: #0A2240; line-height: 1.25;">Pasang Aplikasi di HP</div>
+          <div style="font-size: 0.9rem; color: #00558F; font-weight: 600;">Senin Berseri &bull; BPMP Sultra</div>
         </div>
       </div>
-      <button onclick="dismissPwaBanner()" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; padding: 2px 6px;" title="Tutup">&times;</button>
+      <button type="button" onclick="dismissPwaBanner()" style="background: none; border: none; font-size: 22px; color: #404040; cursor: pointer; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;" title="Tutup" aria-label="Tutup">&times;</button>
     </div>
 
-    <p style="font-size: 12px; color: #475569; margin: 0 0 10px 0; line-height: 1.45;">
-      Pasang di Layar Utama HP Anda untuk presensi instan, scan QR kamera proyektor aula, dan unduh sertifikat seperti aplikasi resmi.
+    <p style="font-size: 0.95rem; color: #404040; margin: 0 0 12px 0; line-height: 1.5;">
+      Pasang di Layar Utama HP Anda untuk presensi instan, pindai QR proyektor aula, dan unduh sertifikat seperti aplikasi resmi.
     </p>
 
     ${isIos ? `
-      <div style="background: #f0fdf4; border: 1px dashed #86efac; border-radius: 8px; padding: 9px 12px; font-size: 12px; color: #166534; line-height: 1.4;">
-        📲 <strong>Panduan iPhone / Safari:</strong><br>
-        1. Ketuk tombol <strong>Bagikan (Share)</strong> <span style="font-size: 14px;">⎋</span> di bilah bawah browser Safari.<br>
+      <div style="background: #EBF4FC; border: 1px dashed #0070C0; border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; color: #0A2240; line-height: 1.5;">
+        <strong>Panduan iPhone / Safari:</strong><br>
+        1. Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah browser Safari.<br>
         2. Gulir ke bawah lalu ketuk <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong>.
       </div>
     ` : `
-      <div id="pwaActionArea" style="display: flex; gap: 8px;">
-        <button id="btnPwaInstallNow" onclick="triggerPwaInstall()" style="flex: 1; background: #0f766e; color: #ffffff; border: none; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.3);">
-          <span>📲 Pasang Aplikasi Sekarang</span>
+      <div id="pwaActionArea" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="btnPwaInstallNow" onclick="triggerPwaInstall()" style="flex: 1 1 200px; min-height: 44px; background: #0A2240; color: #ffffff; border: none; border-radius: 8px; padding: 10px 14px; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <span>Pasang Aplikasi Sekarang</span>
         </button>
-        <button onclick="dismissPwaBanner()" style="background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+        <button type="button" onclick="dismissPwaBanner()" style="min-height: 44px; background: #F5F5F5; color: #121212; border: 1px solid #C0C0C0; border-radius: 8px; padding: 10px 16px; font-size: 0.95rem; font-weight: 600; cursor: pointer;">
           Nanti
         </button>
       </div>

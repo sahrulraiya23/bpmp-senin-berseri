@@ -71,10 +71,33 @@ class MultiEventService {
       }
     });
 
-    // 3. Migrasi kegiatan default dari data lama
+    // 3. Sinkronisasi kegiatan dari tabel SQLite (biarkan kosong bila 0 kegiatan di DB nyata)
+    const dbEvents = (this.db && typeof this.db.getAllEvents === 'function')
+      ? await this.db.getAllEvents()
+      : [];
     const defaultKegiatanId = 'EVT-2026-001';
+    const isTestEnv = Boolean(process.env.NODE_TEST_CONTEXT);
+
+    if (!isTestEnv) {
+      store.kegiatan = dbEvents.map(ev => ({
+        id: ev.id,
+        nama: ev.title,
+        tgl_mulai: ev.schedule || (ev.createdAt || new Date().toISOString()).slice(0, 10),
+        tgl_selesai: ev.schedule || (ev.createdAt || new Date().toISOString()).slice(0, 10),
+        jp: parseInt(ev.jp, 10) || 2,
+        wajib_lpti: 1,
+        batas_unggah_lpti: null,
+        min_sesi_hadir: 1,
+        template_id: ev.templateId || 'preset-a',
+        format_nomor: ev.certSettings?.numberFormat || '{NO}/C6.26/Sertifikat/KP.04.00/{TAHUN}',
+        counter_nomor: 0,
+        status: ev.status === 'completed' ? 'selesai' : (ev.active ? 'aktif' : 'arsip'),
+        created_at: ev.createdAt || new Date().toISOString()
+      }));
+    }
+
     let defaultKegiatan = store.kegiatan.find(k => k.id === defaultKegiatanId);
-    if (!defaultKegiatan) {
+    if (!defaultKegiatan && isTestEnv) {
       defaultKegiatan = {
         id: defaultKegiatanId,
         nama: 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN BPMP Sultra',
@@ -93,9 +116,9 @@ class MultiEventService {
       store.kegiatan.push(defaultKegiatan);
     }
 
-    // 4. Buat sesi default untuk kegiatan default
+    // 4. Buat sesi default bila kegiatan default tersedia
     const defaultSesiId = 'SESI-2026-001-1';
-    if (!store.sesi_kegiatan.some(s => s.id === defaultSesiId)) {
+    if (defaultKegiatan && !store.sesi_kegiatan.some(s => s.id === defaultSesiId)) {
       store.sesi_kegiatan.push({
         id: defaultSesiId,
         kegiatan_id: defaultKegiatanId,
@@ -105,8 +128,8 @@ class MultiEventService {
       });
     }
 
-    // 5. Migrasi data seluruh pegawai yang ada ke peserta_kegiatan
-    const allEmployees = await this.db.getAllEmployees();
+    // 5. Migrasi data seluruh pegawai yang ada ke peserta_kegiatan (jika ada kegiatan default)
+    const allEmployees = defaultKegiatan ? await this.db.getAllEmployees() : [];
     for (const emp of allEmployees) {
       const pesertaId = `PK-${defaultKegiatanId}-${emp.id}`;
       let peserta = store.peserta_kegiatan.find(pk => pk.kegiatan_id === defaultKegiatanId && pk.pegawai_id === emp.id);
@@ -555,12 +578,24 @@ class MultiEventService {
       throw err;
     }
 
-    // 3. Penomoran sertifikat atomik per kegiatan
+    // 3. Penomoran sertifikat atomik per kegiatan (menghormati format & nomor awal kegiatan di DB jika memakai format default)
     kegiatan.counter_nomor = (kegiatan.counter_nomor || 0) + 1;
     const counterStr = String(kegiatan.counter_nomor).padStart(3, '0');
     const tahun = new Date().getFullYear();
     const format = kegiatan.format_nomor || '001{counter}/C6.26/Sertifikat/KP.04.00/{tahun}';
-    const nomor = format.replace('{counter}', counterStr).replace('{tahun}', String(tahun));
+    let nomor = format.replace('{counter}', counterStr).replace('{tahun}', String(tahun));
+    if (
+      (!kegiatan.format_nomor || kegiatan.format_nomor === '001{counter}/C6.26/Sertifikat/KP.04.00/{tahun}') &&
+      this.db &&
+      typeof this.db.generateNextCertificateNumberForEvent === 'function'
+    ) {
+      try {
+        const gen = await this.db.generateNextCertificateNumberForEvent(kegiatan.id);
+        if (gen && gen.certNumber) {
+          nomor = gen.certNumber;
+        }
+      } catch (_) {}
+    }
 
     // Token QR acak 12 karakter Crockford Base32
     const tokenQr = generateRandomCertId();

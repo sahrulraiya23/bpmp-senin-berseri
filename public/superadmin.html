@@ -6,10 +6,10 @@
   <title>Super Administrator — BPMP Provinsi Sulawesi Tenggara</title>
 
   <!-- PWA & Mobile Web App Meta Tags -->
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json?v=3">
   <meta name="theme-color" content="#0A2240">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/tutwurihandayani.png">
+  <link rel="icon" type="image/png" href="/icons/tutwurihandayani.png">
 
   <!-- Tabler Core CSS & Tabler Icons (Local Vendor) -->
   <link rel="stylesheet" href="/vendor/tabler/css/tabler.min.css">
@@ -17,8 +17,8 @@
   <link rel="stylesheet" href="/vendor/apexcharts/apexcharts.css">
 
   <!-- BPMP Tema Warna & Custom Design Tokens -->
-  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.1">
-  <link rel="stylesheet" href="/css/tokens.css?v=3.1">
+  <link rel="stylesheet" href="/css/theme-bpmp.css?v=2.2">
+  <link rel="stylesheet" href="/css/tokens.css?v=3.2">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -40,8 +40,8 @@
           </li>
           <li class="nav-item">
             <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemEmployees" href="javascript:void(0)" onclick="switchSection('employees')">
-              <i class="ti ti-address-book"></i> <span>104 Pegawai ASN</span>
-              <span class="badge bg-blue-lt ms-1" id="sideBadgeTotalEmp">104</span>
+              <i class="ti ti-address-book"></i> <span>Kelola Pengguna (ASN)</span>
+              <span class="badge bg-blue-lt ms-1" id="sideBadgeTotalEmp">0</span>
             </a>
           </li>
           <li class="nav-item">
@@ -51,7 +51,12 @@
           </li>
           <li class="nav-item">
             <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemAdmins" href="javascript:void(0)" onclick="switchSection('admins')">
-              <i class="ti ti-users"></i> <span>Admin Kepegawaian</span>
+              <i class="ti ti-users"></i> <span>Kelola Akun Admin</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemCertificates" href="javascript:void(0)" onclick="switchSection('certificates')">
+              <i class="ti ti-certificate"></i> <span>Daftar Sertifikat</span>
             </a>
           </li>
           <li class="nav-item">
@@ -61,13 +66,13 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemMaintenance" href="javascript:void(0)" onclick="switchSection('maintenance')">
-              <i class="ti ti-database-cog"></i> <span>Basis Data &amp; Backup</span>
+            <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemCrypto" href="javascript:void(0)" onclick="switchSection('crypto')">
+              <i class="ti ti-key"></i> <span>Kriptografi ECDSA</span>
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-danger fw-bold d-inline-flex align-items-center gap-1" href="javascript:void(0)" onclick="handleLogout()" title="Keluar dari sesi Superadmin">
-              <i class="ti ti-logout"></i> <span>Keluar</span>
+            <a class="nav-link fw-bold d-inline-flex align-items-center gap-1" id="navItemMaintenance" href="javascript:void(0)" onclick="switchSection('maintenance')">
+              <i class="ti ti-database-cog"></i> <span>Basis Data &amp; Backup</span>
             </a>
           </li>
         </ul>
@@ -230,12 +235,12 @@
                   </div>
 
                   <div class="btn-list">
-                    <a href="/proyektor" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
-                      <i class="ti ti-qrcode"></i> Layar QR Aula
-                    </a>
-                    <a href="/admin" target="_blank" class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1">
-                      <i class="ti ti-dashboard"></i> Buka Dashboard Kepegawaian
-                    </a>
+                    <button type="button" onclick="switchSection('certificates')" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                      <i class="ti ti-certificate"></i> Daftar Sertifikat Lintas Kegiatan
+                    </button>
+                    <button type="button" onclick="switchSection('crypto')" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+                      <i class="ti ti-key"></i> Status Kunci ECDSA (<span id="dashActiveKeyVersion">v1</span>)
+                    </button>
                   </div>
                 </div>
               </div>
@@ -255,6 +260,46 @@
               </div>
             </div>
 
+            <!-- Kebijakan Durasi Sesi Sistem (Menit) -->
+            <div class="col-12">
+              <div class="card shadow-xs border">
+                <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <h4 class="card-title fw-bold text-dark mb-0">
+                    <i class="ti ti-clock-shield text-primary me-1"></i> Informasi Batas Waktu Sesi Masuk (Menit)
+                  </h4>
+                  <span class="badge bg-primary-lt fw-bold" data-bpmp-session-badge="true">Sesi aktif: -</span>
+                </div>
+                <div class="card-body py-3">
+                  <div class="row g-3">
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="p-2 border rounded bg-light h-100">
+                        <div class="text-secondary fw-semibold">Sesi Superadmin &amp; Admin</div>
+                        <div class="fw-bold text-primary" id="policyAdminSessionText" data-tabular="true">43.200 menit (30 hari)</div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="p-2 border rounded bg-light h-100">
+                        <div class="text-secondary fw-semibold">Sesi Portal Pegawai ASN</div>
+                        <div class="fw-bold text-primary" id="policyEmployeeSessionText" data-tabular="true">10.080 menit (7 hari)</div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="p-2 border rounded bg-light h-100">
+                        <div class="text-secondary fw-semibold">Sesi Layar QR Aula</div>
+                        <div class="fw-bold text-primary" id="policyProjectorSessionText" data-tabular="true">720 menit (12 jam)</div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="p-2 border rounded bg-light h-100">
+                        <div class="text-secondary fw-semibold">Peringatan Perpanjang Otomatis</div>
+                        <div class="fw-bold text-dark" id="policyWarnSessionText" data-tabular="true">10 menit sebelum habis</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
@@ -268,7 +313,7 @@
                 <div class="page-pretitle text-muted text-uppercase fw-bold" style="font-size: 11px;">DATA KEPEGAWAIAN</div>
                 <h2 class="page-title text-dark fw-bold d-flex align-items-center gap-2">
                   <i class="ti ti-address-book text-primary"></i>
-                  <span>Master Data 104 Pegawai ASN</span>
+                  <span>Kelola Pengguna (Pegawai ASN)</span>
                 </h2>
                 <div class="text-muted small" id="employeeCountText">Menampilkan daftar aparatur sipil negara BPMP Sultra</div>
               </div>
@@ -301,12 +346,11 @@
                     <th>Golongan</th>
                     <th>Jabatan Dinas</th>
                     <th>Akumulasi JP</th>
-                    <th id="thEventHadir">Presensi Event</th>
                     <th class="text-center w-1">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="employeeTableBody">
-                  <tr><td colspan="9" class="text-center py-4 text-muted">Memuat data...</td></tr>
+                  <tr><td colspan="7" class="text-center py-4 text-muted">Memuat data...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -326,8 +370,11 @@
                   <span>Kelola Kegiatan Pelatihan Kepegawaian</span>
                 </h2>
               </div>
-              <div class="col-auto ms-auto">
-                <button onclick="openAddEventModal()" class="btn btn-primary d-inline-flex align-items-center gap-1">
+              <div class="col-auto ms-auto d-flex flex-wrap gap-2">
+                <button type="button" onclick="handleCleanupEventsWithData()" class="btn btn-outline-danger d-inline-flex align-items-center gap-1" id="btnCleanupEventsWithData">
+                  <i class="ti ti-trash-x"></i> <span>Hapus Kegiatan Ada Kehadiran &amp; Sertifikat</span>
+                </button>
+                <button type="button" onclick="openAddEventModal()" class="btn btn-primary d-inline-flex align-items-center gap-1">
                   <i class="ti ti-plus"></i> <span>Buat Pelatihan Baru</span>
                 </button>
               </div>
@@ -413,6 +460,106 @@
         </div>
 
         <!-- ==================================================== -->
+        <!-- 4B. SECTION: DAFTAR SERTIFIKAT TERPUSAT              -->
+        <!-- ==================================================== -->
+        <div id="section-certificates" class="content-section d-none">
+          <div class="page-header d-print-none mb-3">
+            <div class="row align-items-center">
+              <div class="col">
+                <div class="page-pretitle">Pangkalan Data Sertifikat</div>
+                <h2 class="page-title text-dark fw-bold d-flex align-items-center gap-2">
+                  <i class="ti ti-certificate text-primary"></i>
+                  <span>Daftar Sertifikat Terbit &amp; Dicabut Lintas Kegiatan</span>
+                </h2>
+                <div class="text-secondary">
+                  Telusuri seluruh sertifikat resmi yang telah terbit maupun dicabut lintas pelatihan beserta alasan pencabutan dan versi kunci penanda tangannya.
+                </div>
+              </div>
+              <div class="col-auto ms-auto">
+                <button type="button" onclick="loadSuperCertificates()" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+                  <i class="ti ti-refresh"></i> <span>Segarkan</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row row-cards mb-3">
+            <div class="col-sm-4">
+              <div class="card card-sm shadow-xs border">
+                <div class="card-body">
+                  <div class="text-secondary fw-semibold">Total Sertifikat Terdata</div>
+                  <div class="h2 fw-bold text-primary mb-0" id="certStatTotal" data-tabular="true">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card card-sm shadow-xs border">
+                <div class="card-body">
+                  <div class="text-secondary fw-semibold">Sertifikat Terbit (Aktif)</div>
+                  <div class="h2 fw-bold text-success mb-0" id="certStatValid" data-tabular="true">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card card-sm shadow-xs border">
+                <div class="card-body">
+                  <div class="text-secondary fw-semibold">Sertifikat Dicabut</div>
+                  <div class="h2 fw-bold text-danger mb-0" id="certStatRevoked" data-tabular="true">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow-xs border">
+            <div class="card-header py-3">
+              <div class="row g-2 w-100 align-items-end">
+                <div class="col-12 col-md-4">
+                  <label for="certFilterSearch" class="form-label mb-1">Cari Nomor / ID / Nama / NIP / Alasan</label>
+                  <input type="text" id="certFilterSearch" class="form-control" placeholder="Ketik kata kunci pencarian..." oninput="renderSuperCertificatesTable()">
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label for="certFilterStatus" class="form-label mb-1">Status Sertifikat</label>
+                  <select id="certFilterStatus" class="form-select" onchange="renderSuperCertificatesTable()">
+                    <option value="all">Semua (Terbit &amp; Dicabut)</option>
+                    <option value="valid">Hanya Terbit (Aktif)</option>
+                    <option value="revoked">Hanya Dicabut</option>
+                  </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label for="certFilterEvent" class="form-label mb-1">Kegiatan</label>
+                  <select id="certFilterEvent" class="form-select" onchange="renderSuperCertificatesTable()">
+                    <option value="all">Semua Kegiatan</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-2 d-flex align-items-center">
+                  <label class="form-check mb-0" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" class="form-check-input" id="certIncludeDummy" onchange="loadSuperCertificates()">
+                    <span class="form-check-label">Data uji</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="table-responsive table-sticky-header">
+              <table class="table table-vcenter table-hover card-table" id="superCertificatesTable">
+                <thead>
+                  <tr>
+                    <th>Nomor &amp; ID Kriptografi</th>
+                    <th>Pemilik Sertifikat</th>
+                    <th>Kegiatan &amp; JP</th>
+                    <th>Terbit &amp; Kunci</th>
+                    <th>Status &amp; Alasan Pencabutan</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="superCertificatesTableBody">
+                  <tr><td colspan="6" class="text-center py-4 text-muted">Memuat daftar sertifikat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================================================== -->
         <!-- 5. SECTION: VERIFIKASI LPTI                          -->
         <!-- ==================================================== -->
         <div id="section-lpti" class="content-section d-none">
@@ -448,6 +595,121 @@
                 </thead>
                 <tbody id="lptiTableBody">
                   <tr><td colspan="6" class="text-center py-4 text-muted">Memuat data LPTI...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================================================== -->
+        <!-- 5B. SECTION: KEAMANAN KRIPTOGRAFI ECDSA P-256        -->
+        <!-- ==================================================== -->
+        <div id="section-crypto" class="content-section d-none">
+          <div class="page-header d-print-none mb-3">
+            <div class="row align-items-center">
+              <div class="col">
+                <div class="page-pretitle">Keamanan Kriptografi Sertifikat</div>
+                <h2 class="page-title text-dark fw-bold d-flex align-items-center gap-2">
+                  <i class="ti ti-key text-primary"></i>
+                  <span>Pasangan Kunci ECDSA P-256, Key Versioning &amp; Cadangan Terproteksi</span>
+                </h2>
+                <div class="text-secondary">
+                  Pantau kunci aktif penanda tangan sertifikat, lakukan rotasi kunci berversi tanpa membatalkan QR sertifikat lama, serta ekspor/uji cadangan terenkripsi AES-256-GCM.
+                </div>
+              </div>
+              <div class="col-auto ms-auto d-flex flex-wrap gap-2">
+                <button type="button" onclick="loadCryptoStatus()" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+                  <i class="ti ti-refresh"></i> <span>Segarkan</span>
+                </button>
+                <button type="button" id="btnRotateEcdsaKey" onclick="handleRotateEcdsaKey()" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                  <i class="ti ti-rotate-clockwise-2"></i> <span>Rotasi Kunci Baru</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row row-cards mb-4">
+            <div class="col-lg-6">
+              <div class="card shadow-xs border h-100">
+                <div class="card-status-top bg-primary"></div>
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                  <h4 class="card-title fw-bold text-dark mb-0">
+                    <i class="ti ti-shield-check text-success me-1"></i> Status Kunci Aktif
+                  </h4>
+                  <span class="badge bg-success text-white fw-bold" id="cryptoActiveVersionBadge">v1</span>
+                </div>
+                <div class="card-body">
+                  <div class="mb-2">
+                    <span class="text-secondary fw-semibold">Algoritma &amp; Kurva:</span>
+                    <div class="fw-bold text-dark" id="cryptoAlgorithmText">ECDSA prime256v1 (NIST P-256 / secp256r1) + SHA-256</div>
+                  </div>
+                  <div class="mb-2">
+                    <span class="text-secondary fw-semibold">SHA-256 Fingerprint Kunci Publik:</span>
+                    <div class="fw-bold text-primary" id="cryptoFingerprintText" data-tabular="true" style="word-break: break-all;">Memuat...</div>
+                  </div>
+                  <div class="mb-3">
+                    <span class="text-secondary fw-semibold">Total Versi Kunci di Keystore:</span>
+                    <span class="fw-bold text-dark ms-1" id="cryptoTotalVersionsText" data-tabular="true">1</span>
+                  </div>
+                  <label for="cryptoPublicKeyPemPreview" class="form-label mb-1">Public Key PEM Aktif (Aman dibagikan untuk verifikasi):</label>
+                  <textarea id="cryptoPublicKeyPemPreview" class="form-control" rows="4" readonly style="font-size: 0.9rem;"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <div class="card shadow-xs border h-100">
+                <div class="card-status-top bg-warning"></div>
+                <div class="card-header py-2">
+                  <h4 class="card-title fw-bold text-dark mb-0">
+                    <i class="ti ti-lock-cog text-primary me-1"></i> Cadangan Terproteksi (AES-256-GCM + scrypt)
+                  </h4>
+                </div>
+                <div class="card-body">
+                  <form onsubmit="handleDownloadCryptoBackup(event)" class="mb-3 pb-3 border-bottom">
+                    <label for="cryptoBackupPassphrase" class="form-label">Kata Sandi Pelindung Cadangan (min. 10 karakter)</label>
+                    <input type="password" id="cryptoBackupPassphrase" class="form-control mb-2" minlength="10" required placeholder="Masukkan frasa sandi kuat untuk mengenkripsi keystore...">
+                    <label for="cryptoBackupPassphraseConfirm" class="form-label">Ulangi Kata Sandi Pelindung</label>
+                    <input type="password" id="cryptoBackupPassphraseConfirm" class="form-control mb-3" minlength="10" required placeholder="Ketik ulang frasa sandi...">
+                    <button type="submit" id="btnDownloadCryptoBackup" class="btn btn-success w-100">
+                      <i class="ti ti-download me-1"></i> Unduh Cadangan Terenkripsi (.enc.json)
+                    </button>
+                  </form>
+
+                  <form onsubmit="handleVerifyCryptoBackup(event)">
+                    <label for="cryptoBackupFileInput" class="form-label">Uji / Verifikasi Berkas Cadangan (.enc.json)</label>
+                    <input type="file" id="cryptoBackupFileInput" class="form-control mb-2" accept=".json,.enc.json,application/json" required>
+                    <input type="password" id="cryptoVerifyPassphrase" class="form-control mb-2" required placeholder="Masukkan sandi berkas cadangan...">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                      <i class="ti ti-file-check me-1"></i> Verifikasi Integritas Cadangan
+                    </button>
+                    <div id="cryptoVerifyBackupResult" class="mt-2 d-none"></div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow-xs border">
+            <div class="card-header py-2">
+              <h4 class="card-title fw-bold text-dark mb-0">
+                <i class="ti ti-versions text-primary me-1"></i> Riwayat Versi Kunci (Key Versioning)
+              </h4>
+            </div>
+            <div class="table-responsive table-sticky-header">
+              <table class="table table-vcenter table-hover card-table">
+                <thead>
+                  <tr>
+                    <th>Versi Kunci</th>
+                    <th>Status</th>
+                    <th>Kemampuan</th>
+                    <th>SHA-256 Fingerprint</th>
+                    <th>Dibuat / Dirotasi</th>
+                    <th>Jumlah Sertifikat</th>
+                  </tr>
+                </thead>
+                <tbody id="cryptoVersionsTableBody">
+                  <tr><td colspan="6" class="text-center py-4 text-muted">Memuat riwayat versi kunci...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -503,11 +765,16 @@
                 </div>
                 <div class="card-body">
                   <p class="text-muted small">
-                    Membersihkan status kehadiran aula, berkas LPTI, dan e-sertifikat yang dibuat selama simulasi/pengujian. <strong>Master data 104 pegawai resmi tetap aman dan utuh.</strong>
+                    Membersihkan status kehadiran aula, berkas LPTI, dan e-sertifikat yang dibuat selama simulasi/pengujian, atau menghapus agenda kegiatan yang sudah terisi data uji coba. <strong>Master data pegawai ASN resmi tetap aman dan utuh.</strong>
                   </p>
-                  <button onclick="handleResetTestingData()" class="btn btn-outline-danger d-inline-flex align-items-center gap-2 fw-bold">
-                    <i class="ti ti-trash"></i> <span>Bersihkan Data Uji Coba</span>
-                  </button>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" onclick="handleCleanupEventsWithData()" class="btn btn-danger d-inline-flex align-items-center gap-2 fw-bold">
+                      <i class="ti ti-trash-x"></i> <span>Hapus Kegiatan Ada Kehadiran &amp; Sertifikat</span>
+                    </button>
+                    <button type="button" onclick="handleResetTestingData()" class="btn btn-outline-danger d-inline-flex align-items-center gap-2 fw-bold">
+                      <i class="ti ti-trash"></i> <span>Bersihkan Data Uji Coba</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -518,6 +785,38 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- ==================================================== -->
+  <!-- MODAL: CABUT SERTIFIKAT + ALASAN WAJIB               -->
+  <!-- ==================================================== -->
+  <div class="modal modal-blur fade" id="modalRevokeCertificate" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <form onsubmit="handleSubmitRevokeCert(event)">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold text-danger"><i class="ti ti-ban me-1"></i> Cabut E-Sertifikat Resmi</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="revokeCertId">
+            <div class="alert alert-warning mb-3">
+              <div class="fw-bold" id="revokeCertInfoTitle">-</div>
+              <div id="revokeCertInfoSub" class="text-secondary">-</div>
+            </div>
+            <div class="mb-2">
+              <label for="revokeCertReason" class="form-label required">Alasan Pencabutan Sertifikat</label>
+              <textarea id="revokeCertReason" class="form-control" rows="3" minlength="5" required placeholder="Contoh: Perbaikan gelar/NIP peserta atau penerbitan versi revisi..."></textarea>
+              <div class="form-hint">Alasan ini akan tercatat di audit log dan ditampilkan pada halaman verifikasi QR publik.</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btnConfirmRevokeCert" class="btn btn-danger fw-bold">Ya, Cabut Sertifikat</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- Shared Standard Footer -->
@@ -669,8 +968,8 @@
   <!-- Core Scripts: Tabler JS, ApexCharts, Shared Layout -->
   <script src="/vendor/tabler/js/tabler.min.js"></script>
   <script src="/vendor/apexcharts/apexcharts.min.js"></script>
-  <script src="/js/components.js?v=2.1"></script>
-  <script src="/js/layout.js?v=3.1"></script>
+  <script src="/js/components.js?v=2.2"></script>
+  <script src="/js/layout.js?v=3.4"></script>
 
   <script>
     const appState = {
@@ -690,8 +989,11 @@
     }
 
     function switchSection(sectionId) {
+      const validSections = ['dashboard', 'employees', 'events', 'admins', 'certificates', 'lpti', 'crypto', 'maintenance'];
+      const targetKey = validSections.includes(sectionId) ? sectionId : 'dashboard';
+
       document.querySelectorAll('.content-section').forEach(s => s.classList.add('d-none'));
-      const targetSec = document.getElementById(`section-${sectionId}`);
+      const targetSec = document.getElementById(`section-${targetKey}`);
       if (targetSec) targetSec.classList.remove('d-none');
 
       document.querySelectorAll('#superadminPillNav .nav-link').forEach(l => l.classList.remove('active'));
@@ -700,19 +1002,44 @@
         'employees': 'navItemEmployees',
         'events': 'navItemEvents',
         'admins': 'navItemAdmins',
+        'certificates': 'navItemCertificates',
         'lpti': 'navItemLpti',
+        'crypto': 'navItemCrypto',
         'maintenance': 'navItemMaintenance'
       };
-      const activeNavId = activeNavMap[sectionId];
+      const activeNavId = activeNavMap[targetKey];
       if (activeNavId) {
         const activeNavEl = document.getElementById(activeNavId);
         if (activeNavEl) activeNavEl.classList.add('active');
       }
 
-      if (sectionId === 'employees') loadEmployees();
-      else if (sectionId === 'events') loadEvents();
-      else if (sectionId === 'admins') loadAdmins();
-      else if (sectionId === 'lpti') loadLpti();
+      if (window.BPMPLayout && typeof window.BPMPLayout.setActiveMenu === 'function') {
+        const sidebarMenuMap = {
+          'dashboard': 'superadmin-summary',
+          'employees': 'superadmin-employees',
+          'events': 'superadmin-events',
+          'admins': 'pengguna',
+          'certificates': 'superadmin-certificates',
+          'lpti': 'superadmin-lpti',
+          'crypto': 'superadmin-crypto',
+          'maintenance': 'superadmin-maintenance'
+        };
+        window.BPMPLayout.setActiveMenu(sidebarMenuMap[targetKey] || 'superadmin-summary');
+      }
+
+      if (targetKey === 'employees') loadEmployees();
+      else if (targetKey === 'events') loadEvents();
+      else if (targetKey === 'admins') loadAdmins();
+      else if (targetKey === 'certificates') loadSuperCertificates();
+      else if (targetKey === 'lpti') loadLpti();
+      else if (targetKey === 'crypto') loadCryptoStatus();
+    }
+
+    function applyInitialHashSection() {
+      const rawHash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+      if (['dashboard', 'employees', 'events', 'admins', 'certificates', 'lpti', 'crypto', 'maintenance'].includes(rawHash)) {
+        switchSection(rawHash);
+      }
     }
 
     async function initSuperadmin() {
@@ -734,7 +1061,7 @@
 
         appState.adminUser = data.admin;
         if (data.sessionExpiresAt && window.BPMPComponents) {
-          BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt);
+          BPMPComponents.setSessionExpiry('admin', data.sessionExpiresAt, data.sessionTtlMinutes, data.warnThresholdMinutes);
         }
 
         // Cegah pengguna non-superadmin membuka halaman ini
@@ -749,10 +1076,14 @@
         BPMPLayout.init({
           role: 'superadmin',
           activeMenu: 'superadmin-summary',
+          title: 'Konsol Superadmin',
+          showEventSelector: false,
           user: appState.adminUser
         });
 
         loadDashboardSummary();
+        applyInitialHashSection();
+        window.addEventListener('hashchange', applyInitialHashSection);
       } catch (err) {
         console.error('Init error:', err);
       }
@@ -791,6 +1122,23 @@
             ? '<i class="ti ti-database me-1"></i> SQLite Database Aktif' 
             : '<i class="ti ti-database-off me-1"></i> SQLite Terputus';
 
+          if (d.activeKeyVersion) {
+            const keyVerEl = document.getElementById('dashActiveKeyVersion');
+            if (keyVerEl) keyVerEl.innerText = d.activeKeyVersion;
+          }
+          if (d.sessionPolicy && window.BPMPComponents) {
+            const p = d.sessionPolicy;
+            const elAdm = document.getElementById('policyAdminSessionText');
+            const elEmp = document.getElementById('policyEmployeeSessionText');
+            const elProj = document.getElementById('policyProjectorSessionText');
+            const elWarn = document.getElementById('policyWarnSessionText');
+            if (elAdm) elAdm.innerText = BPMPComponents.formatSessionMinutes(p.adminMinutes);
+            if (elEmp) elEmp.innerText = BPMPComponents.formatSessionMinutes(p.employeeMinutes);
+            if (elProj) elProj.innerText = BPMPComponents.formatSessionMinutes(p.projectorMinutes);
+            if (elWarn) elWarn.innerText = `${p.warnMinutes} menit sebelum habis`;
+            BPMPComponents.setSessionExpiry('admin', null, p.adminMinutes, p.warnMinutes);
+          }
+
           // Render ApexCharts Donut
           appState.apexChart = BPMPComponents.renderApexAttendanceChart('chartSuperadminAttendance', {
             total: d.totalEmployees ?? 0,
@@ -810,32 +1158,23 @@
     // ========================================================
     async function loadEmployees() {
       const tbody = document.getElementById('employeeTableBody');
-      tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data pegawai...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data pegawai...</td></tr>`;
 
       try {
         const res = await fetch('/api/employees');
         const json = await res.json();
         const employees = json.employees || [];
-        const activeEvent = json.event;
         appState.employees = employees;
-
-        const thEventHadir = document.getElementById('thEventHadir');
-        if (thEventHadir) {
-          thEventHadir.textContent = activeEvent ? `Presensi (${activeEvent.title})` : 'Presensi (Tidak Ada Event)';
-        }
 
         document.getElementById('employeeCountText').innerText = `Menampilkan ${employees.length} pegawai ASN terdaftar`;
 
         if (employees.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada data pegawai.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada data pegawai.</td></tr>`;
           return;
         }
 
         let html = '';
         employees.forEach((emp, index) => {
-          const isAttended = Boolean(emp.attended);
-          const hasFace = Boolean(emp.faceRegistered || emp.facePhotoUrl);
-          
           html += `
             <tr>
               <td class="text-muted text-center">${index + 1}</td>
@@ -848,13 +1187,6 @@
               <td>${emp.jabatan || 'Staf ASN'}</td>
               <td>
                 <span class="badge bg-primary-lt fw-bold">${emp.accumulatedJp || 0} JP</span>
-              </td>
-              <td>
-                ${activeEvent 
-                  ? (isAttended 
-                      ? `<span class="badge bg-success text-success-fg"><i class="ti ti-check me-1"></i> HADIR</span>` 
-                      : `<span class="badge bg-secondary-lt"><i class="ti ti-clock me-1"></i> Belum Hadir</span>`)
-                  : `<span class="text-muted small">-</span>`}
               </td>
               <td class="text-center">
                 <div class="btn-list flex-nowrap justify-content-center">
@@ -874,7 +1206,7 @@
         });
         tbody.innerHTML = html;
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-danger">Gagal memuat data: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-danger">Gagal memuat data: ${err.message}</td></tr>`;
       }
     }
 
@@ -1024,10 +1356,24 @@
       tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Memuat agenda...</td></tr>`;
 
       try {
-        const res = await fetch('/api/events');
-        const json = await res.json();
-        const events = json.events || [];
+        let events = [];
+        const res = await fetch('/api/superadmin/events/with-data', { headers: getAuthHeaders() });
+        if (res.ok) {
+          const json = await res.json();
+          events = json.events || [];
+        } else {
+          const fallbackRes = await fetch('/api/events');
+          const fallbackJson = await fallbackRes.json();
+          events = fallbackJson.events || [];
+        }
         appState.events = events;
+
+        const btnCleanup = document.getElementById('btnCleanupEventsWithData');
+        const withDataCount = events.filter(e => e.hasData || (e.attendanceCount || 0) > 0 || (e.certificateCount || 0) > 0).length;
+        if (btnCleanup) {
+          btnCleanup.disabled = withDataCount === 0;
+          btnCleanup.innerHTML = `<i class="ti ti-trash-x"></i> <span>Hapus Kegiatan Ada Kehadiran &amp; Sertifikat (${withDataCount})</span>`;
+        }
 
         if (events.length === 0) {
           tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">Belum ada agenda pelatihan tersimpan.</td></tr>`;
@@ -1037,17 +1383,27 @@
         let html = '';
         events.forEach(evt => {
           const isActive = Boolean(evt.active);
+          const attCnt = Number(evt.attendanceCount || 0);
+          const certCnt = Number(evt.certificateCount || 0);
+          const safeId = escapeHtml(evt.id);
+          const safeTitle = escapeHtml(evt.title);
+          const jsId = String(evt.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const jsTitle = String(evt.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           html += `
             <tr class="${isActive ? 'table-warning fw-bold' : ''}">
-              <td class="font-monospace text-dark">${evt.id}</td>
+              <td class="font-monospace text-dark">${safeId}</td>
               <td>
-                <div class="fw-bold text-dark">${evt.title}</div>
-                <div class="small text-muted">${evt.organizer || 'BPMP Sulawesi Tenggara'}</div>
+                <div class="fw-bold text-dark">${safeTitle}</div>
+                <div class="small text-muted">${escapeHtml(evt.organizer || 'BPMP Sulawesi Tenggara')}</div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  <span class="badge ${attCnt > 0 ? 'bg-info-lt text-info' : 'bg-secondary-lt text-secondary'}">Hadir: ${attCnt}</span>
+                  <span class="badge ${certCnt > 0 ? 'bg-success-lt text-success' : 'bg-secondary-lt text-secondary'}">Sertifikat: ${certCnt}</span>
+                </div>
               </td>
-              <td>${evt.category || 'Teknis'}</td>
+              <td>${escapeHtml(evt.category || 'Teknis')}</td>
               <td><span class="badge bg-primary-lt">${evt.jp || 2} JP</span></td>
-              <td>${evt.schedule || '-'}</td>
-              <td>${evt.location || 'Auditorium BPMP'}</td>
+              <td>${escapeHtml(evt.schedule || '-')}</td>
+              <td>${escapeHtml(evt.location || 'Auditorium BPMP')}</td>
               <td>
                 ${isActive 
                   ? `<span class="badge bg-success text-success-fg"><i class="ti ti-antenna me-1"></i> AKTIF DI AULA</span>` 
@@ -1056,14 +1412,14 @@
               <td class="text-center">
                 <div class="btn-list flex-nowrap justify-content-center">
                   ${!isActive ? `
-                    <button class="btn btn-outline-success btn-sm btn-icon" title="Aktifkan di Aula" onclick="handleActivateEvent('${evt.id}')">
+                    <button class="btn btn-outline-success btn-sm btn-icon" title="Aktifkan di Aula" onclick="handleActivateEvent('${jsId}')">
                       <i class="ti ti-play"></i>
                     </button>
                   ` : ''}
-                  <button class="btn btn-outline-primary btn-sm btn-icon" title="Sunting Agenda" onclick="openEditEventModal('${evt.id}')">
+                  <button class="btn btn-outline-primary btn-sm btn-icon" title="Sunting Agenda" onclick="openEditEventModal('${jsId}')">
                     <i class="ti ti-edit"></i>
                   </button>
-                  <button class="btn btn-outline-danger btn-sm btn-icon" title="Hapus Agenda" onclick="handleDeleteEvent('${evt.id}', '${evt.title}')">
+                  <button class="btn btn-outline-danger btn-sm btn-icon" title="Hapus Agenda" onclick="handleDeleteEvent('${jsId}', '${jsTitle}')">
                     <i class="ti ti-trash"></i>
                   </button>
                 </div>
@@ -1160,14 +1516,14 @@
     async function handleDeleteEvent(id, title) {
       BPMPComponents.showConfirmModal({
         title: 'Hapus Agenda Pelatihan?',
-        message: `Hapus agenda pelatihan "<strong>${title}</strong>"?`,
+        message: `Hapus agenda pelatihan "<strong>${escapeHtml(title)}</strong>" beserta seluruh data kehadiran dan sertifikat terkait?`,
         icon: 'ti-trash',
         iconColor: 'danger',
         confirmClass: 'btn-danger',
         confirmText: 'Ya, Hapus',
         onConfirm: async () => {
           try {
-            const res = await fetch(`/api/events/${id}`, {
+            const res = await fetch(`/api/events/${encodeURIComponent(id)}`, {
               method: 'DELETE',
               headers: getAuthHeaders()
             });
@@ -1176,6 +1532,8 @@
               BPMPComponents.showToast(data.message, 'success');
               loadEvents();
               loadDashboardSummary();
+              if (typeof loadSuperCertificates === 'function') loadSuperCertificates();
+              if (typeof loadEmployees === 'function') loadEmployees();
             } else {
               BPMPComponents.showToast(data.message || 'Gagal menghapus.', 'danger');
             }
@@ -1184,6 +1542,53 @@
           }
         }
       });
+    }
+
+    async function handleCleanupEventsWithData() {
+      try {
+        const previewRes = await fetch('/api/superadmin/events/with-data', { headers: getAuthHeaders() });
+        const preview = await previewRes.json();
+        const targets = preview.withData || [];
+        if (targets.length === 0) {
+          BPMPComponents.showToast('Tidak ada kegiatan yang memiliki data kehadiran maupun sertifikat.', 'info');
+          loadEvents();
+          return;
+        }
+        const listHtml = targets.map(ev =>
+          `<li><strong>${escapeHtml(ev.title)}</strong> (${escapeHtml(ev.id)}) — Hadir: ${ev.attendanceCount}, Sertifikat: ${ev.certificateCount}</li>`
+        ).join('');
+        BPMPComponents.showConfirmModal({
+          title: `Hapus ${targets.length} Kegiatan Berisi Data?`,
+          message: `Kegiatan berikut beserta seluruh riwayat kehadiran &amp; sertifikat terkait akan dihapus permanen:<ul class="mt-2 mb-0 ps-3">${listHtml}</ul>`,
+          icon: 'ti-trash-x',
+          iconColor: 'danger',
+          confirmClass: 'btn-danger',
+          confirmText: 'Ya, Hapus Semua',
+          onConfirm: async () => {
+            try {
+              const res = await fetch('/api/superadmin/events/cleanup-with-data', {
+                method: 'POST',
+                headers: getAuthHeaders()
+              });
+              const data = await res.json();
+              if (data.success) {
+                BPMPComponents.showToast(data.message, 'success');
+                loadEvents();
+                loadDashboardSummary();
+                if (typeof loadSuperCertificates === 'function') loadSuperCertificates();
+                if (typeof loadEmployees === 'function') loadEmployees();
+                if (typeof loadActivityLogs === 'function') loadActivityLogs();
+              } else {
+                BPMPComponents.showToast(data.message || 'Gagal menghapus kegiatan.', 'danger');
+              }
+            } catch (err) {
+              BPMPComponents.showToast('Gagal menghapus: ' + err.message, 'danger');
+            }
+          }
+        });
+      } catch (err) {
+        BPMPComponents.showToast('Gagal memuat daftar kegiatan: ' + err.message, 'danger');
+      }
     }
 
     // ========================================================
@@ -1543,6 +1948,300 @@
     }
 
     // ========================================================
+    // SERTIFIKAT TERPUSAT (TERBIT & DICABUT LINTAS KEGIATAN)
+    // ========================================================
+    let loadedSuperCertificates = [];
+
+    async function loadSuperCertificates() {
+      const tbody = document.getElementById('superCertificatesTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Memuat daftar sertifikat...</td></tr>';
+
+      const includeDummy = Boolean(document.getElementById('certIncludeDummy')?.checked);
+      try {
+        const res = await fetch(`/api/superadmin/certificates?includeDummy=${includeDummy}`, {
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Gagal memuat daftar sertifikat.');
+
+        loadedSuperCertificates = data.certificates || [];
+        const counts = data.counts || { total: 0, valid: 0, revoked: 0 };
+        document.getElementById('certStatTotal').innerText = counts.total;
+        document.getElementById('certStatValid').innerText = counts.valid;
+        document.getElementById('certStatRevoked').innerText = counts.revoked;
+
+        const evtSelect = document.getElementById('certFilterEvent');
+        if (evtSelect && Array.isArray(data.events)) {
+          const prevVal = evtSelect.value || 'all';
+          evtSelect.innerHTML = '<option value="all">Semua Kegiatan</option>' +
+            data.events.map(ev => `<option value="${escapeHtml(ev.id)}">${escapeHtml(ev.title)}</option>`).join('');
+          if ([...evtSelect.options].some(o => o.value === prevVal)) {
+            evtSelect.value = prevVal;
+          }
+        }
+
+        renderSuperCertificatesTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderSuperCertificatesTable() {
+      const tbody = document.getElementById('superCertificatesTableBody');
+      if (!tbody) return;
+
+      const q = (document.getElementById('certFilterSearch')?.value || '').toLowerCase().trim();
+      const statusFilter = document.getElementById('certFilterStatus')?.value || 'all';
+      const eventFilter = document.getElementById('certFilterEvent')?.value || 'all';
+
+      const filtered = loadedSuperCertificates.filter(c => {
+        if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+        if (eventFilter !== 'all' && String(c.eventId || '') !== eventFilter) return false;
+        if (q) {
+          const hay = `${c.id} ${c.certificateNumber} ${c.name} ${c.nip} ${c.eventTitle} ${c.revocationReason || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada sertifikat yang cocok dengan filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const isRevoked = c.status === 'revoked';
+        const issuedStr = c.issuedAt ? new Date(c.issuedAt).toLocaleDateString('id-ID', { dateStyle: 'medium' }) : '-';
+        const revokedDateStr = c.revokedAt ? new Date(c.revokedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+        const statusHtml = isRevoked
+          ? `
+            <span class="badge bg-danger text-white mb-1"><i class="ti ti-ban me-1"></i> Dicabut</span>
+            <div class="text-danger fw-semibold" style="max-width: 280px; white-space: normal;">${escapeHtml(c.revocationReason || 'Dicabut secara administratif')}</div>
+            ${revokedDateStr ? `<div class="text-secondary">Dicabut: ${escapeHtml(revokedDateStr)}</div>` : ''}
+          `
+          : `<span class="badge bg-success text-white"><i class="ti ti-circle-check me-1"></i> Terbit (Aktif)</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="fw-bold text-primary">${escapeHtml(c.certificateNumber || '-')}</div>
+              <div class="text-secondary" data-tabular="true">ID: ${escapeHtml(c.id)}</div>
+            </td>
+            <td>
+              <div class="fw-bold text-dark">${escapeHtml(c.name)}</div>
+              <div class="text-secondary" data-tabular="true">NIP. ${escapeHtml(c.nip || '-')}</div>
+            </td>
+            <td style="max-width: 260px; white-space: normal;">
+              <div class="fw-semibold text-dark">${escapeHtml(c.eventTitle || '-')}</div>
+              <div class="text-secondary" data-tabular="true">${c.eventJp || 2} JP</div>
+            </td>
+            <td data-tabular="true">
+              <div>${escapeHtml(issuedStr)}</div>
+              <span class="badge bg-blue-lt mt-1">Kunci: ${escapeHtml(c.keyVersion || 'v1')}</span>
+            </td>
+            <td>${statusHtml}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                <a href="/sertifikat/${encodeURIComponent(c.id)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+                  <i class="ti ti-external-link me-1"></i> Verifikasi QR
+                </a>
+                ${!isRevoked ? `
+                  <button type="button" class="btn btn-outline-danger btn-sm" onclick="openRevokeCertModal('${escapeHtml(c.id)}')">
+                    <i class="ti ti-ban me-1"></i> Cabut
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openRevokeCertModal(certId) {
+      const target = loadedSuperCertificates.find(c => String(c.id) === String(certId));
+      if (!target) return;
+      document.getElementById('revokeCertId').value = target.id;
+      document.getElementById('revokeCertInfoTitle').innerText = `${target.certificateNumber} — ${target.name}`;
+      document.getElementById('revokeCertInfoSub').innerText = `${target.eventTitle} (ID: ${target.id})`;
+      document.getElementById('revokeCertReason').value = '';
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevokeCertificate')).show();
+    }
+
+    async function handleSubmitRevokeCert(e) {
+      e.preventDefault();
+      const certId = document.getElementById('revokeCertId').value;
+      const reason = document.getElementById('revokeCertReason').value.trim();
+      const btn = document.getElementById('btnConfirmRevokeCert');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`/api/superadmin/certificates/${encodeURIComponent(certId)}/revoke`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Gagal mencabut sertifikat.');
+        bootstrap.Modal.getInstance(document.getElementById('modalRevokeCertificate')).hide();
+        BPMPComponents.showToast(data.message, 'success');
+        loadSuperCertificates();
+        loadDashboardSummary();
+      } catch (err) {
+        BPMPComponents.showToast(err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ========================================================
+    // KEAMANAN KRIPTOGRAFI ECDSA P-256 & KEY VERSIONING
+    // ========================================================
+    async function loadCryptoStatus() {
+      const tbody = document.getElementById('cryptoVersionsTableBody');
+      try {
+        const res = await fetch('/api/superadmin/crypto/status', {
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (!data.success || !data.keystore) throw new Error(data.message || 'Gagal memuat status kunci.');
+
+        const ks = data.keystore;
+        const countsMap = data.certCountsByVersion || {};
+        document.getElementById('cryptoActiveVersionBadge').innerText = ks.activeVersion || 'v1';
+        document.getElementById('cryptoAlgorithmText').innerText = ks.algorithm || 'ECDSA prime256v1';
+        document.getElementById('cryptoFingerprintText').innerText = ks.activeKey?.fingerprintSha256 || '-';
+        document.getElementById('cryptoTotalVersionsText').innerText = `${ks.totalVersions || 1} versi`;
+        document.getElementById('cryptoPublicKeyPemPreview').value = ks.activeKey?.publicKeyPem || '';
+
+        const versions = ks.versions || [];
+        if (tbody) {
+          tbody.innerHTML = versions.map(v => {
+            const isActive = v.status === 'active';
+            const dateText = v.rotatedAt
+              ? `Dibuat: ${new Date(v.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} • Diarsipkan: ${new Date(v.rotatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`
+              : `Dibuat: ${new Date(v.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`;
+            const countCert = countsMap[v.version] || 0;
+            return `
+              <tr>
+                <td class="fw-bold text-primary" data-tabular="true">${escapeHtml(v.version)}</td>
+                <td>${isActive
+                  ? '<span class="badge bg-success text-white">Aktif (Penanda Tangan)</span>'
+                  : '<span class="badge bg-secondary-lt">Arsip (Verifikasi QR Lama)</span>'}</td>
+                <td>${isActive ? 'Tanda tangan &amp; Verifikasi' : 'Verifikasi saja (Read-only)'}</td>
+                <td style="max-width: 280px; white-space: normal; word-break: break-all;" data-tabular="true">${escapeHtml(v.fingerprintSha256 || '-')}</td>
+                <td style="white-space: normal;">${escapeHtml(dateText)}</td>
+                <td class="fw-bold" data-tabular="true">${countCert} sertifikat</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function handleRotateEcdsaKey() {
+      BPMPComponents.showConfirmModal({
+        title: 'Rotasi Pasangan Kunci ECDSA P-256?',
+        message: 'Sistem akan membuat pasangan kunci baru sebagai versi aktif berikutnya. Kunci lama tetap disimpan sebagai arsip verifikasi sehingga seluruh QR sertifikat yang sudah terbit sebelumnya tetap sah dan terbaca valid.',
+        icon: 'ti-key',
+        iconColor: 'primary',
+        confirmClass: 'btn-primary',
+        confirmText: 'Ya, Terbitkan Versi Kunci Baru',
+        onConfirm: async () => {
+          try {
+            const res = await fetch('/api/superadmin/crypto/rotate-key', {
+              method: 'POST',
+              headers: getAuthHeaders()
+            });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message || 'Gagal merotasi kunci.');
+            BPMPComponents.showToast(data.message, 'success');
+            loadCryptoStatus();
+            loadDashboardSummary();
+          } catch (err) {
+            BPMPComponents.showToast(err.message, 'danger');
+          }
+        }
+      });
+    }
+
+    async function handleDownloadCryptoBackup(e) {
+      e.preventDefault();
+      const pass = document.getElementById('cryptoBackupPassphrase').value;
+      const confirmPass = document.getElementById('cryptoBackupPassphraseConfirm').value;
+      if (pass !== confirmPass) {
+        BPMPComponents.showToast('Konfirmasi kata sandi pelindung cadangan tidak cocok.', 'danger');
+        return;
+      }
+
+      const btn = document.getElementById('btnDownloadCryptoBackup');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/superadmin/crypto/backup', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ passphrase: pass })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Gagal mengekspor cadangan.');
+
+        const blob = new Blob([JSON.stringify(data.backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = data.filename || 'BPMP_ECDSA_KEYSTORE_BACKUP.enc.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        document.getElementById('cryptoBackupPassphrase').value = '';
+        document.getElementById('cryptoBackupPassphraseConfirm').value = '';
+        BPMPComponents.showToast('Cadangan terenkripsi pasangan kunci ECDSA berhasil diunduh.', 'success');
+      } catch (err) {
+        BPMPComponents.showToast(err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleVerifyCryptoBackup(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('cryptoBackupFileInput');
+      const pass = document.getElementById('cryptoVerifyPassphrase').value;
+      const resultBox = document.getElementById('cryptoVerifyBackupResult');
+
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+
+      try {
+        const rawText = await file.text();
+        const backupObj = JSON.parse(rawText);
+        const res = await fetch('/api/superadmin/crypto/verify-backup', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ backup: backupObj, passphrase: pass })
+        });
+        const data = await res.json();
+        resultBox.classList.remove('d-none');
+        if (!data.success) {
+          resultBox.className = 'alert alert-danger mt-2 mb-0';
+          resultBox.innerText = data.message || 'Verifikasi cadangan gagal.';
+          return;
+        }
+        const v = data.verification;
+        resultBox.className = 'alert alert-success mt-2 mb-0';
+        resultBox.innerHTML = `<strong>${escapeHtml(data.message)}</strong><div class="mt-1">Versi tersimpan: ${v.versions.map(k => escapeHtml(k.version)).join(', ')}</div>`;
+      } catch (err) {
+        resultBox.classList.remove('d-none');
+        resultBox.className = 'alert alert-danger mt-2 mb-0';
+        resultBox.innerText = 'Berkas JSON tidak valid atau sandi salah: ' + err.message;
+      }
+    }
+
+    // ========================================================
     // MAINTENANCE: RESET TESTING & EXPORT BACKUP
     // ========================================================
     async function handleResetTestingData() {
@@ -1563,6 +2262,9 @@
             if (data.success) {
               BPMPComponents.showToast(data.message, 'success');
               loadDashboardSummary();
+              if (typeof loadEvents === 'function') loadEvents();
+              if (typeof loadSuperCertificates === 'function') loadSuperCertificates();
+              if (typeof loadEmployees === 'function') loadEmployees();
             } else {
               BPMPComponents.showToast(data.message || 'Gagal reset data.', 'danger');
             }

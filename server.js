@@ -14,7 +14,13 @@ const {
   generateRandomCertId, 
   isValidCertIdFormat, 
   getProductionBaseUrl, 
-  verifyCertificateSignature 
+  verifyCertificateSignature,
+  verifyCertificateSignatureWithDetails,
+  getKeystoreStatus,
+  rotateEcdsaKey,
+  exportProtectedKeyBackup,
+  verifyProtectedKeyBackup,
+  getActiveKeyVersion
 } = require('./cert-crypto');
 const {
   hashPassword,
@@ -68,7 +74,10 @@ const TEMPLATE_DIR = path.join(DATA_DIR, 'uploads', 'templates');
 const staticCacheOptions = {
   etag: true,
   setHeaders(res, filePath) {
-    if (/\.(png|jpg|jpeg|webp|svg|woff2?|ttf|eot|ico)$/i.test(filePath)) {
+    const base = path.basename(filePath).toLowerCase();
+    if (base === 'service-worker.js' || base === 'pwa-install.js' || base === 'manifest.json') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    } else if (/\.(png|jpg|jpeg|webp|svg|woff2?|ttf|eot|ico)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
     } else if (/\.(css|js)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -112,10 +121,23 @@ app.get('/api/files/:bucket/:filename', async (req, res) => {
 // Admin session store (Stateless HMAC-signed token + fallback memory map)
 const JWT_SECRET = process.env.SESSION_SECRET || 'bpmp-senin-berseri-secret-key-2026';
 const QR_SECRET = process.env.QR_SECRET || crypto.createHmac('sha256', JWT_SECRET).update('bpmp-aula-qr-key-v2').digest('hex');
-const ADMIN_SESSION_TTL_SEC = 30 * 24 * 60 * 60; // 30 hari
-const PROJECTOR_SESSION_TTL_SEC = 12 * 60 * 60; // 12 jam khusus komputer proyektor aula
-const EMPLOYEE_SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 hari
+const ADMIN_SESSION_MINUTES = Math.max(5, parseInt(process.env.ADMIN_SESSION_MINUTES, 10) || (30 * 24 * 60)); // 43.200 menit (30 hari)
+const PROJECTOR_SESSION_MINUTES = Math.max(5, parseInt(process.env.PROJECTOR_SESSION_MINUTES, 10) || (12 * 60)); // 720 menit (12 jam)
+const EMPLOYEE_SESSION_MINUTES = Math.max(5, parseInt(process.env.EMPLOYEE_SESSION_MINUTES, 10) || (7 * 24 * 60)); // 10.080 menit (7 hari)
+const SESSION_WARN_MINUTES = Math.max(1, parseInt(process.env.SESSION_WARN_MINUTES, 10) || 10); // 10 menit sebelum berakhir
+const ADMIN_SESSION_TTL_SEC = ADMIN_SESSION_MINUTES * 60;
+const PROJECTOR_SESSION_TTL_SEC = PROJECTOR_SESSION_MINUTES * 60;
+const EMPLOYEE_SESSION_TTL_SEC = EMPLOYEE_SESSION_MINUTES * 60;
 const adminSessions = new Map();
+
+function getSessionPolicy() {
+  return {
+    adminMinutes: ADMIN_SESSION_MINUTES,
+    employeeMinutes: EMPLOYEE_SESSION_MINUTES,
+    projectorMinutes: PROJECTOR_SESSION_MINUTES,
+    warnMinutes: SESSION_WARN_MINUTES
+  };
+}
 
 function createAdminToken(admin, customTtlSec = ADMIN_SESSION_TTL_SEC) {
   const peran = admin.peran || admin.role || (admin.username === 'superadmin' ? 'superadmin' : 'kepegawaian');
@@ -733,6 +755,7 @@ app.post('/api/auth/admin-login', async (req, res) => {
 
   const isProjectorMode = String(req.body?.mode || '').toLowerCase() === 'projector' || Boolean(req.body?.projector);
   const ttlSec = isProjectorMode ? PROJECTOR_SESSION_TTL_SEC : ADMIN_SESSION_TTL_SEC;
+  const ttlMinutes = Math.round(ttlSec / 60);
   const token = createAdminToken(admin, ttlSec);
   const sessionExpiresAt = getTokenExpiryMs(token) || (Date.now() + ttlSec * 1000);
 
@@ -747,6 +770,9 @@ app.post('/api/auth/admin-login', async (req, res) => {
     token: token,
     sessionExpiresAt,
     ttlSeconds: ttlSec,
+    sessionTtlMinutes: ttlMinutes,
+    warnThresholdMinutes: SESSION_WARN_MINUTES,
+    sessionPolicy: getSessionPolicy(),
     admin: {
       id: admin.id,
       username: admin.username,
@@ -772,7 +798,10 @@ app.get('/api/auth/admin-check', (req, res) => {
     authenticated: true,
     admin,
     isProduction,
-    sessionExpiresAt: admin.exp || (Date.now() + ADMIN_SESSION_TTL_SEC * 1000)
+    sessionExpiresAt: admin.exp || (Date.now() + ADMIN_SESSION_TTL_SEC * 1000),
+    sessionTtlMinutes: ADMIN_SESSION_MINUTES,
+    warnThresholdMinutes: SESSION_WARN_MINUTES,
+    sessionPolicy: getSessionPolicy()
   });
 });
 
@@ -1145,6 +1174,8 @@ app.post('/api/auth/login', async (req, res) => {
       isProduction,
       sessionToken: employeeSessionToken,
       sessionExpiresAt,
+      sessionTtlMinutes: EMPLOYEE_SESSION_MINUTES,
+      warnThresholdMinutes: SESSION_WARN_MINUTES,
       employee: {
         ...safeEmployee,
         wajib_ganti_password: mustChangePassword,
@@ -1175,6 +1206,8 @@ app.get('/api/auth/employee-check', async (req, res) => {
       success: true,
       authenticated: true,
       sessionExpiresAt: session.exp || (Date.now() + EMPLOYEE_SESSION_TTL_SEC * 1000),
+      sessionTtlMinutes: EMPLOYEE_SESSION_MINUTES,
+      warnThresholdMinutes: SESSION_WARN_MINUTES,
       employee: safeEmployee
     });
   } catch (err) {
@@ -1191,10 +1224,11 @@ app.post('/api/auth/refresh-session', async (req, res) => {
       if (admin) {
         const isProjectorMode = String(req.body?.mode || '').toLowerCase() === 'projector' || Boolean(req.body?.projector);
         const ttlSec = isProjectorMode ? PROJECTOR_SESSION_TTL_SEC : ADMIN_SESSION_TTL_SEC;
+        const ttlMinutes = Math.round(ttlSec / 60);
         const newToken = createAdminToken(admin, ttlSec);
         const sessionExpiresAt = getTokenExpiryMs(newToken) || (Date.now() + ttlSec * 1000);
         res.setHeader('Set-Cookie', `admin_token=${newToken}; Path=/; Max-Age=${ttlSec}; SameSite=Lax`);
-        return res.json({ success: true, role: 'admin', token: newToken, sessionExpiresAt, ttlSeconds: ttlSec, message: 'Sesi admin berhasil diperpanjang.' });
+        return res.json({ success: true, role: 'admin', token: newToken, sessionExpiresAt, ttlSeconds: ttlSec, sessionTtlMinutes: ttlMinutes, warnThresholdMinutes: SESSION_WARN_MINUTES, message: `Sesi admin berhasil diperpanjang selama ${ttlMinutes} menit.` });
       }
     }
     // 2. Cek sesi pegawai
@@ -1210,7 +1244,7 @@ app.post('/api/auth/refresh-session', async (req, res) => {
           path: '/',
           maxAge: EMPLOYEE_SESSION_TTL_SEC * 1000
         });
-        return res.json({ success: true, role: 'pegawai', sessionToken: newToken, sessionExpiresAt, message: 'Sesi pegawai berhasil diperpanjang.' });
+        return res.json({ success: true, role: 'pegawai', sessionToken: newToken, sessionExpiresAt, ttlSeconds: EMPLOYEE_SESSION_TTL_SEC, sessionTtlMinutes: EMPLOYEE_SESSION_MINUTES, warnThresholdMinutes: SESSION_WARN_MINUTES, message: `Sesi pegawai berhasil diperpanjang selama ${EMPLOYEE_SESSION_MINUTES} menit.` });
       }
     }
     return res.status(401).json({ success: false, message: 'Sesi Anda sudah habis. Silakan masuk kembali.' });
@@ -1587,6 +1621,48 @@ const handleSaveEvent = async (req, res) => {
 app.put('/api/event', handleSaveEvent);
 app.post('/api/event', handleSaveEvent);
 
+// Terapkan template sertifikat atau pembaruan ringan event (Admin Kepegawaian / Superadmin)
+app.post('/api/events/save', async (req, res) => {
+  try {
+    const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+    const role = String(admin?.peran || admin?.role || '').toLowerCase();
+    if (!admin || !['superadmin', 'admin', 'kepegawaian'].includes(role)) {
+      return res.status(403).json({ success: false, message: 'Autentikasi Admin Kepegawaian diperlukan.' });
+    }
+    const { id, templateId } = req.body || {};
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'ID kegiatan wajib disertakan.' });
+    }
+    const existing = await db.getEventById(id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Kegiatan tidak ditemukan.' });
+    }
+    const updated = templateId
+      ? await db.updateEventTemplateId(id, templateId)
+      : await db.saveEvent({ ...existing, ...req.body, id });
+    const allEvents = await db.getAllEvents();
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function' && templateId) {
+      await db.recordActivityLog({
+        aktor_id: admin.username || 'admin',
+        aktor_nama: admin.name || 'Bagian Kepegawaian',
+        aksi: 'atur_template_sertifikat',
+        target: String(id),
+        keterangan: `Menerapkan desain sertifikat "${templateId}" pada kegiatan "${existing.title}".`,
+        ip: clientIp
+      });
+    }
+    res.json({
+      success: true,
+      message: 'Desain template sertifikat kegiatan berhasil disimpan.',
+      event: updated,
+      events: allEvents
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal menyimpan pengaturan kegiatan: ' + err.message });
+  }
+});
+
 app.post('/api/events/:id/activate', async (req, res) => {
   const activated = await db.activateEventById(req.params.id);
   if (!activated) {
@@ -1620,18 +1696,18 @@ app.post('/api/events/:id/complete', async (req, res) => {
   }
 });
 
-// Endpoint Sinkronisasi Event Lintas Serverless Vercel
+// Endpoint Sinkronisasi Event: jadikan DB server sebagai sumber kebenaran tunggal (cegah cache browser memunculkan lagi kegiatan yang telah dihapus)
 app.post('/api/events/sync', async (req, res) => {
   try {
-    const clientEvents = req.body.events;
-    if (Array.isArray(clientEvents) && clientEvents.length > 0) {
-      await db.syncEvents(clientEvents);
+    const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+    if (!admin) {
+      return res.status(401).json({ success: false, message: 'Autentikasi admin diperlukan.' });
     }
     const allEvents = await db.getAllEvents();
     const activeEvent = await db.getActiveEvent();
     res.json({
       success: true,
-      message: 'Event berhasil disinkronkan.',
+      message: 'Daftar kegiatan disinkronkan dari pangkalan data server.',
       events: allEvents,
       event: activeEvent
     });
@@ -1774,8 +1850,9 @@ app.get('/api/admin/certificate-templates', async (req, res) => {
 // 2. Upload Template Sertifikat Baru oleh Admin Kepegawaian (Terkunci & Berversi)
 app.post('/api/admin/certificate-templates/upload', (req, res) => {
   const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
-  if (!admin || !['superadmin', 'admin'].includes(admin.role)) {
-    return res.status(403).json({ success: false, message: 'Hanya Admin Kepegawaian yang diizinkan mengunggah template sertifikat.' });
+  const role = String(admin?.peran || admin?.role || '').toLowerCase();
+  if (!admin || !['superadmin', 'admin', 'kepegawaian'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Hanya Admin Kepegawaian atau Superadmin yang diizinkan mengunggah template sertifikat.' });
   }
 
   uploadTemplate.single('templateFile')(req, res, async (err) => {
@@ -1890,16 +1967,31 @@ app.get('/api/admin/certificate-templates/preview-sample.pdf', async (req, res) 
       patternIsi: customTpl?.config_json?.patternIsi
     };
 
+    const previewEventId = req.query.eventId;
+    const previewEvent = (previewEventId ? await db.getEventById(previewEventId) : await db.getActiveEvent()) || null;
+    const customFmt = req.query.numberFormat ? db.normalizeCertificateNumberFormat(req.query.numberFormat) : null;
+    const customStart = req.query.startNumber ? Math.max(1, parseInt(req.query.startNumber, 10) || 1) : null;
+    let previewNomor = '0001/C6.26/Sertifikat/KP.04.00/2026';
+    if (customFmt || customStart) {
+      previewNomor = db.formatCertificateNumber(
+        customStart || previewEvent?.certSettings?.startNumber || 1,
+        { numberFormat: customFmt || previewEvent?.certSettings?.numberFormat }
+      );
+    } else if (previewEvent) {
+      const gen = await db.generateNextCertificateNumberForEvent(previewEvent);
+      previewNomor = gen.certNumber;
+    }
+
     const sampleData = {
-      nomor: '0031/C6.26/Sertifikat/KP.04.00/2026',
+      nomor: previewNomor,
       nama: 'Sri Wahyudi, S.Sos., M.AP.',
       nip: '198503152010011012',
       jabatan: 'Subbagian Tata Usaha & Kepegawaian',
       instansi: 'Balai Penjaminan Mutu Pendidikan Provinsi Sulawesi Tenggara',
-      judul: 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN BPMP Sultra',
-      tanggal: '18 - 20 November 2026',
-      jp: 2,
-      lokasi: 'BPMP Provinsi Sulawesi Tenggara',
+      judul: previewEvent?.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN BPMP Sultra',
+      tanggal: previewEvent?.schedule || '18 - 20 November 2026',
+      jp: Number(previewEvent?.jp) || 2,
+      lokasi: previewEvent?.location || 'BPMP Provinsi Sulawesi Tenggara',
       issuedAt: new Date().toISOString()
     };
 
@@ -1934,9 +2026,6 @@ app.post('/api/admin/issue-certificates', async (req, res) => {
   const event = await db.getEventById(eventId);
   if (!event) return res.status(404).json({ success: false, message: 'Data kegiatan tidak ditemukan.' });
 
-  const year = new Date().getFullYear();
-  let nextSeq = await db.getNextCertificateSequence(year);
-
   const issuedList = [];
   const skippedList = [];
 
@@ -1958,9 +2047,9 @@ app.post('/api/admin/issue-certificates', async (req, res) => {
       continue;
     }
 
-    // Penomoran sekuensial unik bebas tabrakan saat bulk (Poin 6)
-    const certNumber = `${String(nextSeq).padStart(4, '0')}/C6.26/Sertifikat/KP.04.00/${year}`;
-    nextSeq++;
+    // Penomoran sekuensial unik per kegiatan (mendukung format & nomor awal kustom)
+    const gen = await db.generateNextCertificateNumberForEvent(event);
+    const certNumber = gen.certNumber;
 
     // Token acak unik untuk QR & URL publik (Poin 5)
     const certToken = crypto.randomBytes(16).toString('hex');
@@ -2083,35 +2172,93 @@ app.delete('/api/event/template', async (req, res) => {
   res.json({ success: true, message: 'Template kustom berhasil dihapus. Event kembali menggunakan desain piagam standar resmi.' });
 });
 
+app.get('/api/events/:id/next-certificate-number', async (req, res) => {
+  try {
+    const ev = await db.getEventById(req.params.id);
+    if (!ev) return res.status(404).json({ success: false, message: 'Kegiatan tidak ditemukan.' });
+    const gen = await db.generateNextCertificateNumberForEvent(ev);
+    res.json({ success: true, ...gen });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.post('/api/event/cert-settings', async (req, res) => {
-  const { eventId, prefix, nomorYRatio, namaYRatio, namaFontSize, nomorFontSize, showUnderline } = req.body;
-  const targetEventId = eventId;
+  try {
+    const admin = getAdminFromToken(req.headers.authorization, req.headers.cookie);
+    const role = String(admin?.peran || admin?.role || '').toLowerCase();
+    if (!admin || !['superadmin', 'admin', 'kepegawaian'].includes(role)) {
+      return res.status(403).json({ success: false, message: 'Autentikasi Admin Kepegawaian diperlukan.' });
+    }
 
-  const parseRatio = (v, def) => {
-    if (v === undefined || v === null || v === '') return def;
-    const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : Number(v);
-    if (isNaN(n)) return def;
-    const normalized = n > 1 ? n / 100 : n;
-    return Math.max(0.05, Math.min(0.95, normalized));
-  };
+    const { eventId, prefix, numberFormat, startNumber, nomorYRatio, namaYRatio, namaFontSize, nomorFontSize, showUnderline } = req.body || {};
+    const activeFallback = await db.getActiveEvent();
+    const targetEventId = eventId || activeFallback?.id;
+    if (!targetEventId) {
+      return res.status(400).json({ success: false, message: 'ID kegiatan tidak ditemukan.' });
+    }
 
-  const certSettings = {
-    prefix: (prefix || '800.1.3/SERT-LPTI/2026').trim(),
-    nomorYRatio: parseRatio(nomorYRatio, 0.72),
-    namaYRatio: parseRatio(namaYRatio, 0.50),
-    namaFontSize: Math.max(14, Math.min(48, parseInt(namaFontSize, 10) || 26)),
-    nomorFontSize: Math.max(8, Math.min(24, parseInt(nomorFontSize, 10) || 11)),
-    showUnderline: showUnderline !== false
-  };
+    const existingEv = await db.getEventById(targetEventId);
+    if (!existingEv) {
+      return res.status(404).json({ success: false, message: 'Data kegiatan tidak ditemukan.' });
+    }
+    const prev = existingEv.certSettings || {};
 
-  const updated = await db.updateEventCertSettings(targetEventId, certSettings);
+    const parseRatio = (v, def) => {
+      if (v === undefined || v === null || v === '') return def;
+      const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : Number(v);
+      if (isNaN(n)) return def;
+      const normalized = n > 1 ? n / 100 : n;
+      return Math.max(0.05, Math.min(0.95, normalized));
+    };
 
-  res.json({
-    success: true,
-    message: 'Pengaturan penomoran & tata letak teks sertifikat berhasil disimpan!',
-    certSettings: certSettings,
-    event: updated
-  });
+    const nextStart = startNumber !== undefined && startNumber !== ''
+      ? Math.max(1, parseInt(startNumber, 10) || 1)
+      : (parseInt(prev.startNumber, 10) || 1);
+
+    const nextFormat = numberFormat !== undefined
+      ? db.normalizeCertificateNumberFormat(numberFormat)
+      : db.normalizeCertificateNumberFormat(prev.numberFormat);
+
+    const certSettings = {
+      ...prev,
+      prefix: prefix !== undefined ? String(prefix).trim() : (prev.prefix || '800.1.3/SERT-LPTI/2026'),
+      numberFormat: nextFormat,
+      startNumber: nextStart,
+      nomorYRatio: parseRatio(nomorYRatio, prev.nomorYRatio || 0.72),
+      namaYRatio: parseRatio(namaYRatio, prev.namaYRatio || 0.50),
+      namaFontSize: Math.max(14, Math.min(48, parseInt(namaFontSize || prev.namaFontSize, 10) || 26)),
+      nomorFontSize: Math.max(8, Math.min(24, parseInt(nomorFontSize || prev.nomorFontSize, 10) || 11)),
+      showUnderline: showUnderline !== undefined ? (showUnderline !== false && showUnderline !== 'false') : (prev.showUnderline !== false)
+    };
+
+    const updated = await db.updateEventCertSettings(targetEventId, certSettings);
+    const nextPreview = await db.generateNextCertificateNumberForEvent(updated);
+    const allEvents = await db.getAllEvents();
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: admin.username || 'admin',
+        aktor_nama: admin.name || 'Bagian Kepegawaian',
+        aksi: 'atur_penomoran_sertifikat',
+        target: String(targetEventId),
+        keterangan: `Mengatur penomoran sertifikat kegiatan "${existingEv.title}": format="${nextFormat}", mulai=${nextStart} (berikutnya: ${nextPreview.certNumber}).`,
+        ip: clientIp
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Pengaturan penomoran sertifikat berhasil disimpan! Nomor terbit berikutnya: ${nextPreview.certNumber}`,
+      certSettings,
+      nextCertificateNumber: nextPreview.certNumber,
+      event: updated,
+      events: allEvents
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal menyimpan pengaturan sertifikat: ' + err.message });
+  }
 });
 
 // Streaming Preview Contoh Sertifikat PDF
@@ -2614,9 +2761,8 @@ app.post('/api/employees/:id/verify-lpti', async (req, res) => {
     // Generate nomor sertifikat jika belum ada
     let certNumber = employee.certificate?.number;
     if (!certNumber) {
-      const year = new Date().getFullYear();
-      const nextSeq = await db.getNextCertificateSequence(year);
-      certNumber = `${String(nextSeq).padStart(4, '0')}/C6.26/Sertifikat/KP.04.00/${year}`;
+      const gen = await db.generateNextCertificateNumberForEvent(event);
+      certNumber = gen.certNumber;
     }
 
     const result = await db.approveLpti(
@@ -2879,6 +3025,7 @@ app.get('/api/employees/:id/certificate', async (req, res) => {
       verifyUrl: verifyUrl,
       cryptoHash: certCrypto.sha256Digest,
       cryptoSignature: certCrypto.signatureHex,
+      keyVersion: certCrypto.keyVersion || getActiveKeyVersion(),
       pdfDownloadUrl: `/api/employees/${employee.nip || employee.id}/certificate.pdf?download=true`,
       pdfPreviewUrl: `/api/employees/${employee.nip || employee.id}/certificate.pdf`,
       template: event.certificateTemplate || null,
@@ -3155,6 +3302,7 @@ app.get('/api/verify-certificate-data/:query', checkVerifyRateLimit, async (req,
       verifierTitle: dbCert.verifier_title || 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
       status: isRevoked ? 'revoked' : 'valid',
       isDummy: isDummy,
+      keyVersion: dbCert.key_version || 'v1',
       cryptoHash: dbCert.crypto_hash,
       cryptoSignature: dbCert.crypto_signature
     };
@@ -3283,8 +3431,19 @@ app.post('/api/reset-data', async (req, res) => {
 
   await db.resetTestingData();
 
-  // Tulis rekam jejak ke audit_log
+  // Tulis rekam jejak ke audit_log & aktivitas_log
   try {
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: admin.username || 'superadmin',
+        aktor_nama: admin.name || 'Superadmin',
+        aksi: 'reset_data_testing',
+        target: 'all',
+        keterangan: 'Membersihkan seluruh data kehadiran, sertifikat, LPTI, dan status uji coba.',
+        ip: clientIp
+      });
+    }
     const multiEventService = req.app.get('multiEventService');
     if (multiEventService && multiEventService.db) {
       multiEventService.db.prepare(`
@@ -3415,11 +3574,188 @@ app.get('/api/superadmin/summary', requireSuperAdminMiddleware, async (req, res)
         activeEventsCount: metrics.activeEventsCount,
         activeEvent,
         totalAdmins: admins.length,
-        isCloudConnected: metrics.isAvailable
+        isCloudConnected: metrics.isAvailable,
+        sessionPolicy: getSessionPolicy(),
+        activeKeyVersion: getActiveKeyVersion()
       }
     });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Gagal memuat ringkasan superadmin: ' + err.message });
+  }
+});
+
+// 1b. Daftar Sertifikat Terpusat Lintas Kegiatan (Terbit & Dicabut) khusus Superadmin
+app.get('/api/superadmin/certificates', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const { status = 'all', eventId = 'all', q = '', includeDummy = 'false' } = req.query || {};
+    const result = await db.getUnifiedCertificates({
+      status,
+      eventId,
+      search: q,
+      includeDummy: includeDummy === 'true' || includeDummy === '1'
+    });
+    const events = await db.getAllEvents();
+    res.json({
+      success: true,
+      certificates: result.certificates,
+      counts: result.counts,
+      byKeyVersion: result.byKeyVersion,
+      events
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memuat daftar sertifikat terpusat: ' + err.message });
+  }
+});
+
+app.post('/api/superadmin/certificates/:id/revoke', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const cleanReason = String(req.body?.reason || '').trim();
+    if (cleanReason.length < 5) {
+      return res.status(400).json({ success: false, message: 'Alasan pencabutan wajib diisi minimal 5 karakter.' });
+    }
+    const actor = req.admin?.username || 'superadmin';
+    const revoked = await db.revokeUnifiedCertificate({
+      id: req.params.id,
+      reason: cleanReason,
+      actor
+    });
+    if (!revoked) {
+      return res.status(404).json({ success: false, message: 'Sertifikat tidak ditemukan dalam pangkalan data.' });
+    }
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: actor,
+        aktor_nama: req.admin?.name || 'Superadmin',
+        aksi: 'cabut_sertifikat',
+        target: `${revoked.certificateNumber} (${revoked.id})`,
+        keterangan: `Mencabut sertifikat a.n. ${revoked.name}. Alasan: ${cleanReason}`,
+        ip: clientIp
+      });
+    }
+    if (multiEventService && typeof multiEventService.recordAuditLog === 'function') {
+      await multiEventService.recordAuditLog({
+        userId: actor,
+        aksi: 'CABUT_SERTIFIKAT',
+        entitas: 'certificates',
+        entitasId: revoked.id,
+        sebelum: { nomor: revoked.certificateNumber, status: 'valid' },
+        sesudah: { nomor: revoked.certificateNumber, status: 'revoked', alasan_cabut: cleanReason, dicabut_at: revoked.revokedAt },
+        ipAddress: clientIp
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Sertifikat ${revoked.certificateNumber} berhasil dicabut.`,
+      certificate: revoked
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal mencabut sertifikat: ' + err.message });
+  }
+});
+
+// 1c. Keamanan Kriptografi ECDSA P-256 (Status Kunci, Key Versioning & Rotasi, Cadangan Terproteksi)
+app.get('/api/superadmin/crypto/status', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const keystore = getKeystoreStatus();
+    const certSummary = typeof db.getUnifiedCertificates === 'function'
+      ? await db.getUnifiedCertificates({ includeDummy: false })
+      : { byKeyVersion: {}, counts: { total: 0, valid: 0, revoked: 0 } };
+    res.json({
+      success: true,
+      keystore,
+      certCountsByVersion: certSummary.byKeyVersion || {},
+      certificateCounts: certSummary.counts || { total: 0, valid: 0, revoked: 0 }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memuat status kunci ECDSA: ' + err.message });
+  }
+});
+
+app.post('/api/superadmin/crypto/rotate-key', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const rotation = rotateEcdsaKey();
+    const keystore = getKeystoreStatus();
+    const actor = req.admin?.username || 'superadmin';
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: actor,
+        aktor_nama: req.admin?.name || 'Superadmin',
+        aksi: 'rotasi_kunci_ecdsa',
+        target: `${rotation.previousVersion} -> ${rotation.newVersion}`,
+        keterangan: `Rotasi pasangan kunci ECDSA P-256 ke versi ${rotation.newVersion}. Kunci ${rotation.previousVersion} diarsipkan untuk verifikasi QR historis.`,
+        ip: clientIp
+      });
+    }
+    if (multiEventService && typeof multiEventService.recordAuditLog === 'function') {
+      await multiEventService.recordAuditLog({
+        userId: actor,
+        aksi: 'ROTASI_KUNCI_ECDSA',
+        entitas: 'keystore',
+        entitasId: rotation.newVersion,
+        sebelum: { activeVersion: rotation.previousVersion },
+        sesudah: { activeVersion: rotation.newVersion, fingerprintSha256: rotation.fingerprintSha256 },
+        ipAddress: clientIp
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Rotasi kunci berhasil! Kunci aktif sekarang ${rotation.newVersion}; sertifikat lama (${rotation.previousVersion}) tetap terverifikasi.`,
+      rotation,
+      keystore
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal merotasi kunci ECDSA: ' + err.message });
+  }
+});
+
+app.post('/api/superadmin/crypto/backup', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const passphrase = String(req.body?.passphrase || '');
+    if (passphrase.length < 10) {
+      return res.status(400).json({ success: false, message: 'Kata sandi pelindung cadangan minimal harus 10 karakter.' });
+    }
+    const backup = exportProtectedKeyBackup(passphrase);
+    const actor = req.admin?.username || 'superadmin';
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: actor,
+        aktor_nama: req.admin?.name || 'Superadmin',
+        aksi: 'cadangan_kunci_ecdsa',
+        target: `active=${backup.metadata.activeVersion} (${backup.metadata.totalVersions} versi)`,
+        keterangan: `Mengunduh cadangan terenkripsi AES-256-GCM pasangan kunci ECDSA P-256.`,
+        ip: clientIp
+      });
+    }
+
+    res.json({
+      success: true,
+      filename: `BPMP_ECDSA_KEYSTORE_BACKUP_${new Date().toISOString().slice(0, 10)}.enc.json`,
+      backup
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/superadmin/crypto/verify-backup', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const { backup, passphrase } = req.body || {};
+    const verification = verifyProtectedKeyBackup(backup, passphrase);
+    res.json({
+      success: true,
+      message: `Cadangan terverifikasi utuh! Berisi ${verification.totalVersions} versi kunci (aktif: ${verification.activeVersion}).`,
+      verification
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
   }
 });
 
@@ -3714,11 +4050,68 @@ app.delete('/api/admins/:id', requireSuperAdminMiddleware, async (req, res) => {
   }
 });
 
-// 4. Hapus Event Pelatihan
+// 4. Hapus Event Pelatihan (Cascade: presensi, sertifikat, token QR, & status pegawai terkait)
 app.delete('/api/events/:id', requireSuperAdminMiddleware, async (req, res) => {
   try {
-    await db.deleteEventById(req.params.id);
-    res.json({ success: true, message: 'Event berhasil dihapus.' });
+    const targetEv = await db.getEventById(req.params.id);
+    const deleted = await db.deleteEventById(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Agenda kegiatan tidak ditemukan.' });
+    }
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: req.admin?.username || 'superadmin',
+        aktor_nama: req.admin?.name || 'Superadmin',
+        aksi: 'hapus_kegiatan',
+        target: String(req.params.id),
+        keterangan: `Menghapus kegiatan "${targetEv?.title || req.params.id}" beserta riwayat kehadiran & sertifikat terkait.`,
+        ip: clientIp
+      });
+    }
+    res.json({ success: true, message: 'Event beserta data kehadiran & sertifikat terkait berhasil dihapus.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 4B. Daftar & Hapus Massal Kegiatan yang Sudah Memiliki Kehadiran atau Sertifikat (Khusus Superadmin)
+app.get('/api/superadmin/events/with-data', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const events = await db.getEventsWithUsageCounts();
+    const withData = events.filter(e => e.hasData);
+    res.json({
+      success: true,
+      events,
+      withDataCount: withData.length,
+      withData
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/superadmin/events/cleanup-with-data', requireSuperAdminMiddleware, async (req, res) => {
+  try {
+    const result = await db.deleteEventsWithAttendanceOrCertificates();
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (typeof db.recordActivityLog === 'function') {
+      await db.recordActivityLog({
+        aktor_id: req.admin?.username || 'superadmin',
+        aktor_nama: req.admin?.name || 'Superadmin',
+        aksi: 'hapus_kegiatan_berisi_data',
+        target: `${result.deletedCount} kegiatan`,
+        keterangan: `Menghapus ${result.deletedCount} kegiatan yang memiliki kehadiran/sertifikat (${result.attendancesDeleted} presensi, ${result.certificatesDeleted} sertifikat, ${result.employeesReset} status pegawai direset).`,
+        ip: clientIp
+      });
+    }
+    res.json({
+      success: true,
+      message: result.deletedCount > 0
+        ? `${result.deletedCount} kegiatan beserta data kehadiran & sertifikatnya berhasil dihapus.`
+        : 'Tidak ada kegiatan yang memiliki data kehadiran maupun sertifikat.',
+      ...result
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

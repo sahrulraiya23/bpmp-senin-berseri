@@ -63,9 +63,8 @@
 .bpmp-pubnav-logo {
   width: 2.35rem;
   height: 2.35rem;
-  border-radius: 50%;
+  border-radius: 8px;
   background-color: #FFFFFF;
-  border: 1px solid var(--bpmp-border, #C0C0C0);
   padding: 2px;
   object-fit: contain;
   flex-shrink: 0;

@@ -2,23 +2,17 @@
  * Service Worker untuk PWA Senin Berseri - BPMP Prov. Sulawesi Tenggara
  */
 
-const CACHE_NAME = 'senin-berseri-pwa-v3';
+const CACHE_NAME = 'senin-berseri-pwa-v6';
 const STATIC_ASSETS = [
   '/',
   '/pegawai',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
-  '/icons/favicon.png',
-  '/css/azia.min.css',
-  '/azia/css/azia.min.css',
-  '/lib/fontawesome-free/css/all.min.css',
-  '/azia/lib/fontawesome-free/css/all.min.css',
-  '/lib/jquery/jquery.min.js',
-  '/azia/lib/jquery/jquery.min.js',
-  '/lib/bootstrap/js/bootstrap.bundle.min.js',
-  '/azia/lib/bootstrap/js/bootstrap.bundle.min.js'
+  '/manifest.json?v=3',
+  '/icons/tutwurihandayani.png',
+  '/pwa-install.js?v=2.1',
+  '/css/theme-bpmp.css?v=2.2',
+  '/css/tokens.css?v=3.2',
+  '/css/navbar-public.css?v=2.1',
+  '/fonts/atkinson-hyperlegible-next-latin.woff2'
 ];
 
 self.addEventListener('install', (event) => {

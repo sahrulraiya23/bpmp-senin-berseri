@@ -491,7 +491,7 @@ body:not([data-bs-theme="dark"]) .page {
 }
 
 html, body {
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
 }
 
 body.has-admin-sidebar #app-sidebar,

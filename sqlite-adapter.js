@@ -9,6 +9,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const { hashPasswordSync, verifyPassword, generateTempPassword, isBcryptHash } = require('./utils/password');
+const { generateCertId } = require('./cert-crypto');
 
 if (typeof process.loadEnvFile === 'function') {
   try {
@@ -179,7 +180,9 @@ function ensureSchemaAndSeed(db) {
     ['certificates', 'status', "TEXT NOT NULL DEFAULT 'aktif'"],
     ['certificates', 'alasan_cabut', 'TEXT DEFAULT NULL'],
     ['certificates', 'dicabut_at', 'TEXT DEFAULT NULL'],
-    ['certificates', 'updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"]
+    ['certificates', 'key_version', "TEXT DEFAULT 'v1'"],
+    ['certificates', 'updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+    ['sertifikat', 'key_version', "TEXT DEFAULT 'v1'"]
   ];
 
   for (const [tbl, col, def] of alterCols) {
@@ -236,9 +239,9 @@ function seedDefaultsIfEmpty(db) {
     insertAdm.run('admin', hashPasswordSync(admPwd), 'Bagian Kepegawaian BPMP Sultra', 'kepegawaian', 'kepegawaian');
   }
 
-  // 2. Pastikan Event default ada bila tabel events kosong
+  // 2. Pastikan Event default hanya di-seed di mode testing agar produksi tetap bisa 0 kegiatan
   const eventCount = db.prepare('SELECT COUNT(*) AS cnt FROM events').get().cnt;
-  if (eventCount === 0) {
+  if (eventCount === 0 && isTestContext()) {
     const defaultCertSettings = JSON.stringify({
       prefix: '800.1.3/SERT-LPTI/2026',
       nomorYRatio: 0.72,
@@ -414,6 +417,8 @@ function formatEventRow(row) {
   if (!row) return null;
   const defaultCertSettings = {
     prefix: '800.1.3/SERT-LPTI/2026',
+    numberFormat: '{NO}/C6.26/Sertifikat/KP.04.00/{TAHUN}',
+    startNumber: 1,
     nomorYRatio: 0.72,
     namaYRatio: 0.50,
     namaFontSize: 26,
@@ -456,6 +461,7 @@ function formatEventRow(row) {
       ? row.status_manual
       : (schedWin.statusManual || null),
     completedAt: row.completed_at || null,
+    templateId: certSettings.templateId || 'preset-a',
     certificateTemplate: certTemplate,
     certSettings,
     createdAt: row.created_at || null,
@@ -957,7 +963,7 @@ async function approveLpti(pegawaiId, versi, user, clientIp = null, catatan = ''
   const nextVersi = currentVersi + 1;
   const finalCatatan = catatan || 'LPTI disetujui, e-sertifikat diterbitkan';
   const nextJp = (Number(emp.accumulatedJp) || 0) + (parseInt(jp, 10) || 4);
-  const finalCertNumber = certNumber || emp.certificate?.number || `800.1.3/SERT-LPTI/${new Date().getFullYear()}/${emp.nip || Date.now()}`;
+  const finalCertNumber = certNumber || emp.certificate?.number || (await generateNextCertificateNumberForEvent(emp.eventId)).certNumber;
 
   const db = getDb();
   const info = db.prepare(`
@@ -1194,9 +1200,8 @@ async function bulkApproveLpti(employeeIds, admin, clientIp = null, catatan = ''
         continue;
       }
     }
-    const year = new Date().getFullYear();
-    const nextSeq = await getNextCertificateSequence(year);
-    const certNumber = `${String(nextSeq).padStart(4, '0')}/C6.26/Sertifikat/KP.04.00/${year}`;
+    const gen = await generateNextCertificateNumberForEvent(emp.eventId || null);
+    const certNumber = gen.certNumber;
     const res = await approveLpti(emp.id, lpti.versi || 1, admin, clientIp, catatan || 'LPTI disetujui via kurasi bulk approval.', jp, certNumber);
     if (res.success) approvedList.push({ id: emp.id, name: emp.name, certNumber });
     else skippedList.push({ id: emp.id, name: emp.name, reason: res.message || 'Gagal disetujui' });
@@ -1316,6 +1321,7 @@ async function saveEvent(eventData) {
   const mergedCert = {
     ...(existingEv?.certSettings || {}),
     ...(eventData.certSettings || {}),
+    ...(eventData.templateId ? { templateId: String(eventData.templateId).trim() } : {}),
     scheduleWindow: {
       jamMulai: eventData.jamMulai !== undefined ? (eventData.jamMulai || null) : (existingEv?.jamMulai || null),
       jamSelesai: eventData.jamSelesai !== undefined ? (eventData.jamSelesai || null) : (existingEv?.jamSelesai || null),
@@ -1413,10 +1419,211 @@ async function syncEvents(eventsList) {
   return getAllEvents();
 }
 
+function getEventUsageCountsSync(db, ev) {
+  if (!ev) return { attendanceCount: 0, certificateCount: 0 };
+  const evId = String(ev.id);
+  const evTitle = ev.title ? String(ev.title).trim() : null;
+
+  const attRowCount = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM attendances
+    WHERE event_id = ? OR (event_id IS NULL AND ? IS NOT NULL AND event_title = ?)
+  `).get(evId, evTitle, evTitle).cnt || 0;
+
+  const empAttCount = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM employees
+    WHERE attended = 1 AND (event_id = ? OR (? IS NOT NULL AND event_title = ?))
+  `).get(evId, evTitle, evTitle).cnt || 0;
+
+  const certRowCount = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM certificates
+    WHERE event_id = ? OR (event_id IS NULL AND ? IS NOT NULL AND event_title = ?)
+  `).get(evId, evTitle, evTitle).cnt || 0;
+
+  const sertRowCount = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM sertifikat
+    WHERE event_id = ? OR pegawai_id IN (
+      SELECT id FROM employees WHERE event_id = ? OR (? IS NOT NULL AND event_title = ?)
+    )
+  `).get(evId, evId, evTitle, evTitle).cnt || 0;
+
+  const empCertCount = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM employees
+    WHERE certificate_number IS NOT NULL AND TRIM(certificate_number) != ''
+      AND (event_id = ? OR (? IS NOT NULL AND event_title = ?))
+  `).get(evId, evTitle, evTitle).cnt || 0;
+
+  return {
+    attendanceCount: Math.max(attRowCount, empAttCount),
+    certificateCount: Math.max(certRowCount, sertRowCount, empCertCount)
+  };
+}
+
+function deleteEventCascadeSync(db, id) {
+  const cleanId = String(id || '').trim();
+  if (!cleanId) {
+    return { deleted: false, attendancesDeleted: 0, certificatesDeleted: 0, sertifikatDeleted: 0, employeesReset: 0 };
+  }
+
+  const ev = db.prepare('SELECT id, title, jp, active FROM events WHERE id = ? LIMIT 1').get(cleanId);
+  if (!ev) {
+    return { deleted: false, attendancesDeleted: 0, certificatesDeleted: 0, sertifikatDeleted: 0, employeesReset: 0 };
+  }
+
+  const evTitle = ev.title ? String(ev.title).trim() : null;
+  const evJp = Number(ev.jp) || 0;
+  const nowIso = new Date().toISOString();
+
+  const linkedEmps = db.prepare(`
+    SELECT id, nip, certificate_number FROM employees
+    WHERE event_id = ? OR (? IS NOT NULL AND event_title = ?)
+  `).all(cleanId, evTitle, evTitle);
+
+  let certificatesDeleted = 0;
+  let sertifikatDeleted = 0;
+
+  // Hapus sertifikat yang terhubung langsung ke event_id atau event_title
+  certificatesDeleted += db.prepare(`
+    DELETE FROM certificates
+    WHERE event_id = ? OR (event_id IS NULL AND ? IS NOT NULL AND event_title = ?)
+  `).run(cleanId, evTitle, evTitle).changes || 0;
+
+  sertifikatDeleted += db.prepare('DELETE FROM sertifikat WHERE event_id = ?').run(cleanId).changes || 0;
+
+  // Hapus sertifikat dari pegawai yang mengikuti event ini (termasuk jika event_id pada sertifikat berbeda/null)
+  for (const emp of linkedEmps) {
+    if (emp.certificate_number && emp.nip) {
+      certificatesDeleted += db.prepare(
+        'DELETE FROM certificates WHERE certificate_number = ? AND nip = ?'
+      ).run(String(emp.certificate_number).trim(), String(emp.nip).trim()).changes || 0;
+    }
+    sertifikatDeleted += db.prepare(
+      'DELETE FROM sertifikat WHERE pegawai_id = ? OR pegawai_id = ?'
+    ).run(String(emp.id), String(emp.nip || '')).changes || 0;
+  }
+
+  const attendancesDeleted = db.prepare(`
+    DELETE FROM attendances
+    WHERE event_id = ? OR (event_id IS NULL AND ? IS NOT NULL AND event_title = ?)
+  `).run(cleanId, evTitle, evTitle).changes || 0;
+
+  db.prepare('DELETE FROM qr_tokens WHERE event_id = ?').run(cleanId);
+
+  const employeesReset = db.prepare(`
+    UPDATE employees SET
+      event_id = NULL,
+      event_title = NULL,
+      attended = 0,
+      attended_at = NULL,
+      accumulated_jp = CASE WHEN attended = 1 THEN MAX(0, COALESCE(accumulated_jp, 0) - ?) ELSE COALESCE(accumulated_jp, 0) END,
+      lpti_status = 'none',
+      lpti_file_name = NULL,
+      lpti_file_original_name = NULL,
+      lpti_file_path = NULL,
+      lpti_file_size = NULL,
+      lpti_file_data = NULL,
+      lpti_uploaded_at = NULL,
+      lpti_revision_note = NULL,
+      lpti_catatan = NULL,
+      diklaim_oleh = NULL,
+      diklaim_pada = NULL,
+      diklaim_sampai = NULL,
+      diputuskan_oleh = NULL,
+      diputuskan_nama = NULL,
+      diputuskan_pada = NULL,
+      certificate_number = NULL,
+      certificate_issued_at = NULL,
+      attendance_photo_url = NULL,
+      updated_at = ?
+    WHERE event_id = ? OR (? IS NOT NULL AND event_title = ?)
+  `).run(evJp, nowIso, cleanId, evTitle, evTitle).changes || 0;
+
+  const evInfo = db.prepare('DELETE FROM events WHERE id = ?').run(cleanId);
+
+  return {
+    deleted: (evInfo.changes || 0) > 0,
+    id: ev.id,
+    title: ev.title,
+    attendancesDeleted,
+    certificatesDeleted,
+    sertifikatDeleted,
+    employeesReset
+  };
+}
+
 async function deleteEventById(id) {
   const db = getDb();
-  const info = db.prepare('DELETE FROM events WHERE id = ?').run(String(id));
-  return info.changes > 0;
+  const tx = db.transaction((targetId) => deleteEventCascadeSync(db, targetId));
+  const res = tx(id);
+  return Boolean(res.deleted);
+}
+
+async function getEventsWithUsageCounts() {
+  const db = getDb();
+  const events = db.prepare('SELECT id, title, jp, category, schedule, location, organizer, active, status FROM events ORDER BY created_at DESC').all();
+  return events.map(ev => {
+    const usage = getEventUsageCountsSync(db, ev);
+    return {
+      ...formatEventRow(ev),
+      attendanceCount: usage.attendanceCount,
+      certificateCount: usage.certificateCount,
+      hasData: usage.attendanceCount > 0 || usage.certificateCount > 0
+    };
+  });
+}
+
+async function deleteEventsWithAttendanceOrCertificates() {
+  const db = getDb();
+  const tx = db.transaction(() => {
+    const events = db.prepare('SELECT id, title, jp, active, status FROM events ORDER BY created_at DESC').all();
+    const deletedEvents = [];
+    let attendancesDeleted = 0;
+    let certificatesDeleted = 0;
+    let sertifikatDeleted = 0;
+    let employeesReset = 0;
+
+    for (const ev of events) {
+      const usage = getEventUsageCountsSync(db, ev);
+      if (usage.attendanceCount > 0 || usage.certificateCount > 0) {
+        const res = deleteEventCascadeSync(db, ev.id);
+        if (res.deleted) {
+          deletedEvents.push({
+            id: ev.id,
+            title: ev.title,
+            attendanceCount: usage.attendanceCount,
+            certificateCount: usage.certificateCount
+          });
+          attendancesDeleted += res.attendancesDeleted;
+          certificatesDeleted += res.certificatesDeleted;
+          sertifikatDeleted += res.sertifikatDeleted;
+          employeesReset += res.employeesReset;
+        }
+      }
+    }
+
+    // Pastikan jika masih ada kegiatan tersisa tetapi tidak ada yang aktif, kegiatan non-selesai terbaru tetap aktif
+    const activeLeft = db.prepare('SELECT COUNT(*) AS cnt FROM events WHERE active = 1').get().cnt || 0;
+    if (activeLeft === 0) {
+      const candidate = db.prepare(
+        "SELECT id FROM events WHERE status != 'completed' ORDER BY created_at DESC LIMIT 1"
+      ).get() || db.prepare('SELECT id FROM events ORDER BY created_at DESC LIMIT 1').get();
+      if (candidate) {
+        db.prepare("UPDATE events SET active = 1, status = 'active', updated_at = ? WHERE id = ?").run(
+          new Date().toISOString(),
+          candidate.id
+        );
+      }
+    }
+
+    return {
+      deletedCount: deletedEvents.length,
+      deletedEvents,
+      attendancesDeleted,
+      certificatesDeleted,
+      sertifikatDeleted,
+      employeesReset
+    };
+  });
+  return tx();
 }
 
 async function toggleActiveEventStatus(id) {
@@ -1436,13 +1643,35 @@ async function updateEventTemplate(id, templateData) {
 }
 
 async function updateEventCertSettings(id, certSettings) {
+  const existingEv = await getEventById(id);
+  const merged = {
+    ...(existingEv?.certSettings || {}),
+    ...(certSettings || {})
+  };
   const db = getDb();
   db.prepare('UPDATE events SET cert_settings = ?, updated_at = ? WHERE id = ?').run(
-    JSON.stringify(certSettings),
+    JSON.stringify(merged),
     new Date().toISOString(),
     String(id)
   );
   return getEventById(id);
+}
+
+async function updateEventTemplateId(id, templateId) {
+  const ev = await getEventById(id);
+  if (!ev) return null;
+  const cleanTpl = String(templateId || 'preset-a').trim() || 'preset-a';
+  const nextCertSettings = {
+    ...(ev.certSettings || {}),
+    templateId: cleanTpl
+  };
+  const db = getDb();
+  db.prepare('UPDATE events SET cert_settings = ?, updated_at = ? WHERE id = ?').run(
+    JSON.stringify(nextCertSettings),
+    new Date().toISOString(),
+    String(ev.id)
+  );
+  return getEventById(ev.id);
 }
 
 // ==============================================================
@@ -1895,6 +2124,8 @@ function formatCertificateRow(row) {
     ...row,
     is_dummy: Boolean(row.is_dummy),
     isDummy: Boolean(row.is_dummy),
+    key_version: row.key_version || 'v1',
+    keyVersion: row.key_version || 'v1',
     revoked_at: row.dicabut_at || null,
     revocation_reason: row.alasan_cabut || null
   };
@@ -1908,12 +2139,13 @@ async function saveCertificate(certData) {
   const isDummy = Boolean(certData.isDummy || certData.is_dummy) ? 1 : 0;
   const dicabutAt = certData.dicabut_at || certData.revoked_at || certData.revokedAt || null;
   const alasanCabut = certData.alasan_cabut || certData.revocation_reason || certData.revocationReason || null;
+  const keyVersion = certData.keyVersion || certData.key_version || 'v1';
   db.prepare(`
     INSERT INTO certificates (
       id, certificate_number, employee_id, nip, name, event_id, event_title,
       issued_at, verifier, verifier_title, pdf_url, crypto_hash, crypto_signature,
-      is_dummy, status, alasan_cabut, dicabut_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      is_dummy, status, alasan_cabut, dicabut_at, key_version, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       certificate_number = excluded.certificate_number,
       event_title = excluded.event_title,
@@ -1927,6 +2159,7 @@ async function saveCertificate(certData) {
       status = excluded.status,
       alasan_cabut = COALESCE(excluded.alasan_cabut, alasan_cabut),
       dicabut_at = COALESCE(excluded.dicabut_at, dicabut_at),
+      key_version = COALESCE(excluded.key_version, key_version),
       updated_at = excluded.updated_at
   `).run(
     id,
@@ -1946,6 +2179,7 @@ async function saveCertificate(certData) {
     certData.status || 'aktif',
     alasanCabut,
     dicabutAt,
+    keyVersion,
     nowIso,
     nowIso
   );
@@ -2056,10 +2290,349 @@ async function getCertificatesByEmployeeId(pegawaiId) {
 
 async function revokeCertificate(idOrToken, reason = 'Koreksi Data / Terbit Ulang') {
   const db = getDb();
+  const nowIso = new Date().toISOString();
+  const clean = String(idOrToken || '').trim();
   db.prepare(`
-    UPDATE sertifikat SET status = 'revoked', revoked_at = ?, revocation_reason = ? WHERE id = ? OR token = ?
-  `).run(new Date().toISOString(), reason, idOrToken, idOrToken);
+    UPDATE sertifikat SET status = 'revoked', revoked_at = ?, revocation_reason = ? WHERE id = ? OR token = ? OR nomor = ?
+  `).run(nowIso, reason, clean, clean, clean);
+  db.prepare(`
+    UPDATE certificates SET status = 'revoked', dicabut_at = ?, alasan_cabut = ?, updated_at = ? WHERE id = ? OR certificate_number = ?
+  `).run(nowIso, reason, nowIso, clean, clean);
   return true;
+}
+
+function normalizeCertStatus(rawStatus) {
+  const s = String(rawStatus || '').toLowerCase().trim();
+  if (s === 'revoked' || s === 'dicabut') return 'revoked';
+  return 'valid';
+}
+
+async function getUnifiedCertificates(filters = {}) {
+  const db = getDb();
+  const includeDummy = Boolean(filters.includeDummy);
+  const statusFilter = String(filters.status || 'all').toLowerCase();
+  const eventFilter = String(filters.eventId || 'all').trim();
+  const search = String(filters.search || '').toLowerCase().trim();
+
+  const eventsList = db.prepare('SELECT id, title, jp, schedule FROM events').all();
+  const eventMap = new Map(eventsList.map(ev => [String(ev.id), ev]));
+
+  const unifiedMap = new Map();
+  const seenNumbers = new Set();
+
+  // 1. Dari tabel certificates (termasuk yang aktif & yang dicabut)
+  const certRows = db.prepare('SELECT * FROM certificates ORDER BY issued_at DESC').all();
+  for (const row of certRows) {
+    const isDummy = Boolean(row.is_dummy || String(row.id || '').startsWith('TEST'));
+    if (!includeDummy && isDummy) continue;
+
+    const ev = row.event_id ? eventMap.get(String(row.event_id)) : null;
+    const item = {
+      id: row.id,
+      certificateNumber: row.certificate_number,
+      employeeId: row.employee_id,
+      nip: row.nip || '',
+      name: row.name || '-',
+      eventId: row.event_id || null,
+      eventTitle: row.event_title || ev?.title || 'Kegiatan Pelatihan BPMP Sultra',
+      eventJp: Number(ev?.jp) || 2,
+      issuedAt: row.issued_at,
+      verifier: row.verifier || 'Junaiddin Pagala, ST, M.T.',
+      verifierTitle: row.verifier_title || 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
+      status: normalizeCertStatus(row.status),
+      revocationReason: row.alasan_cabut || null,
+      revokedAt: row.dicabut_at || null,
+      keyVersion: row.key_version || 'v1',
+      cryptoHash: row.crypto_hash || null,
+      hasCryptoSignature: Boolean(row.crypto_signature),
+      isDummy,
+      source: 'certificates'
+    };
+    unifiedMap.set(String(item.id), item);
+    if (item.certificateNumber) seenNumbers.add(String(item.certificateNumber).trim());
+  }
+
+  // 2. Dari tabel sertifikat (jika belum tercakup di certificates)
+  try {
+    const sertRows = db.prepare(`
+      SELECT s.*, e.nip AS emp_nip, e.name AS emp_name, e.event_id AS emp_event_id, e.event_title AS emp_event_title
+      FROM sertifikat s
+      LEFT JOIN employees e ON e.id = s.pegawai_id OR e.nip = s.pegawai_id
+      ORDER BY s.issued_at DESC
+    `).all();
+    for (const s of sertRows) {
+      const certNo = String(s.nomor || '').trim();
+      const certId = s.token || s.id || (certNo && s.emp_nip ? generateCertId(certNo, s.emp_nip) : null);
+      if (!certId) continue;
+      if (unifiedMap.has(String(certId)) || (certNo && seenNumbers.has(certNo))) continue;
+
+      const ev = s.emp_event_id ? eventMap.get(String(s.emp_event_id)) : null;
+      unifiedMap.set(String(certId), {
+        id: certId,
+        certificateNumber: certNo || certId,
+        employeeId: s.pegawai_id,
+        nip: s.emp_nip || '',
+        name: s.emp_name || '-',
+        eventId: s.emp_event_id || null,
+        eventTitle: s.emp_event_title || ev?.title || 'Kegiatan Pelatihan BPMP Sultra',
+        eventJp: Number(ev?.jp) || 2,
+        issuedAt: s.issued_at,
+        verifier: 'Junaiddin Pagala, ST, M.T.',
+        verifierTitle: 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
+        status: normalizeCertStatus(s.status),
+        revocationReason: s.revocation_reason || null,
+        revokedAt: s.revoked_at || null,
+        keyVersion: s.key_version || 'v1',
+        cryptoHash: s.crypto_hash || null,
+        hasCryptoSignature: Boolean(s.crypto_signature),
+        isDummy: false,
+        source: 'sertifikat'
+      });
+      if (certNo) seenNumbers.add(certNo);
+    }
+  } catch (_) {}
+
+  // 3. Dari tabel employees yang sudah memiliki certificate_number tapi belum diindeks di certificates
+  const empCertRows = db.prepare(`
+    SELECT id, nip, name, event_id, event_title, certificate_number, certificate_issued_at,
+           certificate_verifier, certificate_verifier_title
+    FROM employees
+    WHERE certificate_number IS NOT NULL AND TRIM(certificate_number) != ''
+  `).all();
+  for (const emp of empCertRows) {
+    const certNo = String(emp.certificate_number).trim();
+    if (seenNumbers.has(certNo)) continue;
+    const certId = generateCertId(certNo, emp.nip);
+    if (unifiedMap.has(String(certId))) continue;
+
+    const ev = emp.event_id ? eventMap.get(String(emp.event_id)) : null;
+    unifiedMap.set(String(certId), {
+      id: certId,
+      certificateNumber: certNo,
+      employeeId: emp.id,
+      nip: emp.nip || '',
+      name: emp.name || '-',
+      eventId: emp.event_id || null,
+      eventTitle: emp.event_title || ev?.title || 'Kegiatan Pelatihan BPMP Sultra',
+      eventJp: Number(ev?.jp) || 2,
+      issuedAt: emp.certificate_issued_at || new Date().toISOString(),
+      verifier: emp.certificate_verifier || 'Junaiddin Pagala, ST, M.T.',
+      verifierTitle: emp.certificate_verifier_title || 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
+      status: 'valid',
+      revocationReason: null,
+      revokedAt: null,
+      keyVersion: 'v1',
+      cryptoHash: null,
+      hasCryptoSignature: false,
+      isDummy: false,
+      source: 'employees'
+    });
+    seenNumbers.add(certNo);
+  }
+
+  const allItems = Array.from(unifiedMap.values()).sort((a, b) => {
+    const ta = new Date(a.issuedAt || 0).getTime() || 0;
+    const tb = new Date(b.issuedAt || 0).getTime() || 0;
+    return tb - ta;
+  });
+
+  const counts = {
+    total: allItems.length,
+    valid: allItems.filter(c => c.status === 'valid').length,
+    revoked: allItems.filter(c => c.status === 'revoked').length
+  };
+  const byKeyVersion = {};
+  for (const item of allItems) {
+    const kv = item.keyVersion || 'v1';
+    byKeyVersion[kv] = (byKeyVersion[kv] || 0) + 1;
+  }
+
+  const filtered = allItems.filter(item => {
+    if (statusFilter === 'valid' || statusFilter === 'aktif') {
+      if (item.status !== 'valid') return false;
+    } else if (statusFilter === 'revoked' || statusFilter === 'dicabut') {
+      if (item.status !== 'revoked') return false;
+    }
+    if (eventFilter && eventFilter !== 'all') {
+      if (String(item.eventId || '') !== eventFilter) return false;
+    }
+    if (search) {
+      const hay = `${item.id} ${item.certificateNumber} ${item.name} ${item.nip} ${item.eventTitle} ${item.revocationReason || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  return {
+    certificates: filtered,
+    counts,
+    byKeyVersion
+  };
+}
+
+async function revokeUnifiedCertificate({ id, reason, actor = 'superadmin' }) {
+  const cleanId = String(id || '').trim();
+  const cleanReason = String(reason || '').trim();
+  if (!cleanId) throw new Error('ID atau nomor sertifikat wajib diisi.');
+  if (!cleanReason) throw new Error('Alasan pencabutan wajib diisi.');
+
+  const db = getDb();
+  const nowIso = new Date().toISOString();
+
+  // Cari di seluruh sumber sertifikat
+  const { certificates } = await getUnifiedCertificates({ includeDummy: true });
+  const target = certificates.find(c =>
+    String(c.id).toUpperCase() === cleanId.toUpperCase() ||
+    String(c.certificateNumber).toUpperCase() === cleanId.toUpperCase()
+  );
+  if (!target) return null;
+
+  const existingRow = db.prepare('SELECT id FROM certificates WHERE id = ? LIMIT 1').get(target.id);
+  if (existingRow) {
+    db.prepare(`
+      UPDATE certificates
+      SET status = 'revoked', alasan_cabut = ?, dicabut_at = ?, updated_at = ?
+      WHERE id = ?
+    `).run(cleanReason, nowIso, nowIso, target.id);
+  } else {
+    await saveCertificate({
+      id: target.id,
+      number: target.certificateNumber,
+      employeeId: target.employeeId,
+      nip: target.nip,
+      name: target.name,
+      eventId: target.eventId,
+      eventTitle: target.eventTitle,
+      issuedAt: target.issuedAt,
+      verifier: target.verifier,
+      verifierTitle: target.verifierTitle,
+      cryptoHash: target.cryptoHash,
+      isDummy: target.isDummy,
+      status: 'revoked',
+      alasan_cabut: cleanReason,
+      dicabut_at: nowIso,
+      keyVersion: target.keyVersion || 'v1'
+    });
+  }
+
+  db.prepare(`
+    UPDATE sertifikat
+    SET status = 'revoked', revoked_at = ?, revocation_reason = ?
+    WHERE id = ? OR token = ? OR nomor = ?
+  `).run(nowIso, cleanReason, target.id, target.id, target.certificateNumber);
+
+  return {
+    ...target,
+    status: 'revoked',
+    revocationReason: cleanReason,
+    revokedAt: nowIso,
+    revokedBy: actor
+  };
+}
+
+const DEFAULT_CERT_NUMBER_FORMAT = '{NO}/C6.26/Sertifikat/KP.04.00/{TAHUN}';
+const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+function normalizeCertificateNumberFormat(rawFormat) {
+  const clean = String(rawFormat || '').trim();
+  if (!clean) return DEFAULT_CERT_NUMBER_FORMAT;
+  if (/\{NO\}/i.test(clean)) {
+    return clean.replace(/\{NO\}/gi, '{NO}')
+      .replace(/\{TAHUN\}/gi, '{TAHUN}')
+      .replace(/\{BULAN_ROMAWI\}/gi, '{BULAN_ROMAWI}')
+      .replace(/\{BULAN\}/gi, '{BULAN}');
+  }
+  return clean.startsWith('/') ? `{NO}${clean}` : `{NO}/${clean}`;
+}
+
+function formatCertificateNumber(seq, certSettings = {}, date = new Date()) {
+  const safeSeq = Math.max(1, parseInt(seq, 10) || 1);
+  const padNo = String(safeSeq).padStart(4, '0');
+  const d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+  const year = String(d.getFullYear());
+  const monthIdx = d.getMonth();
+  const month = String(monthIdx + 1).padStart(2, '0');
+  const monthRoman = ROMAN_MONTHS[monthIdx] || 'I';
+  const tpl = normalizeCertificateNumberFormat(certSettings?.numberFormat);
+  return tpl
+    .replace(/\{NO\}/g, padNo)
+    .replace(/\{TAHUN\}/g, year)
+    .replace(/\{BULAN_ROMAWI\}/g, monthRoman)
+    .replace(/\{BULAN\}/g, month);
+}
+
+function buildNumberFormatRegex(numberFormat, date = new Date()) {
+  const d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+  const year = String(d.getFullYear());
+  const tpl = normalizeCertificateNumberFormat(numberFormat);
+  const escaped = tpl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = escaped
+    .replace('\\{NO\\}', '(\\d+)')
+    .replace(/\\\{TAHUN\\\}/g, year)
+    .replace(/\\\{BULAN_ROMAWI\\\}/g, '[IVX]+')
+    .replace(/\\\{BULAN\\\}/g, '\\d{2}');
+  return new RegExp(`^${pattern}$`, 'i');
+}
+
+function isCertificateNumberTakenSync(db, certNumber) {
+  const clean = String(certNumber || '').trim();
+  if (!clean) return false;
+  if (db.prepare('SELECT 1 FROM certificates WHERE certificate_number = ? LIMIT 1').get(clean)) return true;
+  if (db.prepare('SELECT 1 FROM sertifikat WHERE nomor = ? LIMIT 1').get(clean)) return true;
+  if (db.prepare('SELECT 1 FROM employees WHERE certificate_number = ? LIMIT 1').get(clean)) return true;
+  return false;
+}
+
+async function generateNextCertificateNumberForEvent(eventOrId = null, date = new Date()) {
+  const ev = (eventOrId && typeof eventOrId === 'object')
+    ? eventOrId
+    : (eventOrId ? await getEventById(eventOrId) : await getActiveEvent());
+
+  const certSettings = ev?.certSettings || {};
+  const numberFormat = normalizeCertificateNumberFormat(certSettings.numberFormat);
+  const startNumber = Math.max(1, parseInt(certSettings.startNumber, 10) || 1);
+  const matcher = buildNumberFormatRegex(numberFormat, date);
+  const targetEventId = ev?.id ? String(ev.id) : null;
+
+  const db = getDb();
+  let maxSeq = 0;
+
+  const considerRow = (rawNo, rowEventId) => {
+    if (!rawNo) return;
+    const str = String(rawNo).trim();
+    const m = matcher.exec(str);
+    if (m && m[1]) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxSeq) maxSeq = n;
+    } else if (targetEventId && rowEventId && String(rowEventId) === targetEventId) {
+      const p1 = parseInt(str.split('/')[0], 10);
+      if (!isNaN(p1) && p1 > maxSeq) maxSeq = p1;
+    }
+  };
+
+  for (const row of db.prepare('SELECT nomor, event_id FROM sertifikat').all()) {
+    considerRow(row.nomor, row.event_id);
+  }
+  for (const row of db.prepare('SELECT certificate_number, event_id FROM certificates').all()) {
+    considerRow(row.certificate_number, row.event_id);
+  }
+  for (const row of db.prepare("SELECT certificate_number, event_id FROM employees WHERE certificate_number IS NOT NULL AND TRIM(certificate_number) != ''").all()) {
+    considerRow(row.certificate_number, row.event_id);
+  }
+
+  let seq = Math.max(startNumber, maxSeq + 1);
+  let certNumber = formatCertificateNumber(seq, { numberFormat }, date);
+  while (isCertificateNumberTakenSync(db, certNumber)) {
+    seq += 1;
+    certNumber = formatCertificateNumber(seq, { numberFormat }, date);
+  }
+
+  return {
+    certNumber,
+    seq,
+    numberFormat,
+    startNumber
+  };
 }
 
 async function getNextCertificateSequence() {
@@ -2090,23 +2663,40 @@ async function getAttendanceLogs(eventId = null) {
 
 async function resetTestingData() {
   const db = getDb();
-  db.prepare(`
-    UPDATE employees SET
-      attended = 0,
-      attended_at = NULL,
-      accumulated_jp = 0,
-      lpti_status = 'none',
-      lpti_file_name = NULL,
-      lpti_file_path = NULL,
-      lpti_revision_note = NULL,
-      diklaim_oleh = NULL,
-      diklaim_pada = NULL,
-      diklaim_sampai = NULL,
-      certificate_number = NULL,
-      certificate_issued_at = NULL,
-      attendance_photo_url = NULL,
-      updated_at = ?
-  `).run(new Date().toISOString());
+  const tx = db.transaction(() => {
+    db.prepare('DELETE FROM attendances').run();
+    db.prepare('DELETE FROM certificates').run();
+    db.prepare('DELETE FROM sertifikat').run();
+    db.prepare('DELETE FROM qr_tokens').run();
+    db.prepare(`
+      UPDATE employees SET
+        event_id = NULL,
+        event_title = NULL,
+        attended = 0,
+        attended_at = NULL,
+        accumulated_jp = 0,
+        lpti_status = 'none',
+        lpti_file_name = NULL,
+        lpti_file_original_name = NULL,
+        lpti_file_path = NULL,
+        lpti_file_size = NULL,
+        lpti_file_data = NULL,
+        lpti_uploaded_at = NULL,
+        lpti_revision_note = NULL,
+        lpti_catatan = NULL,
+        diklaim_oleh = NULL,
+        diklaim_pada = NULL,
+        diklaim_sampai = NULL,
+        diputuskan_oleh = NULL,
+        diputuskan_nama = NULL,
+        diputuskan_pada = NULL,
+        certificate_number = NULL,
+        certificate_issued_at = NULL,
+        attendance_photo_url = NULL,
+        updated_at = ?
+    `).run(new Date().toISOString());
+  });
+  tx();
   return true;
 }
 
@@ -2153,9 +2743,12 @@ module.exports = {
   completeEventById,
   syncEvents,
   deleteEventById,
+  getEventsWithUsageCounts,
+  deleteEventsWithAttendanceOrCertificates,
   toggleActiveEventStatus,
   updateEventTemplate,
   updateEventCertSettings,
+  updateEventTemplateId,
   verifyAdminCredentials,
   getAllAdmins,
   countActiveSuperadmins,
@@ -2180,6 +2773,8 @@ module.exports = {
   saveCertificate,
   getCertificateByIdOrNumber,
   getAllCertificates,
+  getUnifiedCertificates,
+  revokeUnifiedCertificate,
   deleteDummyCertificates,
   saveCertificateTemplate,
   getAllCertificateTemplates,
@@ -2188,6 +2783,9 @@ module.exports = {
   getCertificateByToken,
   getCertificatesByEmployeeId,
   revokeCertificate,
+  normalizeCertificateNumberFormat,
+  formatCertificateNumber,
+  generateNextCertificateNumberForEvent,
   getNextCertificateSequence,
   getAttendanceLogs
 };

@@ -717,19 +717,74 @@ const BPMPComponents = {
   },
 
   /**
-   * Pemantau Sesi Login: Peringatan Sebelum Habis + Tombol Perpanjang Sesi
+   * Pemantau Sesi Login: Peringatan Sebelum Habis + Tampilan Durasi Sesi dalam Menit
    */
   _sessionTimer: null,
   _sessionWarnedForExp: null,
-  setSessionExpiry(role, expMs) {
-    if (!expMs) return;
-    const key = role === 'admin' ? 'bpmp_adm_session_exp' : 'bpmp_emp_session_exp';
-    try { localStorage.setItem(key, String(expMs)); } catch (_) {}
+  DEFAULT_SESSION_MINUTES: {
+    admin: 43200,     // 30 hari = 43.200 menit
+    pegawai: 10080,   // 7 hari = 10.080 menit
+    projector: 720,   // 12 jam = 720 menit
+    warn: 10          // Peringatan 10 menit sebelum sesi habis
+  },
+  setSessionExpiry(role, expMs, ttlMinutes = null, warnMinutes = null) {
+    const isAdm = role === 'admin' || role === 'superadmin';
+    const expKey = isAdm ? 'bpmp_adm_session_exp' : 'bpmp_emp_session_exp';
+    const ttlKey = isAdm ? 'bpmp_adm_session_ttl_mins' : 'bpmp_emp_session_ttl_mins';
+    try {
+      if (expMs) localStorage.setItem(expKey, String(expMs));
+      if (Number(ttlMinutes) > 0) localStorage.setItem(ttlKey, String(Number(ttlMinutes)));
+      if (Number(warnMinutes) > 0) localStorage.setItem('bpmp_session_warn_mins', String(Number(warnMinutes)));
+    } catch (_) {}
+    this.updateSessionBadges();
+  },
+
+  formatSessionMinutes(mins) {
+    const val = Math.max(0, Math.round(Number(mins) || 0));
+    const formatted = val.toLocaleString('id-ID');
+    if (val >= 1440 && val % 1440 === 0) {
+      return `${formatted} menit (${val / 1440} hari)`;
+    }
+    if (val >= 60 && val % 60 === 0) {
+      return `${formatted} menit (${val / 60} jam)`;
+    }
+    return `${formatted} menit`;
+  },
+
+  getSessionStatus(role) {
+    const isAdm = role === 'admin' || role === 'superadmin';
+    const defaultTtl = isAdm ? this.DEFAULT_SESSION_MINUTES.admin : this.DEFAULT_SESSION_MINUTES.pegawai;
+    let expMs = null;
+    let ttlMins = defaultTtl;
+    let warnMins = this.DEFAULT_SESSION_MINUTES.warn;
+    try {
+      const expStr = localStorage.getItem(isAdm ? 'bpmp_adm_session_exp' : 'bpmp_emp_session_exp');
+      if (expStr && !Number.isNaN(Number(expStr))) expMs = Number(expStr);
+      const savedTtl = Number(localStorage.getItem(isAdm ? 'bpmp_adm_session_ttl_mins' : 'bpmp_emp_session_ttl_mins'));
+      if (savedTtl > 0) ttlMins = savedTtl;
+      const savedWarn = Number(localStorage.getItem('bpmp_session_warn_mins'));
+      if (savedWarn > 0) warnMins = savedWarn;
+    } catch (_) {}
+    const remainingMins = expMs ? Math.max(0, Math.ceil((expMs - Date.now()) / 60000)) : ttlMins;
+    return { ttlMins, warnMins, expMs, remainingMins };
+  },
+
+  updateSessionBadges() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
+    const isAdminPath = path.startsWith('/admin') || path.startsWith('/superadmin');
+    const info = this.getSessionStatus(isAdminPath ? 'admin' : 'pegawai');
+    const text = `Sesi: ${info.ttlMins.toLocaleString('id-ID')} menit (sisa ${info.remainingMins.toLocaleString('id-ID')} menit)`;
+    document.querySelectorAll('[data-bpmp-session-badge="true"]').forEach(el => {
+      el.textContent = text;
+      el.title = `Durasi sesi ${this.formatSessionMinutes(info.ttlMins)}, peringatan ${info.warnMins} menit sebelum berakhir.`;
+    });
   },
 
   startSessionWatcher() {
     if (this._sessionTimer) clearInterval(this._sessionTimer);
     const check = () => {
+      this.updateSessionBadges();
       const path = (window.location.pathname || '').toLowerCase();
       if (path.includes('login') || path === '/' || path.startsWith('/proyektor') || path.startsWith('/sertifikat')) {
         return;
@@ -741,14 +796,11 @@ const BPMPComponents = {
         : Boolean(localStorage.getItem('bpmp_auth_nip') || localStorage.getItem('bpmp_auth_user'));
       if (!hasSession) return;
 
-      const key = isAdminPath ? 'bpmp_adm_session_exp' : 'bpmp_emp_session_exp';
-      const expStr = localStorage.getItem(key);
-      if (!expStr) return;
-      const expMs = Number(expStr);
-      if (!expMs || Number.isNaN(expMs)) return;
+      const { expMs, warnMins } = this.getSessionStatus(role);
+      if (!expMs) return;
 
       const remainingMs = expMs - Date.now();
-      const WARN_THRESHOLD_MS = 10 * 60 * 1000; // 10 menit sebelum sesi berakhir
+      const WARN_THRESHOLD_MS = warnMins * 60 * 1000;
       if (remainingMs > 0 && remainingMs <= WARN_THRESHOLD_MS && this._sessionWarnedForExp !== expMs) {
         this._sessionWarnedForExp = expMs;
         const minsLeft = Math.max(1, Math.ceil(remainingMs / 60000));
@@ -764,13 +816,16 @@ const BPMPComponents = {
       }
     };
     this._sessionTimer = setInterval(check, 30000);
-    setTimeout(check, 2000);
+    setTimeout(check, 500);
   },
 
   showSessionWarningModal(role, minsLeft) {
     const modalId = 'bpmpSessionWarningModal';
     let modalEl = document.getElementById(modalId);
     if (modalEl) modalEl.remove();
+
+    const { ttlMins } = this.getSessionStatus(role);
+    const fullDurationText = this.formatSessionMinutes(ttlMins);
 
     const modalHtml = `
       <div class="modal modal-blur fade" id="${modalId}" tabindex="-1" role="dialog" aria-modal="true" data-bs-backdrop="static">
@@ -781,7 +836,7 @@ const BPMPComponents = {
               <i class="ti ti-clock-exclamation text-warning" style="font-size: 3rem;"></i>
               <h3 class="fw-bold mt-2 mb-2 text-dark">Sesi Masuk Akan Segera Berakhir</h3>
               <p class="text-secondary mb-0">
-                Sesi Anda akan berakhir dalam sekitar <strong>${minsLeft} menit</strong>. Klik tombol biru di bawah untuk memperpanjang sesi tanpa keluar dari halaman ini.
+                Sesi Anda akan berakhir dalam sekitar <strong>${minsLeft} menit</strong>. Klik tombol di bawah untuk memperpanjang sesi selama <strong>${fullDurationText}</strong> tanpa keluar dari halaman ini.
               </p>
             </div>
             <div class="modal-footer p-3 bg-light d-flex flex-column flex-sm-row gap-2">
@@ -825,11 +880,11 @@ const BPMPComponents = {
             sessionStorage.setItem('adminToken', data.token);
           }
           if (data.sessionExpiresAt) {
-            this.setSessionExpiry(role, data.sessionExpiresAt);
+            this.setSessionExpiry(role, data.sessionExpiresAt, data.sessionTtlMinutes, data.warnThresholdMinutes);
           }
           this._sessionWarnedForExp = null;
           bsModal.hide();
-          this.showToast('Sesi masuk Anda berhasil diperpanjang.', 'success', 'Anda dapat melanjutkan pekerjaan seperti biasa.');
+          this.showToast(`Sesi masuk berhasil diperpanjang (${this.formatSessionMinutes(data.sessionTtlMinutes || ttlMins)}).`, 'success', 'Anda dapat melanjutkan pekerjaan seperti biasa.');
         } else {
           bsModal.hide();
           this.showToast(data.message || 'Gagal memperpanjang sesi.', 'error', 'Silakan masuk kembali ke sistem.');
