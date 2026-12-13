@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS certificates (
   name TEXT NOT NULL,
   event_id TEXT DEFAULT NULL,
   event_title TEXT DEFAULT NULL,
+  template_id TEXT DEFAULT NULL,
   issued_at TEXT NOT NULL,
   verifier TEXT DEFAULT 'Junaiddin Pagala, ST, M.T.',
   verifier_title TEXT DEFAULT 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',

@@ -182,6 +182,7 @@ function ensureSchemaAndSeed(db) {
     ['certificates', 'alasan_cabut', 'TEXT DEFAULT NULL'],
     ['certificates', 'dicabut_at', 'TEXT DEFAULT NULL'],
     ['certificates', 'key_version', "TEXT DEFAULT 'v1'"],
+    ['certificates', 'template_id', 'TEXT DEFAULT NULL'],
     ['certificates', 'updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
     ['sertifikat', 'key_version', "TEXT DEFAULT 'v1'"]
   ];
@@ -207,6 +208,18 @@ function ensureSchemaAndSeed(db) {
     'uploads/templates/template-senin-berseri-2026.pdf',
     defaultTemplateLayout
   );
+  // Kalibrasi otomatis koordinat lama (xPct:73, yPct:78) pada template default bawaan bila belum diubah manual
+  try {
+    const existingDefaultTpl = db.prepare(
+      'SELECT layout_config FROM certificate_templates WHERE id = ? LIMIT 1'
+    ).get('template-senin-berseri-2026');
+    if (existingDefaultTpl && typeof existingDefaultTpl.layout_config === 'string' && existingDefaultTpl.layout_config.includes('"xPct":73,"yPct":78')) {
+      db.prepare('UPDATE certificate_templates SET layout_config = ?, updated_at = datetime(\'now\') WHERE id = ?').run(
+        defaultTemplateLayout,
+        'template-senin-berseri-2026'
+      );
+    }
+  } catch (_) {}
 
   // Tabel perangkat proyektor aula & kode pemasangan 6-digit sekali pakai
   db.exec(`
@@ -2152,6 +2165,8 @@ function formatCertificateRow(row) {
     ...row,
     is_dummy: Boolean(row.is_dummy),
     isDummy: Boolean(row.is_dummy),
+    template_id: row.template_id || null,
+    templateId: row.template_id || null,
     key_version: row.key_version || 'v1',
     keyVersion: row.key_version || 'v1',
     revoked_at: row.dicabut_at || null,
@@ -2168,21 +2183,23 @@ async function saveCertificate(certData) {
   const dicabutAt = certData.dicabut_at || certData.revoked_at || certData.revokedAt || null;
   const alasanCabut = certData.alasan_cabut || certData.revocation_reason || certData.revocationReason || null;
   const keyVersion = certData.keyVersion || certData.key_version || 'v1';
+  const templateId = certData.templateId || certData.template_id || null;
   db.prepare(`
     INSERT INTO certificates (
-      id, certificate_number, employee_id, nip, name, event_id, event_title,
+      id, certificate_number, employee_id, nip, name, event_id, event_title, template_id,
       issued_at, verifier, verifier_title, pdf_url, crypto_hash, crypto_signature,
       is_dummy, status, alasan_cabut, dicabut_at, key_version, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       certificate_number = excluded.certificate_number,
       event_title = excluded.event_title,
+      template_id = COALESCE(excluded.template_id, template_id),
       issued_at = excluded.issued_at,
       verifier = excluded.verifier,
       verifier_title = excluded.verifier_title,
       pdf_url = COALESCE(excluded.pdf_url, pdf_url),
-      crypto_hash = excluded.crypto_hash,
-      crypto_signature = excluded.crypto_signature,
+      crypto_hash = COALESCE(excluded.crypto_hash, crypto_hash),
+      crypto_signature = COALESCE(excluded.crypto_signature, crypto_signature),
       is_dummy = excluded.is_dummy,
       status = excluded.status,
       alasan_cabut = COALESCE(excluded.alasan_cabut, alasan_cabut),
@@ -2197,6 +2214,7 @@ async function saveCertificate(certData) {
     certData.name || '',
     certData.eventId || null,
     certData.eventTitle || '',
+    templateId,
     nowIso,
     certData.verifier || 'Junaiddin Pagala, ST, M.T.',
     certData.verifierTitle || 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
@@ -2342,8 +2360,15 @@ async function getUnifiedCertificates(filters = {}) {
   const eventFilter = String(filters.eventId || 'all').trim();
   const search = String(filters.search || '').toLowerCase().trim();
 
-  const eventsList = db.prepare('SELECT id, title, jp, schedule FROM events').all();
+  const eventsList = db.prepare('SELECT id, title, jp, schedule, template_id FROM events').all();
   const eventMap = new Map(eventsList.map(ev => [String(ev.id), ev]));
+  let templateMap = new Map();
+  let defaultTemplate = null;
+  try {
+    const tplRows = db.prepare('SELECT id, nama, is_default FROM certificate_templates').all();
+    templateMap = new Map(tplRows.map(t => [String(t.id), t.nama]));
+    defaultTemplate = tplRows.find(t => t.is_default) || tplRows[0] || null;
+  } catch (_) {}
 
   const unifiedMap = new Map();
   const seenNumbers = new Set();
@@ -2355,6 +2380,7 @@ async function getUnifiedCertificates(filters = {}) {
     if (!includeDummy && isDummy) continue;
 
     const ev = row.event_id ? eventMap.get(String(row.event_id)) : null;
+    const resolvedTplId = row.template_id || ev?.template_id || defaultTemplate?.id || null;
     const item = {
       id: row.id,
       certificateNumber: row.certificate_number,
@@ -2364,6 +2390,8 @@ async function getUnifiedCertificates(filters = {}) {
       eventId: row.event_id || null,
       eventTitle: row.event_title || ev?.title || 'Kegiatan Pelatihan BPMP Sultra',
       eventJp: Number(ev?.jp) || 2,
+      templateId: resolvedTplId,
+      templateName: (resolvedTplId && templateMap.get(String(resolvedTplId))) || defaultTemplate?.nama || resolvedTplId || '-',
       issuedAt: row.issued_at,
       verifier: row.verifier || 'Junaiddin Pagala, ST, M.T.',
       verifierTitle: row.verifier_title || 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',

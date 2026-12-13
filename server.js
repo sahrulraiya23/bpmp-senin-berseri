@@ -9,7 +9,9 @@ const QRCode = require('qrcode');
 const {
   DEFAULT_LAYOUT_CONFIG,
   generateCertificatePdf,
-  invalidateTemplateCache
+  getTemplateRecord,
+  invalidateTemplateCache,
+  buildContentDispositionHeader
 } = require('./certificate-generator');
 const { PDFDocument } = require('pdf-lib');
 const certificateService = require('./services/certificate');
@@ -2325,8 +2327,9 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
       }
     });
 
+    const sampleEventTitle = event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN';
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="Sample_Certificate_Preview.pdf"');
+    res.setHeader('Content-Disposition', buildContentDispositionHeader('inline', sampleEventTitle, 'Junaiddin Pagala, ST, M.T.'));
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
@@ -3057,24 +3060,45 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
     const certRecord = certList.find(c => c.status === 'valid') || {};
     const certNumber = certRecord.nomor || employee.certificate.number || '0001/C6.26/Sertifikat/KP.04.00/2026';
     
-    // Gunakan ID verifikasi 12 karakter Crockford Base32 yang konsisten & deterministik
-    const cleanCertId = certRecord.id || certRecord.cert_id || (certRecord.token && certRecord.token.length === 12 ? certRecord.token : generateCertId(certNumber, employee.nip));
+    // Gunakan ID verifikasi 12 karakter Crockford Base32 yang konsisten & tanda tangan ECDSA P-256
+    const issuedAtIso = employee.certificate.issuedAt || certRecord.issued_at || new Date().toISOString();
+    const resolvedEventTitle = event.title || 'Pengembangan Kompetensi ASN BPMP Sultra';
+    const resolvedEventJp = Number(event.jp) || 2;
+    const resolvedTemplate = getTemplateRecord({
+      eventId: empEvtId || event.id,
+      templateId: event.selectedTemplateId || null
+    });
+    const resolvedTemplateId = resolvedTemplate?.id || event.selectedTemplateId || null;
+    const signedCrypto = signCertificate({
+      certNumber,
+      employeeNip: employee.nip,
+      employeeName: employee.name,
+      eventTitle: resolvedEventTitle,
+      eventJp: resolvedEventJp,
+      issuedAt: issuedAtIso
+    });
+    const cleanCertId = certRecord.id || certRecord.cert_id || (certRecord.token && certRecord.token.length === 12 ? certRecord.token : signedCrypto.certId);
     const certToken = cleanCertId;
 
-    // Pastikan tersimpan dan terindeks di pangkalan data certificates
+    // Pastikan tersimpan dan terindeks di pangkalan data certificates lengkap dengan ECDSA signature & template_id
     try {
       await db.saveCertificate({
         id: cleanCertId,
         certId: cleanCertId,
+        employeeId: employee.id,
         number: certNumber,
         certificate_number: certNumber,
         name: employee.name,
         nip: employee.nip,
-        eventId: employee.eventId,
-        eventTitle: event.title || 'Pengembangan Kompetensi ASN BPMP Sultra',
-        issuedAt: employee.certificate.issuedAt || certRecord.issued_at || new Date().toISOString(),
+        eventId: employee.eventId || event.id || null,
+        eventTitle: resolvedEventTitle,
+        templateId: resolvedTemplateId,
+        issuedAt: issuedAtIso,
         status: 'valid',
         token: certToken,
+        cryptoHash: signedCrypto.sha256Digest,
+        cryptoSignature: signedCrypto.signatureHex,
+        keyVersion: signedCrypto.keyVersion,
         is_dummy: false
       });
     } catch (saveErr) {
@@ -3087,21 +3111,24 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
       nip: employee.nip,
       jabatan: employee.jabatan || employee.position || 'Aparatur Sipil Negara',
       instansi: employee.instansi || 'BPMP Provinsi Sulawesi Tenggara',
-      judul: event.title || 'Pengembangan Kompetensi ASN BPMP Sultra',
+      judul: resolvedEventTitle,
       tanggal: event.schedule || 'Tahun 2026',
-      jp: event.jp || 4,
+      jp: resolvedEventJp,
       lokasi: event.location || 'BPMP Provinsi Sulawesi Tenggara',
-      issuedAt: employee.certificate.issuedAt || certRecord.issued_at || new Date().toISOString()
+      issuedAt: issuedAtIso
     };
 
+    const verifyUrl = `${getProductionBaseUrl()}/sertifikat/${encodeURIComponent(cleanCertId)}`;
     const pdfBytes = await generateCertificatePdf({
       eventId: empEvtId || event.id,
-      templateId: event.selectedTemplateId || null,
+      templateId: resolvedTemplateId,
       certId: cleanCertId,
+      verifyUrl,
       baseUrl: getProductionBaseUrl(),
       certNumber,
       employeeName: employee.name,
       employeeNip: employee.nip,
+      eventTitle: certData.judul,
       issuedAt: certData.issuedAt,
       data: {
         ...certData,
@@ -3113,10 +3140,9 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
     });
 
     const isDownload = req.query.download === 'true';
-    const filename = `Sertifikat_${employee.nip}_${(employee.name || 'Pegawai').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `${isDownload ? 'attachment' : 'inline'}; filename="${filename}"`);
+    res.setHeader('Content-Disposition', buildContentDispositionHeader(isDownload ? 'attachment' : 'inline', certData.judul, employee.name));
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
@@ -3314,27 +3340,37 @@ app.get('/api/certificates/:id/preview.pdf', async (req, res) => {
       return res.redirect(cert.pdf_url);
     }
 
+    let previewEventTitle = cert.event_title || 'Pengembangan Kompetensi ASN Senin Berseri';
+    if (cert.event_id) {
+      try {
+        const ev = await db.getEventById(cert.event_id);
+        if (ev?.title) previewEventTitle = ev.title;
+      } catch (_) {}
+    }
+
     const pdfBytes = await generateCertificatePdf({
       eventId: cert.event_id,
-      templateId: null,
+      templateId: cert.template_id || null,
       certId: cert.id,
       baseUrl: getProductionBaseUrl(),
       certNumber: cert.certificate_number || cert.number,
       employeeName: cert.name,
       employeeNip: cert.nip || '',
+      eventTitle: previewEventTitle,
       issuedAt: cert.issued_at,
       data: {
         nomor: cert.certificate_number || cert.number,
         nama: cert.name,
-        deskripsi: cert.event_title || 'Pengembangan Kompetensi ASN Senin Berseri',
+        judul: previewEventTitle,
+        deskripsi: previewEventTitle,
         jabatan_ttd: 'Kepala,',
         certId: cert.id
       }
     });
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="Sertifikat-${cert.id}.pdf"`);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Content-Disposition', buildContentDispositionHeader('inline', previewEventTitle, cert.name));
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.send(Buffer.from(pdfBytes));
   } catch (err) {
     res.status(500).send('Gagal memuat pratinjau sertifikat: ' + err.message);
@@ -3632,24 +3668,28 @@ app.get('/api/templates/:id/preview', requireAdminMiddleware, async (req, res) =
     if (!row) return res.status(404).json({ success: false, message: 'Template tidak ditemukan.' });
     const baseUrl = getProductionBaseUrl();
     const certId = 'PREVIEW2026';
+    const previewEventTitle = 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN';
+    const previewEmployeeName = 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.';
     const pdfBytes = await generateCertificatePdf({
       templateRecord: row,
       certId,
       verifyUrl: `${baseUrl}/sertifikat/${certId}`,
       baseUrl,
-      certNumber: '800.1.3/SERT/2026/00000001',
-      employeeName: 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.',
+      certNumber: '0001/C6.26/Sertifikat/KP.04.00/2026',
+      employeeName: previewEmployeeName,
+      eventTitle: previewEventTitle,
       issuedAt: '2026-10-26T09:00:00+08:00',
       data: {
-        nomor: '800.1.3/SERT/2026/00000001',
-        nama: 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.',
+        nomor: '0001/C6.26/Sertifikat/KP.04.00/2026',
+        nama: previewEmployeeName,
+        judul: previewEventTitle,
         deskripsi: 'Atas partisipasinya dalam kegiatan pengembangan kompetensi dan transformasi digital aparatur sipil negara di lingkungan BPMP Provinsi Sulawesi Tenggara.\nKegiatan dilaksanakan secara kolaboratif untuk meningkatkan mutu layanan pendidikan dan profesionalisme ASN.\nPeserta telah mengikuti seluruh rangkaian pembelajaran, diskusi, praktik, dan evaluasi kegiatan.',
         tanggal_terbit: 'Kendari, 26 Oktober 2026',
         jabatan_ttd: 'Kepala,'
       }
     });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="Preview-Template-Dummy.pdf"');
+    res.setHeader('Content-Disposition', buildContentDispositionHeader('inline', previewEventTitle, previewEmployeeName));
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     return res.send(Buffer.from(pdfBytes));
   } catch (error) {

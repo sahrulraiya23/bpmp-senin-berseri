@@ -23,22 +23,22 @@ const DEFAULT_LAYOUT_CONFIG = {
       color: '#182C3E'
     },
     deskripsi: {
-      xPct: 50, yPct: 57, align: 'center',
-      font: 'interRegular', sizePt: 11, lineHeight: 16, maxWidthPct: 72,
+      xPct: 50, yPct: 56.5, align: 'center',
+      font: 'interRegular', sizePt: 11, lineHeight: 15.5, maxWidthPct: 72,
       color: '#344454'
     },
     tanggal_terbit: {
-      xPct: 73, yPct: 78, align: 'center',
+      xPct: 50, yPct: 68.5, align: 'center',
       font: 'interRegular', sizePt: 10.5, color: '#263746'
     },
     jabatan_ttd: {
-      xPct: 73, yPct: 81, align: 'center',
+      xPct: 50, yPct: 71.2, align: 'center',
       font: 'interRegular', sizePt: 10.5, color: '#263746'
     },
     qr_code: {
-      xPct: 6, yPct: 76, sizePt: 78, quietZone: true,
+      xPct: 6, yPct: 75, sizePt: 76, quietZone: true,
       caption: 'Pindai untuk verifikasi',
-      captionFont: 'interRegular', captionSizePt: 5.5
+      captionFont: 'interRegular', captionSizePt: 7
     }
   }
 };
@@ -161,12 +161,47 @@ function getFontBytes(alias) {
   return readCachedFile(fontPath, fontBytesCache);
 }
 
+const docEmbeddedFonts = new WeakMap();
+
 async function embedFont(doc, alias = 'interRegular') {
   const font = FONT_FILES[alias];
   if (!font) throw new Error(`Alias font tidak dikenal: ${alias}`);
+  let cache = docEmbeddedFonts.get(doc);
+  if (!cache) {
+    cache = new Map();
+    docEmbeddedFonts.set(doc, cache);
+  }
+  if (cache.has(alias)) return cache.get(alias);
+
   const bytes = getFontBytes(alias);
-  if (!bytes) return doc.embedFont(font.fallback);
-  return doc.embedFont(bytes, { subset: true });
+  // Matikan subsetting agar pemetaan glyph font statis Inter tidak rusak di @pdf-lib/fontkit
+  const embedded = bytes ? await doc.embedFont(bytes) : await doc.embedFont(font.fallback);
+  cache.set(alias, embedded);
+  return embedded;
+}
+
+function sanitizeFilenamePart(value, fallback = 'Dokumen') {
+  const cleaned = String(value || '')
+    .replace(/[\\/:*?"<>|\x00-\x1F\x7F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .replace(/\.+$/, '');
+  return cleaned || fallback;
+}
+
+function buildCertificateFilename(namaKegiatan, namaPegawai) {
+  const safeKegiatan = sanitizeFilenamePart(namaKegiatan, 'Kegiatan Senin Berseri');
+  const safePegawai = sanitizeFilenamePart(namaPegawai, 'Peserta');
+  return `${safeKegiatan} - ${safePegawai}.pdf`;
+}
+
+function buildContentDispositionHeader(disposition, namaKegiatan, namaPegawai) {
+  const mode = disposition === 'attachment' ? 'attachment' : 'inline';
+  const fullFilename = buildCertificateFilename(namaKegiatan, namaPegawai);
+  const asciiFallback = fullFilename.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '');
+  const encodedUtf8 = encodeURIComponent(fullFilename).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${mode}; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`;
 }
 
 function finiteNumber(value, name) {
@@ -319,34 +354,41 @@ async function drawQrCode(page, doc, config, options, data) {
   const qrImage = await doc.embedPng(pngBytes);
   const { width, height } = page.getSize();
   const x = percentCoordinate(width, config.xPct === undefined ? 6 : config.xPct, 'qr_code.xPct');
-  const top = percentCoordinate(height, config.yPct === undefined ? 76 : config.yPct, 'qr_code.yPct');
-  const size = finiteNumber(config.sizePt === undefined ? 78 : config.sizePt, 'qr_code.sizePt');
+  const top = percentCoordinate(height, config.yPct === undefined ? 75 : config.yPct, 'qr_code.yPct');
+  const size = finiteNumber(config.sizePt === undefined ? 76 : config.sizePt, 'qr_code.sizePt');
   const caption = String(config.caption || 'Pindai untuk verifikasi');
-  const captionSize = finiteNumber(config.captionSizePt === undefined ? 5.5 : config.captionSizePt, 'qr_code.captionSizePt');
+  const captionSize = finiteNumber(config.captionSizePt === undefined ? 7 : config.captionSizePt, 'qr_code.captionSizePt');
   const captionFont = await embedFont(doc, config.captionFont || 'interRegular');
   const captionWidth = captionFont.widthOfTextAtSize(caption, captionSize);
-  const qrY = height - top - size;
-  const padding = config.quietZone === false ? 0 : 4;
-  const panelBottom = qrY - captionSize - 7;
+  const padding = config.quietZone === false ? 0 : 5;
+  const captionGap = 4;
+  const minQrY = captionSize + captionGap + padding + 8;
+  const qrY = Math.max(minQrY, height - top - size);
+  const captionY = qrY - captionSize - captionGap;
+  const panelWidth = Math.max(size, captionWidth + 4) + padding * 2;
+  const panelX = Math.max(6, x + (size - panelWidth) / 2);
+  const qrDrawX = panelX + (panelWidth - size) / 2;
+  const panelBottom = captionY - padding;
+  const panelHeight = (qrY + size + padding) - panelBottom;
 
   if (config.quietZone !== false) {
     page.drawRectangle({
-      x: x - padding,
+      x: panelX,
       y: panelBottom,
-      width: size + padding * 2,
-      height: size + captionSize + 12,
+      width: panelWidth,
+      height: panelHeight,
       color: rgb(1, 1, 1),
-      borderColor: rgb(0.88, 0.9, 0.92),
-      borderWidth: 0.5
+      borderColor: rgb(0.84, 0.87, 0.90),
+      borderWidth: 0.6
     });
   }
-  page.drawImage(qrImage, { x, y: qrY, width: size, height: size });
+  page.drawImage(qrImage, { x: qrDrawX, y: qrY, width: size, height: size });
   page.drawText(caption, {
-    x: x + (size - captionWidth) / 2,
-    y: qrY - captionSize - 2,
+    x: panelX + (panelWidth - captionWidth) / 2,
+    y: captionY,
     size: captionSize,
     font: captionFont,
-    color: rgb(0.25, 0.3, 0.36)
+    color: rgb(0.18, 0.24, 0.30)
   });
 }
 
@@ -373,6 +415,15 @@ async function generateCertificatePdf(options = {}) {
   }
   if (elements.qr_code) await drawQrCode(page, doc, elements.qr_code, options, data);
 
+  // Timpa metadata bawaan Canva agar judul PDF viewer sesuai Nama Kegiatan - Nama Pegawai
+  const namaKegiatan = String(options.eventTitle || data.judul || data.nama_kegiatan || 'Kegiatan Senin Berseri').trim();
+  const namaPegawai = String(options.employeeName || data.nama || 'Peserta').trim();
+  doc.setTitle(`${namaKegiatan} - ${namaPegawai}`);
+  doc.setAuthor('BPMP Provinsi Sulawesi Tenggara');
+  doc.setSubject(`Sertifikat ${namaKegiatan}`);
+  doc.setCreator('Aplikasi Senin Berseri BPMP Sultra');
+  doc.setProducer('Aplikasi Senin Berseri BPMP Sultra');
+
   return doc.save({ useObjectStreams: true });
 }
 
@@ -380,5 +431,9 @@ module.exports = {
   DEFAULT_LAYOUT_CONFIG,
   DEFAULT_TEMPLATE_ID,
   generateCertificatePdf,
-  invalidateTemplateCache
+  getTemplateRecord,
+  invalidateTemplateCache,
+  sanitizeFilenamePart,
+  buildCertificateFilename,
+  buildContentDispositionHeader
 };
