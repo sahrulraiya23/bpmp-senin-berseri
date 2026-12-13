@@ -2317,12 +2317,19 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
       employeeName: 'Junaiddin Pagala, ST, M.T.',
       employeeNip: '197606122002121004',
       eventTitle: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
+      eventJp: event.jp || 2,
       issuedAt,
       verifyUrl: sampleVerifyUrl,
       data: {
         nomor: sampleCertNumber,
         nama: 'Junaiddin Pagala, ST, M.T.',
-        deskripsi: `${event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN'}${event.jp ? ` (${event.jp} JP)` : ''}${event.schedule ? ` - ${event.schedule}` : ''}`,
+        peran: 'Peserta',
+        judul: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
+        tema: event.tema || '',
+        tanggal_mulai: event.jamMulai || null,
+        tanggal_selesai: event.jamSelesai || null,
+        tanggal: event.schedule || null,
+        jp: event.jp || 2,
         jabatan_ttd: 'Kepala,'
       }
     });
@@ -3111,10 +3118,13 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
       nip: employee.nip,
       jabatan: employee.jabatan || employee.position || 'Aparatur Sipil Negara',
       instansi: employee.instansi || 'BPMP Provinsi Sulawesi Tenggara',
+      peran: employee.peran || 'Peserta',
       judul: resolvedEventTitle,
-      tanggal: event.schedule || 'Tahun 2026',
-      jp: resolvedEventJp,
-      lokasi: event.location || 'BPMP Provinsi Sulawesi Tenggara',
+      tema: event.tema || '',
+      tanggal_mulai: event.jamMulai || null,
+      tanggal_selesai: event.jamSelesai || null,
+      tanggal: event.schedule || null,
+      jp: Number(event.jp) || 0,
       issuedAt: issuedAtIso
     };
 
@@ -3129,10 +3139,10 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
       employeeName: employee.name,
       employeeNip: employee.nip,
       eventTitle: certData.judul,
+      eventJp: certData.jp,
       issuedAt: certData.issuedAt,
       data: {
         ...certData,
-        deskripsi: `${certData.judul}${certData.jp ? ` (${certData.jp} JP)` : ''}${certData.tanggal ? ` - ${certData.tanggal}` : ''}`,
         jabatan_ttd: 'Kepala,',
         certId: cleanCertId,
         id: cleanCertId
@@ -3341,10 +3351,11 @@ app.get('/api/certificates/:id/preview.pdf', async (req, res) => {
     }
 
     let previewEventTitle = cert.event_title || 'Pengembangan Kompetensi ASN Senin Berseri';
+    let previewEventObj = null;
     if (cert.event_id) {
       try {
-        const ev = await db.getEventById(cert.event_id);
-        if (ev?.title) previewEventTitle = ev.title;
+        previewEventObj = await db.getEventById(cert.event_id);
+        if (previewEventObj?.title) previewEventTitle = previewEventObj.title;
       } catch (_) {}
     }
 
@@ -3357,12 +3368,18 @@ app.get('/api/certificates/:id/preview.pdf', async (req, res) => {
       employeeName: cert.name,
       employeeNip: cert.nip || '',
       eventTitle: previewEventTitle,
+      eventJp: Number(previewEventObj?.jp) || 0,
       issuedAt: cert.issued_at,
       data: {
         nomor: cert.certificate_number || cert.number,
         nama: cert.name,
+        peran: 'Peserta',
         judul: previewEventTitle,
-        deskripsi: previewEventTitle,
+        tema: previewEventObj?.tema || '',
+        tanggal_mulai: previewEventObj?.jamMulai || null,
+        tanggal_selesai: previewEventObj?.jamSelesai || null,
+        tanggal: previewEventObj?.schedule || null,
+        jp: Number(previewEventObj?.jp) || 0,
         jabatan_ttd: 'Kepala,',
         certId: cert.id
       }
@@ -3582,7 +3599,10 @@ app.post('/api/templates', requireAdminMiddleware, requirePdfTemplateUpload, asy
       removeUploadedTemplateFile(filePath);
       return res.status(400).json({ success: false, message: 'Nama template wajib diisi.' });
     }
-    const layout = parseTemplateLayoutConfig(req.body.layout_config || DEFAULT_LAYOUT_CONFIG);
+    const rawLayout = req.body.layout_config;
+    const layout = (!rawLayout || (typeof rawLayout === 'string' && !rawLayout.trim()))
+      ? DEFAULT_LAYOUT_CONFIG
+      : parseTemplateLayoutConfig(rawLayout);
     const isDefault = ['true', '1', 'yes'].includes(String(req.body.is_default || '').toLowerCase());
     const id = `tpl-${crypto.randomBytes(12).toString('hex')}`;
     const now = new Date().toISOString();
@@ -3624,9 +3644,10 @@ app.put('/api/templates/:id', requireAdminMiddleware, requirePdfTemplateUpload, 
       removeUploadedTemplateFile(uploadedPath);
       return res.status(400).json({ success: false, message: 'Nama template wajib diisi.' });
     }
-    const layout = req.body.layout_config === undefined
+    const rawLayout = req.body.layout_config;
+    const layout = (rawLayout === undefined || (typeof rawLayout === 'string' && !rawLayout.trim()))
       ? JSON.parse(existing.layout_config)
-      : parseTemplateLayoutConfig(req.body.layout_config);
+      : parseTemplateLayoutConfig(rawLayout);
     const isDefault = req.body.is_default === undefined
       ? Boolean(existing.is_default)
       : ['true', '1', 'yes'].includes(String(req.body.is_default).toLowerCase());
@@ -3668,7 +3689,7 @@ app.get('/api/templates/:id/preview', requireAdminMiddleware, async (req, res) =
     if (!row) return res.status(404).json({ success: false, message: 'Template tidak ditemukan.' });
     const baseUrl = getProductionBaseUrl();
     const certId = 'PREVIEW2026';
-    const previewEventTitle = 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN';
+    const previewEventTitle = 'Peningkatan Kompetensi FGD';
     const previewEmployeeName = 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.';
     const pdfBytes = await generateCertificatePdf({
       templateRecord: row,
@@ -3678,13 +3699,13 @@ app.get('/api/templates/:id/preview', requireAdminMiddleware, async (req, res) =
       certNumber: '0001/C6.26/Sertifikat/KP.04.00/2026',
       employeeName: previewEmployeeName,
       eventTitle: previewEventTitle,
-      issuedAt: '2026-10-26T09:00:00+08:00',
+      issuedAt: '2026-09-20T09:00:00+08:00',
       data: {
         nomor: '0001/C6.26/Sertifikat/KP.04.00/2026',
         nama: previewEmployeeName,
         judul: previewEventTitle,
-        deskripsi: 'Atas partisipasinya dalam kegiatan pengembangan kompetensi dan transformasi digital aparatur sipil negara di lingkungan BPMP Provinsi Sulawesi Tenggara.\nKegiatan dilaksanakan secara kolaboratif untuk meningkatkan mutu layanan pendidikan dan profesionalisme ASN.\nPeserta telah mengikuti seluruh rangkaian pembelajaran, diskusi, praktik, dan evaluasi kegiatan.',
-        tanggal_terbit: 'Kendari, 26 Oktober 2026',
+        deskripsi: 'Peserta dalam Peningkatan Kompetensi FGD dengan tema "Kearsipan dan Tata Naskah Persuratan Dinas di Lingkup BPMP Sultra Tahun 2026" yang diselenggarakan di BPMP Provinsi Sulawesi Tenggara\npada tanggal 19 s.d. 20 September 2026 selama 8 JP',
+        tanggal_terbit: 'Kendari, 20 September 2026',
         jabatan_ttd: 'Kepala,'
       }
     });

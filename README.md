@@ -1,214 +1,264 @@
-# 🏛️ BPMP SULTRA — SENIN BERSERI
-### Sistem Presensi Mandiri, Verifikasi LPTI & Penerbitan E-Sertifikat ASN
+<div align="center">
+  <img src="public/icons/tutwurihandayani.png" alt="Logo Tut Wuri Handayani — Kemendikdasmen BPMP Sultra" width="112" height="112" />
 
-<p align="center">
-  <img src="public/icons/tutwurihandayani.png" alt="Emblem Tut Wuri Handayani Kemendikdasmen" width="110" height="110"/>
-</p>
+  <h1>SENIN BERSERI — BPMP SULTRA</h1>
+  <p><strong>Sistem Presensi Mandiri, Kurasi LPTI &amp; Penerbitan E-Sertifikat Digital ASN</strong></p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Instansi-BPMP%20Provinsi%20Sulawesi%20Tenggara-0056b3?style=for-the-badge&logo=gov&logoColor=white" alt="BPMP Sultra"/>
-  <img src="https://img.shields.io/badge/Kementerian-Kemendikdasmen-0284c7?style=for-the-badge&logo=book&logoColor=white" alt="Kemendikdasmen"/>
-  <img src="https://img.shields.io/badge/UI_Standard-Tabler_Bootstrap_5-0056b3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Tabler UI"/>
-  <img src="https://img.shields.io/badge/Security-PBKDF2_Salt_&_ECDSA_P256-16a34a?style=for-the-badge&logo=security&logoColor=white" alt="Security"/>
-  <img src="https://img.shields.io/badge/Database-Supabase_Cloud_PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase"/>
-  <img src="https://img.shields.io/badge/Deploy-Vercel_Serverless-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel"/>
-</p>
+  <p>
+    <img src="https://img.shields.io/badge/Instansi-BPMP%20Prov.%20Sulawesi%20Tenggara-0A2240?style=for-the-badge" alt="BPMP Sultra" />
+    <img src="https://img.shields.io/badge/Kementerian-Kemendikdasmen-00558F?style=for-the-badge" alt="Kemendikdasmen" />
+    <img src="https://img.shields.io/badge/Node.js-20%2B%20%7C%20Express-1E7B34?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/Database-SQLite%20WAL%20Lokal-0070C0?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+    <img src="https://img.shields.io/badge/PDF_Engine-pdf--lib%20%2B%20fontkit-F2A900?style=for-the-badge&logoColor=121212" alt="PDF Engine" />
+    <img src="https://img.shields.io/badge/Crypto-ECDSA%20P--256%20%2B%20bcrypt-0A2240?style=for-the-badge" alt="ECDSA P-256" />
+    <img src="https://img.shields.io/badge/Hosting-cPanel%20%2F%20CloudLinux-11458A?style=for-the-badge" alt="cPanel Ready" />
+  </p>
 
-<p align="center">
-  <b>Aplikasi Web Terpadu Pengembangan Kompetensi Aparatur Sipil Negara (ASN)</b><br>
-  Balai Penjaminan Mutu Pendidikan (BPMP) Provinsi Sulawesi Tenggara<br>
-  <b>Kementerian Pendidikan Dasar dan Menengah Republik Indonesia</b>
-</p>
+  <p>
+    Aplikasi web terpadu &amp; PWA resmi untuk pengembangan kompetensi Aparatur Sipil Negara (ASN)<br />
+    <strong>Balai Penjaminan Mutu Pendidikan (BPMP) Provinsi Sulawesi Tenggara</strong><br />
+    Kementerian Pendidikan Dasar dan Menengah Republik Indonesia
+  </p>
 
-<p align="center">
-  🌐 <b>Production URL:</b> <a href="https://bpmp-senin-berseri.vercel.app"><b>https://bpmp-senin-berseri.vercel.app</b></a>
-</p>
-
----
-
-## 📋 Daftar Isi
-1. [Ringkasan Sistem](#-ringkasan-sistem)
-2. [Pembaruan Fitur Terbaru](#-pembaruan-fitur-terbaru-versi-stabil)
-3. [Akun Pengujian (Testing Credentials)](#-akun-pengujian-testing-credentials)
-4. [Alur Skenario Penggunaan](#-alur-skenario-penggunaan)
-5. [Fitur-Fitur Unggulan](#-fitur-fitur-unggulan-sistem)
-6. [Peta Navigasi Halaman Web](#-peta-navigasi-halaman-web)
-7. [Arsitektur & Keamanan](#-arsitektur--keamanan)
-8. [Panduan Instalasi & Menjalankan Lokal](#-panduan-instalasi--menjalankan-lokal)
+  <p>
+    <a href="https://seninberseri.bpmpsultra.com"><strong>seninberseri.bpmpsultra.com</strong></a> &bull;
+    <a href="#-panduan-instalasi-lokal">Instalasi Lokal</a> &bull;
+    <a href="#-data-driven-pdf-template-engine">Engine Sertifikat PDF</a> &bull;
+    <a href="#-deployment-cpanel--cloudlinux">Panduan cPanel</a> &bull;
+    <a href="MODUL-UJI-MANUAL.md">Modul Uji Manual</a>
+  </p>
+</div>
 
 ---
 
-## 🌟 Ringkasan Sistem
+## Daftar Isi
 
-**Senin Berseri** adalah sistem web kepegawaian internal BPMP Provinsi Sulawesi Tenggara yang mendigitalkan seluruh siklus pengembangan kompetensi ASN mingguan:
-1. **Presensi Fisik Aula:** Menggunakan Dynamic QR Code berbasis waktu (rotasi 30 detik) dan token numerik untuk mencegah kecurangan titip presensi.
-2. **Kurasi Laporan LPTI:** Pengunggahan berkas Laporan Pelaksanaan Tugas Instansi (LPTI) format PDF dengan alur persetujuan (*approval/revision*) oleh Administrator Kepegawaian.
-3. **Penerbitan E-Sertifikat Resmi:** E-Sertifikat berbobot Jam Pelajaran (JP) resmi diterbitkan otomatis berformat PDF resolusi tinggi dengan QR Code verifikasi tanda tangan digital ECDSA P-256 ala Dicoding/Google Developers.
-
----
-
-## 🚀 Pembaruan Fitur Terbaru (Versi Stabil)
-
-### 1. 🔐 Keamanan & Autentikasi Login ASN (`/login`)
-* **Login NIP Eksklusif:** Autentikasi menggunakan 18-digit NIP resmi tanpa *autocomplete* publik, mencegah kebocoran data seluruh pegawai bagi pengguna yang belum terotentikasi.
-* **Penyimpanan Password Ter-Hash:** Kata sandi disimpan dengan enkripsi satu arah berbasis **PBKDF2 SHA-512 dengan salt acak 16-byte** (`salt:hash`), secara otomatis memperbarui password *legacy*.
-* **Wajib Ganti Password Login Pertama:** Pegawai yang masih memakai kata sandi bawaan diwajibkan mengganti kata sandi baru (minimal 6 karakter) melalui modal interaktif sebelum dapat mengakses portal.
-* **Rate Limiting Login:** Pengamanan serangan *brute force* (maksimal 5 kali percobaan gagal per NIP/IP → akun dikunci otomatis selama 5 menit).
-* **Proteksi Lingkungan Produksi:** Tombol uji coba 1-klik disembunyikan di UI produksi dan ditolak oleh server dengan `403 Forbidden` jika diakses di *live environment*.
-
-### 2. 📱 Portal Mandiri Pegawai ASN (`/pegawai`)
-* **Stepper Horizontal 3 Langkah:** Menggantikan kartu bertumpuk dengan alur horizontal yang ringkas. Konten interaktif hanya terbuka untuk langkah yang sedang aktif:
-  * *Langkah 1 (Presensi Aula):* Aksi utama tombol besar **Pindai QR Aula**, aksi sekunder foto kamera HP & token 6-karakter.
-  * *Langkah 2 (Laporan LPTI):* Terbuka setelah presensi selesai; dilengkapi form unggah PDF dan catatan revisi admin.
-  * *Langkah 3 (E-Sertifikat):* Terbit otomatis setelah presensi aula tuntas dan LPTI disetujui.
-* **Tiga Tab Navigasi Portal:**
-  * **Kegiatan Saat Ini:** Stepper alur pelatihan yang sedang berjalan.
-  * **Akan Datang:** Jadwal kegiatan pelatihan mendatang yang dipublikasikan dengan fitur **"Tambah ke Kalender (.ics)"**.
-  * **Riwayat Saya:** Catatan pelatihan khusus pegawai yang login, filter tahun, akumulasi capaian Jam Pelajaran (*"X dari 20 JP tahun ini"*), dan tombol **"Unduh Rekap JP (PDF)"**.
-* **Validasi Waktu Sisi Server:** Presensi ditolak jika kegiatan berada di luar jendela waktu (status *Akan Datang* atau *Selesai/Arsip*).
-* **Indikator Biometrik Wajah:** Menampilkan status master biometrik wajah terdaftar beserta tautan pendaftaran wajah mandiri bagi yang belum terdaftar.
-
-### 3. 📊 Revamp Dashboard Admin Kepegawaian (`/admin`)
-* **Tabel Rekap 10 Kolom Rapi & Terpadu:**
-  * Kolom: Checkbox, No, Nama (gelar terpisah), NIP, Jabatan/Unit Kerja, Presensi Aula, Biometrik Wajah, Berkas LPTI, E-Sertifikat, dan Aksi Admin.
-  * *Table-layout: fixed* dengan *sticky header* solid `#f8fafc` (`z-index: 10`) tanpa tembus pandang dan tanpa *scroll-in-scroll*.
-  * Baris padat (~54px) dengan status kosong digantikan em-dash (`—`) redup.
-  * Istilah diseragamkan: *"Perlu Dikurasi"* dan *"Belum Diunggah"*.
-* **Bulk Actions & Ekspor:**
-  * Checkbox per baris & *Pilih Semua* dengan *floating action bar* untuk **Setujui LPTI Terpilih** dan **Terbitkan Sertifikat Terpilih**.
-  * Tombol **Ekspor Excel** (CSV UTF-8 BOM yang rapi di Microsoft Excel) dan **Ekspor/Cetak PDF** berkop resmi instansi.
-* **KPI Interaktif:** Kartu metrik (Total ASN, Hadir, LPTI Menunggu, Sertifikat Terbit) dilengkapi persentase, *progress bar* tipis, dan dapat diklik untuk memfilter tabel secara instan.
-* **Pengaturan Terpisah:** Formulir tambah event dan kustomisasi piagam dipindahkan ke modal Bootstrap (`#eventFormModal` & `#certCustomizerModal`).
-* **Proteksi Reset Data:** Tombol reset pengujian hanya tampil di lingkungan dev (`[DEV]`); di produksi dipindahkan ke modal Pengaturan Sistem dengan konfirmasi pengetikan kata `"RESET DATA"`.
+1. [Ringkasan & Alur Sistem](#-ringkasan--alur-sistem)
+2. [Fitur Utama Berdasarkan Peran](#-fitur-utama-berdasarkan-peran)
+3. [Data-Driven PDF Template Engine](#-data-driven-pdf-template-engine)
+4. [Arsitektur & Standar Keamanan](#-arsitektur--standar-keamanan)
+5. [Peta Rute & Kebijakan Sesi](#-peta-rute--kebijakan-sesi)
+6. [Struktur Direktori Proyek](#-struktur-direktori-proyek)
+7. [Akun Pengujian Lokal](#-akun-pengujian-lokal)
+8. [Panduan Instalasi Lokal & Pengujian](#-panduan-instalasi-lokal--pengujian)
+9. [Deployment cPanel / CloudLinux](#-deployment-cpanel--cloudlinux)
 
 ---
 
-## 🔑 Akun Pengujian (Testing Credentials)
+## Ringkasan & Alur Sistem
 
-| Identitas (NIP) | Kata Sandi Bawaan | Nama Pegawai & Jabatan | Hak Akses |
-| :--- | :--- | :--- | :--- |
-| **`199508232024011001`** | **`Bpmp2026!`** | **Muhammad Saharullah Raiya**<br><sub>Pranata Komputer / Pengembang Sistem</sub> | Portal ASN (`/login`) & Admin (`/admin/login`) |
-| **`198705122010011003`** | **`Bpmp2026!`** | **M. Rafli**<br><sub>Pengelola Mutu Kepegawaian ASN</sub> | Portal ASN (`/login`) & Admin (`/admin/login`) |
-| **`198902142014022001`** | **`Bpmp2026!`** | **User Pegawai ASN (Testing)**<br><sub>Staf Pelaksana BPMP Sultra</sub> | Portal ASN (`/login`) |
-| **`admin`** | **`Bpmp2026!`** | **Bagian Kepegawaian BPMP Sultra** | Dashboard Admin (`/admin/login`) |
-| **`superadmin`** | **`Bpmp2026!`** | **Super Administrator BPMP Sultra** | Konsol Superadmin (`/admin/login`) |
-
-> [!NOTE]
-> * Pada saat pertama kali login menggunakan kata sandi bawaan di atas, sistem akan menampilkan dialog wajib ganti kata sandi baru demi alasan keamanan.
-> * Jika terjadi 5 kali kegagalan login berturut-turut, sistem rate limiter akan mengunci akun selama 5 menit.
-
----
-
-## 📲 Alur Skenario Penggunaan
+**Senin Berseri** mendigitalkan seluruh siklus kegiatan pengembangan kompetensi ASN BPMP Provinsi Sulawesi Tenggara secara *paperless*, aman, dan 100% berjalan mandiri di atas **SQLite lokal (WAL mode)** tanpa ketergantungan layanan database cloud eksternal.
 
 ```mermaid
 flowchart TD
-    A["1. Login ASN (/login)<br/>NIP 18 Digit + Password Hash"] --> B{"Jendela Waktu Presensi"}
-    B -- "Akan Datang / Selesai" --> C["Pesan: Presensi Belum Dibuka / Arsip"]
-    B -- "Sedang Berlangsung" --> D["2. Presensi Aula (Langkah 1)<br/>Pindai QR / Foto HP / Token 6-Char"]
-    D --> E["3. Unggah PDF LPTI (Langkah 2)<br/>Resume / Notula Materi"]
-    E --> F["4. Kurasi Admin (/admin)<br/>Review PDF -> Setujui / Revisi"]
-    F --> G["5. Terbit E-Sertifikat (Langkah 3)<br/>PDF Resolusi Tinggi + QR ECDSA"]
-    G --> H["6. Verifikasi Publik (/sertifikat)<br/>Validasi Kredensial Kriptografis"]
+    A["1. Login ASN (/login)<br/>NIP / Username + bcryptjs (cost 12)"] --> B{"Validasi Jendela Waktu Server"}
+    B -- "Belum Dibuka / Selesai" --> C["Presensi Ditolak Otomatis"]
+    B -- "Sedang Berlangsung" --> D["2. Presensi Aula<br/>Pindai Dynamic QR 30 Detik / Kode Manual"]
+    D --> E["3. Unggah Berkas LPTI<br/>PDF Laporan Pengembangan Tindak Lanjut"]
+    E --> F["4. Kurasi Bagian Kepegawaian<br/>Claim Lock 15 Menit + Optimistic Locking"]
+    F -- "Perlu Revisi" --> E
+    F -- "Disetujui" --> G["5. E-Sertifikat PDF Vektor (On-the-Fly)<br/>Data-Driven Template + QR ECDSA P-256"]
+    G --> H["6. Verifikasi Publik (/cek-sertifikat)<br/>Validasi Kriptografis Tanpa Login & Tanpa Ekspos NIP"]
 ```
 
 ---
 
-## ✨ Fitur-Fitur Unggulan Sistem
+## Fitur Utama Berdasarkan Peran
 
-### 1. 🛡️ Dynamic QR Code 30 Detik Anti-Titip Presensi
-* Token presensi aula diacak otomatis setiap 30 detik berbasis waktu (*Time-based One-Time Token*).
-* Layar proyektor aula ([`/proyektor`](https://bpmp-senin-berseri.vercel.app/proyektor)) dilengkapi animasi lingkaran hitung mundur (*countdown ring*), denting suara pembaruan QR, dan penghitung kehadiran *real-time*.
+### 1. Portal Mandiri Pegawai ASN (`/login`, `/pegawai`, `/peserta/riwayat`)
+| Fitur | Deskripsi |
+| :--- | :--- |
+| **Autentikasi Aman** | Login memakai NIP 18 digit atau username dengan hash `bcryptjs` (cost 12), *rate limiter* anti *brute-force*, dan wajib ganti kata sandi saat login pertama. |
+| **Stepper 3 Langkah** | Alur bertahap yang jelas: **Presensi Aula** (pindai QR kamera HP / ketik kode manual 6 karakter) → **Unggah PDF LPTI** → **Unduh E-Sertifikat**. |
+| **Riwayat & Akumulasi JP** | Rekap kegiatan yang diikuti, status kelayakan LPTI/sertifikat, akumulasi JP tahun berjalan, serta ekspor jadwal mendatang ke kalender (`.ics`). |
+| **PWA Siap Pasang di HP** | Mendukung pemasangan ke layar utama Android/iOS (*Progressive Web App*) dengan logo resmi **Tut Wuri Handayani** dan Service Worker *network-first*. |
 
-### 2. 🔐 Verifikasi Sertifikat Digital ECDSA Kriptografis (Dicoding-Style)
-* Piagam penghargaan ditandatangani secara digital dengan kurva eliptis **ECDSA P-256** dan ringkasan pesan **SHA-256**.
-* Halaman verifikasi publik ([`/sertifikat`](https://bpmp-senin-berseri.vercel.app/sertifikat)) memungkinkan siapa saja memvalidasi keaslian dokumen tanpa perlu login.
+### 2. Panel Bagian Kepegawaian (`/admin`, `/admin/kegiatan`, `/admin/rekap-presensi`, `/admin/verifikasi-lpti`, `/proyektor`)
+| Fitur | Deskripsi |
+| :--- | :--- |
+| **Kerangka Terang & Aksesibilitas** | Tema terang putih resmi Kemendikdasmen dengan tipografi *self-hosted* **Atkinson Hyperlegible Next**, pengatur ukuran huruf `A- / A / A+` (16/18/21 px), kontras WCAG AA, dan navigasi responsif 360px–1920px. |
+| **Layar QR Proyektor Aula** | Token presensi rotasi otomatis tiap **30 detik**, terproteksi oleh sesi admin atau perangkat proyektor yang dipasangkan lewat **kode pairing 6-digit sekali pakai**. |
+| **Kurasi LPTI Multi-Staf** | Antrean otomatis (*next-unclaimed*), *claim lock* 15 menit agar dua verifikator tidak memeriksa berkas yang sama bersamaan, *optimistic locking* berversi, serta *bulk approval* dengan proteksi wajib hadir aula. |
+| **Manajemen Kegiatan & Template** | Tambah/ubah kegiatan, kelola sesi, pilih template sertifikat per kegiatan, unggah base PDF baru (tanpa editor JSON teknis agar ramah admin non-teknis), **Preview PDF**, dan atur **penomoran sertifikat dinamis** (`{NO}`, `{TAHUN}`, `{BULAN}`, `{BULAN_ROMAWI}` + nomor urut awal). |
+| **Rekap & Ekspor Resmi** | Filter per kegiatan/status, ekspor CSV/Excel rapi, serta cetak rekapitulasi berkop resmi BPMP Sultra. |
 
-### 3. 📄 Siklus Kurasi LPTI Paperless
-* Pegawai mengunggah dokumen PDF notula kegiatan.
-* Admin kepegawaian dapat menyetujui secara tunggal atau massal (*bulk approval*), maupun mengembalikan berkas dengan catatan perbaikan instan.
-
-### 4. 📅 Manajemen Kalender & Riwayat JP
-* Ekspor jadwal kegiatan mendatang langsung ke aplikasi kalender ponsel / Google Calendar / Outlook via berkas standar `.ics`.
-* Akumulasi perolehan Jam Pelajaran (JP) ASN terpantau dinamis terhadap target tahunan instansi (*20 JP per tahun*).
-* Cetak rekapitulasi capaian pelatihan ASN berkop resmi instansi.
+### 3. Konsol Superadmin (`/superadmin`, `/admin/audit-log`)
+| Fitur | Deskripsi |
+| :--- | :--- |
+| **Sidebar Eksklusif Superadmin** | Pemisahan penuh antara fitur tata kelola Superadmin dan operasional Bagian Kepegawaian. |
+| **Kelola Pengguna & Akun Admin** | CRUD master data pegawai ASN, reset kata sandi sekali pakai, tambah/nonaktifkan staf kepegawaian, dengan proteksi mutlak mencegah penonaktifan Superadmin aktif terakhir. |
+| **Daftar Sertifikat Terpusat** | Penelusuran seluruh sertifikat terbit & dicabut lintas kegiatan lengkap dengan template yang digunakan, versi kunci ECDSA, alasan pencabutan wajib, dan aksi cabut sertifikat. |
+| **Keamanan Kriptografi ECDSA** | Panel status *keystore* ECDSA P-256, dukungan **Key Versioning** & rotasi kunci tanpa merusak validitas QR sertifikat lama, serta ekspor & verifikasi cadangan kunci terenkripsi **AES-256-GCM**. |
+| **Pemeliharaan & Audit Log** | Pembersihan *cascade* kegiatan uji coba yang memiliki kehadiran/sertifikat, ekspor backup JSON, dan rekam jejak audit (`aktivitas_log` & `lpti_riwayat` *append-only*). |
 
 ---
 
-## 🗺️ Peta Navigasi Halaman Web
+## Data-Driven PDF Template Engine
 
-| Halaman | URL Rute | Keterangan |
+Generator sertifikat ([certificate-generator.js](certificate-generator.js)) dirancang khusus untuk lingkungan shared hosting **cPanel / CloudLinux**:
+
+- **100% Pure JavaScript:** Hanya menggunakan `pdf-lib`, `@pdf-lib/fontkit`, dan `qrcode` — tanpa Puppeteer, Playwright, Sharp, atau `node-canvas`.
+- **Render On-the-Fly (Hemat Inode):** PDF sertifikat peserta dirender langsung di memori (`Uint8Array`/`Buffer`) saat diunduh tanpa menulis file PDF peserta ke disk.
+- **In-Memory Caching + Auto-Invalidation:** Buffer file base PDF template dan font statis `.ttf` (`assets/fonts/Inter-*.ttf`, `Poppins-*.ttf`) di-cache di memori Node.js dan otomatis dibersihkan (`invalidateTemplateCache()`) setiap kali template ditambah atau diperbarui.
+- **Tipografi HD & Penyesuaian Otomatis:**
+  - Font statis tertanam utuh tanpa subsetting rusak (`doc.embedFont(bytes)`) dengan cache per dokumen.
+  - **Auto-Shrink** untuk nama peserta bergelar panjang agar tidak melampaui margin.
+  - **Centered Word-Wrap** untuk deskripsi kegiatan multi-baris dengan lokasi terkunci ke **"BPMP Provinsi Sulawesi Tenggara"** dan format tanggal Indonesia otomatis (1 hari, multi-hari sebulan, maupun lintas bulan).
+- **QR Code Verifikasi ECDSA P-256:** Resolusi tinggi (`600px`, *error correction* `Q`) dengan *quiet zone* putih dan keterangan mikro `"Pindai untuk verifikasi"`.
+- **Metadata & Nama File Rapi:** Metadata bawaan Canva ditimpa otomatis menjadi `Nama Kegiatan - Nama Pegawai` (`author: BPMP Provinsi Sulawesi Tenggara`), dan header `Content-Disposition` mendukung RFC 5987 (`filename` + `filename*=UTF-8''...`).
+
+### Struktur `layout_config` Default (`template-senin-berseri-2026`)
+Base PDF standar (`uploads/templates/template-senin-berseri-2026.pdf`, A4 Landscape `841.89 × 595.28 pt`) memuat elemen statis resmi instansi; engine merender 6 elemen dinamis berbasis persentase `(0–100%)` dari kiri-atas:
+
+| Elemen | Posisi Default (`xPct`, `yPct`) | Font & Ukuran | Keterangan |
+| :--- | :---: | :--- | :--- |
+| `nomor` | `50%`, `31%` | `interRegular`, `11 pt` | Prefix `"Nomor: "` rata tengah |
+| `nama_peserta` | `50%`, `45%` | `poppinsRegular`, `30 pt` (min `18 pt`) | *Auto-shrink*, lebar maks `76%` |
+| `deskripsi` | `50%`, `58%` | `interRegular`, `11 pt` (`lineHeight: 15`) | *Centered word-wrap*, lebar maks `78%` |
+| `tanggal_terbit` | `50%`, `68.5%` | `interRegular`, `10.5 pt` | Format `"Kendari, DD Bulan YYYY"` |
+| `jabatan_ttd` | `50%`, `71.2%` | `interRegular`, `10.5 pt` | Default `"Kepala,"` di atas tanda tangan |
+| `qr_code` | `6%`, `75%` | `sizePt: 76`, caption `interRegular 7 pt` | QR HD + *quiet zone* + `"Pindai untuk verifikasi"` |
+
+---
+
+## Arsitektur & Standar Keamanan
+
+| Lapisan | Teknologi / Implementasi |
+| :--- | :--- |
+| **Backend** | Node.js 20+, Express 4, Multer (validasi MIME/ekstensi & batas ukuran file) |
+| **Database** | SQLite lokal via `better-sqlite3` (`data/senin_berseri.db`, mode `WAL`, `foreign_keys = ON`) |
+| **Antarmuka (UI)** | Tabler Core + Bootstrap 5, font *self-hosted* Atkinson Hyperlegible Next, tema terang BPMP |
+| **Kata Sandi** | `bcryptjs` (cost 12), kebijakan kompleksitas sandi, wajib ganti sandi pertama, *rate limiting* |
+| **Kriptografi Sertifikat** | ECDSA NIST P-256 (`prime256v1`) + SHA-256, *key versioning* (`.keys/keystore.json`), cadangan AES-256-GCM |
+| **Generator PDF** | `pdf-lib` + `@pdf-lib/fontkit` + `qrcode` (vektor HD, *on-the-fly*, *in-memory cache*) |
+| **Verifikasi Publik** | Anti-enumerasi (404 seragam), *rate limiting*, sanitasi total tanpa mengekspos NIP peserta |
+
+---
+
+## Peta Rute & Kebijakan Sesi
+
+### Rute Halaman Utama
+| Halaman | Rute | Akses |
 | :--- | :--- | :--- |
-| **Beranda Portal Resmi** | [`/`](https://bpmp-senin-berseri.vercel.app/) | Profil institusi BPMP Sultra, pusat akses layanan, maklumat, & floating helpdesk. |
-| **Portal Mandiri ASN** | [`/login`](https://bpmp-senin-berseri.vercel.app/login) / [`/pegawai`](https://bpmp-senin-berseri.vercel.app/pegawai) | Login aman NIP, stepper 3 langkah presensi, LPTI, sertifikat, event mendatang, & riwayat. |
-| **Verifikasi Sertifikat Publik** | [`/sertifikat`](https://bpmp-senin-berseri.vercel.app/sertifikat) | Validasi publik keaslian piagam ber-QR ECDSA P-256 ala Dicoding. |
-| **Layar Proyektor Aula** | [`/proyektor`](https://bpmp-senin-berseri.vercel.app/proyektor) | Tampilan layar penuh aula dengan rotasi Dynamic QR TOTP 30 detik. |
-| **Pendaftaran Biometrik Wajah** | [`/verif-wajah`](https://bpmp-senin-berseri.vercel.app/verif-wajah) | Registrasi mandiri foto master wajah pegawai ASN. |
-| **Login Administrator** | [`/admin/login`](https://bpmp-senin-berseri.vercel.app/admin/login) | Masuk khusus Pengelola Kepegawaian & Super Administrator. |
-| **Dashboard Admin Kepegawaian** | [`/admin`](https://bpmp-senin-berseri.vercel.app/admin) | Monitoring presensi, tabel 10-kolom fixed layout, kurasi LPTI, bulk actions, & ekspor data. |
-| **Konsol Superadmin** | [`/superadmin`](https://bpmp-senin-berseri.vercel.app/superadmin) | Master data 105 ASN, sinkronisasi Supabase PostgreSQL, & pengaturan sistem. |
+| Beranda Resmi | `/` | Publik |
+| Cek / Verifikasi Sertifikat | `/cek-sertifikat`, `/sertifikat/:id` | Publik |
+| Login & Portal Mandiri ASN | `/login`, `/pegawai`, `/peserta/riwayat` | Pegawai ASN |
+| Login Administrator | `/admin/login` | Kepegawaian & Superadmin |
+| Dashboard Kepegawaian | `/admin` | Bagian Kepegawaian |
+| Manajemen Kegiatan & Template Sertifikat | `/admin/kegiatan` | Bagian Kepegawaian |
+| Rekap Presensi | `/admin/rekap-presensi` | Bagian Kepegawaian |
+| Verifikasi LPTI | `/admin/verifikasi-lpti` | Bagian Kepegawaian |
+| Layar Proyektor QR Aula | `/proyektor` | Kepegawaian / Perangkat Ter-pairing |
+| Konsol Superadmin | `/superadmin` | Superadmin |
+| Log Aktivitas Sistem | `/admin/audit-log` | Superadmin |
+
+### Durasi Sesi Eksplisit
+- **Admin Kepegawaian & Superadmin:** `43.200 menit` (30 hari)
+- **Pegawai ASN:** `10.080 menit` (7 hari)
+- **Perangkat Proyektor Aula:** `720 menit` (12 jam)
+- **Peringatan Batas Sesi:** `10 menit` sebelum sesi berakhir
 
 ---
 
-## 🛠️ Arsitektur & Keamanan
+## Struktur Direktori Proyek
 
-| Lapisan | Komponen | Deskripsi |
-| :--- | :--- | :--- |
-| **Runtime & Server** | Node.js (v20+) & Express.js | Backend RESTful API & asset pipeline |
-| **Frontend UI** | Tabler UI & Bootstrap 5 | Desain responsif resmi Kemendikdasmen, sentuhan mobile ≥44px |
-| **Keamanan Password** | PBKDF2 SHA-512 + Salt 16-byte | Enkripsi kata sandi kuat tanpa dependensi eksternal |
-| **Keamanan Presensi** | TOTP 30s + Window Enforcement | Validasi status kegiatan & jendela waktu presensi di server |
-| **Keamanan Sertifikat** | ECDSA P-256 + SHA-256 | Tanda tangan digital kriptografis resmi Kepala Balai |
-| **Basis Data Utama** | Supabase Cloud (PostgreSQL 15+) | Pangkalan data relasional terpusat cloud |
-| **Storage Berkas** | Supabase Storage (Bucket: `lpti`, `faces`) | Penyimpanan dokumen PDF LPTI & foto presensi |
-| **Pembuatan Dokumen** | `pdf-lib` Vector Engine | Render dinamis sertifikat & lembar rekapitulasi |
-| **Cloud Hosting** | Vercel Serverless Platform | Deployment otomatis berbasis Git dengan *zero-cache header* |
+```text
+senin_berseri/
+├── server.js                     # Entry point Express & seluruh REST API
+├── sqlite-adapter.js             # Adapter SQLite lokal (WAL), auto-migrasi & transaksi
+├── sqlite_schema.sql             # Skema tabel SQLite utama
+├── certificate-generator.js      # Data-Driven PDF Template Engine (pdf-lib + fontkit)
+├── cert-crypto.js                # Penandatanganan ECDSA P-256, key rotation & backup AES-256-GCM
+├── assets/fonts/                 # Font statis Inter & Poppins (.ttf) untuk render PDF
+├── migrations/                   # Skrip migrasi SQL bertahap (001 s.d. 005)
+├── routes/                       # Router modular (admin/kegiatan, verifikasiLpti, rekapPresensi, peserta)
+├── services/                     # Service multi-event & legacy preset helper
+├── utils/password.js             # Validasi & hashing bcryptjs + generator sandi sementara
+├── uploads/templates/            # Base PDF template (template-senin-berseri-2026.pdf)
+├── public/                       # Halaman HTML, CSS tema terang, layout.js, PWA & ikon Tut Wuri
+├── data/                         # File database SQLite (senin_berseri.db — di-ignore Git)
+├── .keys/                        # Pasangan kunci ECDSA P-256 & keystore.json (di-ignore Git)
+├── scripts/                      # Utilitas konsistensi & migrasi password
+└── tests/                        # 18 suite pengujian otomatis (node:test, 128+ kasus uji)
+```
 
 ---
 
-## 🚀 Panduan Instalasi & Menjalankan Lokal
+## Akun Pengujian Lokal
 
-### 1. Kloning Repositori & Pasang Dependensi
+Data bawaan berikut otomatis tersedia pada inisialisasi database pengujian/awal:
+
+| Identitas (NIP / Username) | Kata Sandi Bawaan | Nama | Peran |
+| :--- | :--- | :--- | :--- |
+| `superadmin` | `Bpmp2026!` | Super Administrator BPMP Sultra | Superadmin (`/superadmin`) |
+| `admin` | `Bpmp2026!` | Bagian Kepegawaian BPMP Sultra | Bagian Kepegawaian (`/admin`) |
+| `199508232024011001` (`sahrul`) | `bpmp123` | Muhammad Saharullah Raiya | Pegawai ASN (`/login`) |
+| `199703142024021002` (`rafli`) | `bpmp123` | M. Rafli | Pegawai ASN (`/login`) |
+| `199811052024031003` (`user`) | `bpmp123` | User Pegawai ASN (Testing) | Pegawai ASN (`/login`) |
+
+> [!IMPORTANT]
+> Saat pertama kali login dengan kata sandi bawaan, pengguna akan diminta mengganti kata sandi demi keamanan. Pastikan mengganti `ADMIN_PASSWORD`, `SUPERADMIN_PASSWORD`, dan `SESSION_SECRET` pada `.env` produksi.
+
+---
+
+## Panduan Instalasi Lokal & Pengujian
+
+### 1. Instalasi Dependensi
 ```bash
 git clone https://github.com/sahrulraiya23/bpmp-senin-berseri.git
 cd bpmp-senin-berseri
 npm install
 ```
 
-### 2. Konfigurasi Lingkungan (`.env`)
-Salin berkas `.env.example` menjadi `.env`:
+### 2. Konfigurasi `.env`
+Buat file `.env` di root proyek:
 ```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=your-supabase-service-role-key
+PORT=3000
+SQLITE_PATH=data/senin_berseri.db
 ADMIN_PASSWORD=Bpmp2026!
 SUPERADMIN_PASSWORD=Bpmp2026!
+SESSION_SECRET=ganti-dengan-string-acak-minimal-32-karakter
+PRODUCTION_URL=https://seninberseri.bpmpsultra.com
 TARGET_ANNUAL_JP=20
-APP_ENV=development
-PORT=3000
 ```
 
-### 3. Menjalankan Server & Pengujian
-```bash
-# Menjalankan unit test suite (16 tests)
-npm test
-
-# Menjalankan server aplikasi
-npm start
-# Buka http://localhost:3000 di browser
-```
-
-### Template Sertifikat Data-Driven
-Template dikelola melalui **Manajemen Kegiatan → Template Sertifikat**. Base PDF harus satu halaman; koordinat elemen pada `layout_config` menggunakan persen dari kiri-atas. PDF peserta dirender di memori dan dikirim langsung saat diunduh. QR verifikasi tetap memakai ID sertifikat dan alur ECDSA yang sudah ada.
-
-Untuk migrasi SQLite manual, jalankan sekali pada database proyek sebelum menjalankan versi aplikasi yang menerapkan migrasi otomatis:
+### 3. Migrasi Database (Opsional — Otomatis Saat Startup)
+`sqlite-adapter.js` otomatis membuat tabel, kolom, dan seed `template-senin-berseri-2026` saat server dijalankan. Jika ingin menjalankan file migrasi `005_certificate_templates.sql` secara manual pada database baru:
 ```bash
 node -e "const Database=require('better-sqlite3');const fs=require('fs');const db=new Database(process.env.SQLITE_PATH||'data/senin_berseri.db');db.exec(fs.readFileSync('migrations/005_certificate_templates.sql','utf8'));db.close()"
 ```
-Jika adaptor aplikasi sudah membuat kolom `events.template_id` saat startup, jangan jalankan perintah `ALTER TABLE` pada migrasi sekali lagi. Unggahan base PDF baru dibatasi 5 MB dan layout dapat dikalibrasi lewat **Preview PDF Dummy**.
+
+### 4. Menjalankan Server & Pengujian Otomatis
+```bash
+# Menjalankan server lokal (http://localhost:3000)
+npm start
+
+# Menjalankan seluruh test suite secara stabil
+node --test --test-concurrency=4
+
+# Uji khusus engine & route template sertifikat
+node --test tests/certificate-template-engine.test.js tests/certificate-template-routes.test.js
+
+# Uji logika semua peran (Superadmin, Kepegawaian, ASN)
+npm run test:roles
+```
 
 ---
 
-<p align="center">
-  <b>Balai Penjaminan Mutu Pendidikan (BPMP) Provinsi Sulawesi Tenggara</b><br>
-  Kementerian Pendidikan Dasar dan Menengah &bull; Republik Indonesia &copy; 2026
-</p>
+## Deployment cPanel / CloudLinux
+
+1. **Setup Node.js App** di cPanel (disarankan **Node.js 20+**), arahkan *Application startup file* ke `server.js`.
+2. **Upload File Proyek** (jangan menimpa folder `.keys/` dan `data/senin_berseri.db` milik produksi saat melakukan pembaruan rutin).
+3. Pastikan file aset wajib ikut terunggah:
+   - `uploads/templates/template-senin-berseri-2026.pdf`
+   - `assets/fonts/Inter-Regular.ttf`, `Inter-Bold.ttf`, `Poppins-Regular.ttf`, `Poppins-SemiBold.ttf`
+   - `public/icons/tutwurihandayani.png` & `public/fonts/atkinson-hyperlegible-next-latin.woff2`
+4. Klik **Run NPM Install** (saat ada dependensi baru seperti `@pdf-lib/fontkit`), lalu klik **Restart** pada aplikasi Node.js di cPanel.
+5. Lakukan **Hard Refresh (`Ctrl+F5`)** di browser untuk memastikan Service Worker dan aset terbaru langsung termuat.
+
+---
+
+<div align="center">
+  <strong>Balai Penjaminan Mutu Pendidikan (BPMP) Provinsi Sulawesi Tenggara</strong><br />
+  Kementerian Pendidikan Dasar dan Menengah Republik Indonesia &copy; 2026
+</div>

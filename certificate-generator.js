@@ -18,13 +18,13 @@ const DEFAULT_LAYOUT_CONFIG = {
       font: 'interRegular', sizePt: 11, color: '#283747'
     },
     nama_peserta: {
-      xPct: 50, yPct: 42, align: 'center',
+      xPct: 50, yPct: 45, align: 'center',
       font: 'poppinsRegular', sizePt: 30, minSize: 18, maxWidthPct: 76,
       color: '#182C3E'
     },
     deskripsi: {
-      xPct: 50, yPct: 56.5, align: 'center',
-      font: 'interRegular', sizePt: 11, lineHeight: 15.5, maxWidthPct: 72,
+      xPct: 50, yPct: 58, align: 'center',
+      font: 'interRegular', sizePt: 11, lineHeight: 15, maxWidthPct: 78,
       color: '#344454'
     },
     tanggal_terbit: {
@@ -131,7 +131,7 @@ function getTemplateRecord({ templateId, eventId, templateRecord, templatePath }
 }
 
 function parseLayoutConfig(rawConfig) {
-  if (!rawConfig) return DEFAULT_LAYOUT_CONFIG;
+  if (!rawConfig || (typeof rawConfig === 'string' && !rawConfig.trim())) return DEFAULT_LAYOUT_CONFIG;
   const config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error('Konfigurasi layout template harus berupa objek JSON.');
@@ -269,6 +269,79 @@ function wrapText(text, font, size, maxWidth) {
   return output;
 }
 
+function getWitaDateParts(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Makassar'
+  }).formatToParts(date);
+  const day = parts.find(p => p.type === 'day')?.value || '';
+  const monthName = parts.find(p => p.type === 'month')?.value || '';
+  const year = parts.find(p => p.type === 'year')?.value || '';
+  if (!day || !monthName || !year) return null;
+  return {
+    day,
+    monthName,
+    year,
+    key: `${year}-${monthName}-${day}`,
+    full: `${day} ${monthName} ${year}`
+  };
+}
+
+function formatEventDateRange(startValue, endValue, fallbackValue) {
+  const start = getWitaDateParts(startValue);
+  const end = getWitaDateParts(endValue);
+  if (start && end) {
+    if (start.key === end.key) return start.full;
+    if (start.year === end.year && start.monthName === end.monthName) {
+      return `${start.day} s.d. ${end.day} ${end.monthName} ${end.year}`;
+    }
+    if (start.year === end.year) {
+      return `${start.day} ${start.monthName} s.d. ${end.day} ${end.monthName} ${end.year}`;
+    }
+    return `${start.full} s.d. ${end.full}`;
+  }
+  if (start) return start.full;
+
+  if (fallbackValue) {
+    const parsedFallback = getWitaDateParts(fallbackValue);
+    if (parsedFallback) return parsedFallback.full;
+    const raw = String(fallbackValue).trim();
+    if (raw) return raw;
+  }
+  return '';
+}
+
+function buildOfficialCertificateDescription(options = {}, data = {}) {
+  const peran = String(data.peran || options.peran || 'Peserta').trim() || 'Peserta';
+  const namaKegiatan = String(data.judul || options.eventTitle || data.nama_kegiatan || 'Pengembangan Kompetensi ASN').trim();
+  const tema = String(data.tema || options.tema || '').trim();
+
+  // Lokasi di sertifikat DIKUNCI ke BPMP Provinsi Sulawesi Tenggara (abaikan ruangan/aula event)
+  const blok1 = tema
+    ? `${peran} dalam ${namaKegiatan} dengan tema "${tema}" yang diselenggarakan di BPMP Provinsi Sulawesi Tenggara`
+    : `${peran} dalam ${namaKegiatan} yang diselenggarakan di BPMP Provinsi Sulawesi Tenggara`;
+
+  const startDate = data.tanggal_mulai || data.tgl_mulai || data.jamMulai || options.tanggalMulai || options.jamMulai || null;
+  const endDate = data.tanggal_selesai || data.tgl_selesai || data.jamSelesai || options.tanggalSelesai || options.jamSelesai || null;
+  const fallbackDate = data.tanggalPelaksanaan || data.tanggal_pelaksanaan || data.tanggal || options.issuedAt || data.issuedAt || null;
+  const tanggalStr = formatEventDateRange(startDate, endDate, fallbackDate);
+
+  const rawJp = data.jp !== undefined ? data.jp : options.eventJp;
+  const jpNum = rawJp === undefined || rawJp === null || rawJp === '' ? 0 : Number(rawJp);
+  const jpPart = Number.isFinite(jpNum) && jpNum > 0 ? ` selama ${jpNum} JP` : '';
+
+  const blok2 = tanggalStr
+    ? `pada tanggal ${tanggalStr}${jpPart}`
+    : (jpPart ? jpPart.trim() : '');
+
+  return blok2 ? `${blok1}\n${blok2}` : blok1;
+}
+
 function formatIssuedDate(value) {
   const date = value ? new Date(value) : new Date();
   if (Number.isNaN(date.getTime())) return String(value || '');
@@ -288,7 +361,10 @@ function normalizeTextValue(key, value, options, data) {
   }
   if (key === 'nama_peserta') return String(options.employeeName || data.nama || 'Nama Peserta');
   if (key === 'deskripsi') {
-    return String(data.deskripsi || data.judul || options.eventTitle || 'Kegiatan Pengembangan Kompetensi ASN');
+    if (data.deskripsi !== undefined && data.deskripsi !== null && String(data.deskripsi).trim() !== '') {
+      return String(data.deskripsi).trim();
+    }
+    return buildOfficialCertificateDescription(options, data);
   }
   if (key === 'tanggal_terbit') return String(data.tanggal_terbit || formatIssuedDate(options.issuedAt || data.issuedAt));
   if (key === 'jabatan_ttd') return String(data.jabatan_ttd || options.jabatanTtd || 'Kepala,');
@@ -435,5 +511,7 @@ module.exports = {
   invalidateTemplateCache,
   sanitizeFilenamePart,
   buildCertificateFilename,
-  buildContentDispositionHeader
+  buildContentDispositionHeader,
+  formatEventDateRange,
+  buildOfficialCertificateDescription
 };

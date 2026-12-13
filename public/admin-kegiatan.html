@@ -106,11 +106,6 @@
                         <span class="form-check-label">Jadikan default</span>
                       </label>
                     </div>
-                    <div class="col-12">
-                      <label for="certificateTemplateLayout" class="form-label required">layout_config (JSON)</label>
-                      <textarea id="certificateTemplateLayout" class="form-control font-monospace" rows="14" spellcheck="false" required></textarea>
-                      <div class="form-hint">xPct/yPct dihitung dari kiri-atas halaman. Font: interRegular, interBold, poppinsRegular, poppinsSemiBold.</div>
-                    </div>
                     <div class="col-12 d-flex justify-content-end">
                       <button id="certificateTemplateSaveButton" type="submit" class="btn btn-primary">
                         <i class="ti ti-device-floppy me-1"></i> Simpan Template
@@ -311,18 +306,6 @@
     let availableCertificateTemplates = [];
     let availableCertificateEvents = [];
 
-    const defaultCertificateLayout = {
-      page: { widthPt: 841.8898, heightPt: 595.2756 },
-      elements: {
-        nomor: { xPct: 50, yPct: 31, align: 'center', prefix: 'Nomor: ', font: 'interRegular', sizePt: 11 },
-        nama_peserta: { xPct: 50, yPct: 42, align: 'center', font: 'poppinsRegular', sizePt: 30, minSize: 18, maxWidthPct: 76 },
-        deskripsi: { xPct: 50, yPct: 57, align: 'center', font: 'interRegular', sizePt: 11, lineHeight: 16, maxWidthPct: 72 },
-        tanggal_terbit: { xPct: 73, yPct: 78, align: 'center', font: 'interRegular', sizePt: 10.5 },
-        jabatan_ttd: { xPct: 73, yPct: 81, align: 'center', font: 'interRegular', sizePt: 10.5 },
-        qr_code: { xPct: 6, yPct: 76, sizePt: 78, quietZone: true, caption: 'Pindai untuk verifikasi', captionFont: 'interRegular', captionSizePt: 5.5 }
-      }
-    };
-
     function adminHeaders(extra = {}) {
       const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken') ||
         localStorage.getItem('bpmp_admin_token') || '';
@@ -356,7 +339,7 @@
             <td class="text-end">
               <div class="btn-list justify-content-end">
                 <button type="button" class="btn btn-sm btn-outline-primary" onclick="editCertificateTemplate('${escapeHtml(template.id)}')">Edit</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="previewCertificateTemplate('${escapeHtml(template.id)}')">Preview PDF Dummy</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="previewCertificateTemplate('${escapeHtml(template.id)}')"><i class="ti ti-eye me-1"></i> Preview PDF</button>
               </div>
             </td>
           </tr>
@@ -408,7 +391,6 @@
     function resetTemplateForm() {
       document.getElementById('certificateTemplateForm').reset();
       document.getElementById('certificateTemplateId').value = '';
-      document.getElementById('certificateTemplateLayout').value = JSON.stringify(defaultCertificateLayout, null, 2);
       document.getElementById('certificateTemplateSaveButton').innerHTML = '<i class="ti ti-device-floppy me-1"></i> Simpan Template';
     }
 
@@ -418,7 +400,6 @@
       document.getElementById('certificateTemplateId').value = template.id;
       document.getElementById('certificateTemplateName').value = template.nama;
       document.getElementById('certificateTemplateDefault').checked = template.is_default;
-      document.getElementById('certificateTemplateLayout').value = JSON.stringify(template.layout_config, null, 2);
       document.getElementById('certificateTemplateSaveButton').innerHTML = '<i class="ti ti-device-floppy me-1"></i> Simpan Perubahan';
       document.getElementById('certificateTemplateName').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -434,7 +415,6 @@
       if (!id && !file) return showTemplateManagerMessage('Pilih file base PDF untuk template baru.', 'warning');
       const formData = new FormData();
       formData.append('nama', document.getElementById('certificateTemplateName').value.trim());
-      formData.append('layout_config', document.getElementById('certificateTemplateLayout').value);
       formData.append('is_default', document.getElementById('certificateTemplateDefault').checked ? 'true' : 'false');
       if (file) formData.append('templateFile', file);
 

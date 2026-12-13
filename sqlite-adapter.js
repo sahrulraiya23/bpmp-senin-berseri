@@ -208,13 +208,20 @@ function ensureSchemaAndSeed(db) {
     'uploads/templates/template-senin-berseri-2026.pdf',
     defaultTemplateLayout
   );
-  // Kalibrasi otomatis koordinat lama (xPct:73, yPct:78) pada template default bawaan bila belum diubah manual
+  // Kalibrasi otomatis layout bawaan template-senin-berseri-2026 bila masih memakai koordinat versi awal
   try {
     const existingDefaultTpl = db.prepare(
       'SELECT layout_config FROM certificate_templates WHERE id = ? LIMIT 1'
     ).get('template-senin-berseri-2026');
-    if (existingDefaultTpl && typeof existingDefaultTpl.layout_config === 'string' && existingDefaultTpl.layout_config.includes('"xPct":73,"yPct":78')) {
-      db.prepare('UPDATE certificate_templates SET layout_config = ?, updated_at = datetime(\'now\') WHERE id = ?').run(
+    const rawCfg = existingDefaultTpl?.layout_config;
+    if (!rawCfg || (typeof rawCfg === 'string' && (
+      !rawCfg.trim() ||
+      rawCfg.includes('"xPct":73,"yPct":78') ||
+      rawCfg.includes('"yPct":42') ||
+      rawCfg.includes('"yPct":56.5') ||
+      rawCfg.includes('"yPct":58.5')
+    ))) {
+      db.prepare("UPDATE certificate_templates SET layout_config = ?, updated_at = datetime('now') WHERE id = ?").run(
         defaultTemplateLayout,
         'template-senin-berseri-2026'
       );
