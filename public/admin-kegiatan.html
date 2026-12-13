@@ -55,6 +55,84 @@
             </div>
           </div>
 
+          <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <h3 class="card-title text-primary fw-bold mb-1">Template Sertifikat</h3>
+                <div class="small text-secondary">Kelola base PDF dan koordinat dinamis berbasis persentase.</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost-secondary" onclick="loadTemplateManager()">
+                <i class="ti ti-refresh me-1"></i> Refresh
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="templateManagerMessage" class="alert d-none mb-3" role="status"></div>
+              <div class="row g-3 align-items-end mb-4">
+                <div class="col-md-5">
+                  <label for="templateEventSelect" class="form-label">Event</label>
+                  <select id="templateEventSelect" class="form-select"></select>
+                </div>
+                <div class="col-md-5">
+                  <label for="templateEventChoice" class="form-label">Template event</label>
+                  <select id="templateEventChoice" class="form-select"></select>
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button type="button" class="btn btn-outline-primary" onclick="saveEventTemplateChoice()">
+                    Simpan Pilihan
+                  </button>
+                </div>
+              </div>
+
+              <div class="border-top pt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h4 class="mb-0">Tambah / Ubah Template</h4>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetTemplateForm()">Template Baru</button>
+                </div>
+                <form id="certificateTemplateForm" onsubmit="saveCertificateTemplate(event)">
+                  <input type="hidden" id="certificateTemplateId">
+                  <div class="row g-3">
+                    <div class="col-lg-5">
+                      <label for="certificateTemplateName" class="form-label required">Nama template</label>
+                      <input id="certificateTemplateName" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="col-lg-5">
+                      <label for="certificateTemplateFile" class="form-label">Base PDF (opsional saat mengubah)</label>
+                      <input id="certificateTemplateFile" class="form-control" type="file" accept=".pdf,application/pdf">
+                      <div class="form-hint">PDF satu halaman, maksimal 5 MB.</div>
+                    </div>
+                    <div class="col-lg-2 d-flex align-items-end">
+                      <label class="form-check mb-2">
+                        <input id="certificateTemplateDefault" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">Jadikan default</span>
+                      </label>
+                    </div>
+                    <div class="col-12">
+                      <label for="certificateTemplateLayout" class="form-label required">layout_config (JSON)</label>
+                      <textarea id="certificateTemplateLayout" class="form-control font-monospace" rows="14" spellcheck="false" required></textarea>
+                      <div class="form-hint">xPct/yPct dihitung dari kiri-atas halaman. Font: interRegular, interBold, poppinsRegular, poppinsSemiBold.</div>
+                    </div>
+                    <div class="col-12 d-flex justify-content-end">
+                      <button id="certificateTemplateSaveButton" type="submit" class="btn btn-primary">
+                        <i class="ti ti-device-floppy me-1"></i> Simpan Template
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              <div class="table-responsive border-top mt-4">
+                <table class="table table-vcenter table-hover mb-0">
+                  <thead>
+                    <tr><th>Nama</th><th>Base PDF</th><th>Status</th><th class="text-end">Aksi</th></tr>
+                  </thead>
+                  <tbody id="certificateTemplateRows">
+                    <tr><td colspan="4" class="text-center text-secondary py-3">Memuat template...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- Kegiatan List Card -->
           <div class="card shadow-sm border-0">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -230,6 +308,155 @@
   <script>
     let loadedKegiatan = [];
     let activeKegiatanForSesi = null;
+    let availableCertificateTemplates = [];
+    let availableCertificateEvents = [];
+
+    const defaultCertificateLayout = {
+      page: { widthPt: 841.8898, heightPt: 595.2756 },
+      elements: {
+        nomor: { xPct: 50, yPct: 31, align: 'center', prefix: 'Nomor: ', font: 'interRegular', sizePt: 11 },
+        nama_peserta: { xPct: 50, yPct: 42, align: 'center', font: 'poppinsRegular', sizePt: 30, minSize: 18, maxWidthPct: 76 },
+        deskripsi: { xPct: 50, yPct: 57, align: 'center', font: 'interRegular', sizePt: 11, lineHeight: 16, maxWidthPct: 72 },
+        tanggal_terbit: { xPct: 73, yPct: 78, align: 'center', font: 'interRegular', sizePt: 10.5 },
+        jabatan_ttd: { xPct: 73, yPct: 81, align: 'center', font: 'interRegular', sizePt: 10.5 },
+        qr_code: { xPct: 6, yPct: 76, sizePt: 78, quietZone: true, caption: 'Pindai untuk verifikasi', captionFont: 'interRegular', captionSizePt: 5.5 }
+      }
+    };
+
+    function adminHeaders(extra = {}) {
+      const token = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken') ||
+        localStorage.getItem('bpmp_admin_token') || '';
+      return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
+    }
+
+    function showTemplateManagerMessage(message, type = 'success') {
+      const box = document.getElementById('templateManagerMessage');
+      box.className = `alert alert-${type} mb-3`;
+      box.textContent = message;
+    }
+
+    async function loadTemplateManager() {
+      const rows = document.getElementById('certificateTemplateRows');
+      try {
+        const [templateResponse, eventResponse] = await Promise.all([
+          fetch('/api/templates', { headers: adminHeaders() }),
+          fetch('/api/events', { headers: adminHeaders() })
+        ]);
+        const [templateData, eventData] = await Promise.all([templateResponse.json(), eventResponse.json()]);
+        if (!templateResponse.ok || !templateData.success) throw new Error(templateData.message || 'Gagal memuat template.');
+        if (!eventResponse.ok || !eventData.success) throw new Error(eventData.message || 'Gagal memuat event.');
+        availableCertificateTemplates = templateData.templates || [];
+        availableCertificateEvents = eventData.events || [];
+
+        rows.innerHTML = availableCertificateTemplates.map(template => `
+          <tr>
+            <td><strong>${escapeHtml(template.nama)}</strong><div class="text-secondary small font-monospace">${escapeHtml(template.id)}</div></td>
+            <td class="small">${escapeHtml(template.file_path)}</td>
+            <td>${template.is_default ? '<span class="badge bg-primary-lt">Default</span>' : '<span class="badge bg-secondary-lt">Aktif</span>'}</td>
+            <td class="text-end">
+              <div class="btn-list justify-content-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="editCertificateTemplate('${escapeHtml(template.id)}')">Edit</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="previewCertificateTemplate('${escapeHtml(template.id)}')">Preview PDF Dummy</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="text-center text-secondary py-3">Belum ada template sertifikat.</td></tr>';
+
+        const eventSelect = document.getElementById('templateEventSelect');
+        const selectedEvent = eventSelect.value;
+        eventSelect.innerHTML = availableCertificateEvents.map(item =>
+          `<option value="${escapeHtml(item.id)}">${escapeHtml(item.title || item.id)}</option>`
+        ).join('') || '<option value="">Belum ada event</option>';
+        if (availableCertificateEvents.some(item => item.id === selectedEvent)) eventSelect.value = selectedEvent;
+
+        const templateSelect = document.getElementById('templateEventChoice');
+        const selectedTemplate = templateSelect.value;
+        templateSelect.innerHTML = '<option value="">Gunakan template default</option>' + availableCertificateTemplates.map(template =>
+          `<option value="${escapeHtml(template.id)}">${escapeHtml(template.nama)}${template.is_default ? ' (default)' : ''}</option>`
+        ).join('');
+        if (availableCertificateTemplates.some(item => item.id === selectedTemplate)) templateSelect.value = selectedTemplate;
+        syncEventTemplateChoice();
+      } catch (error) {
+        rows.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-3">${escapeHtml(error.message)}</td></tr>`;
+        showTemplateManagerMessage(error.message, 'danger');
+      }
+    }
+
+    function syncEventTemplateChoice() {
+      const event = availableCertificateEvents.find(item => item.id === document.getElementById('templateEventSelect').value);
+      if (event) document.getElementById('templateEventChoice').value = event.selectedTemplateId || '';
+    }
+
+    async function saveEventTemplateChoice() {
+      const eventId = document.getElementById('templateEventSelect').value;
+      if (!eventId) return showTemplateManagerMessage('Pilih event terlebih dahulu.', 'warning');
+      try {
+        const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/template`, {
+          method: 'PUT',
+          headers: adminHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ template_id: document.getElementById('templateEventChoice').value || null })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Gagal menyimpan pilihan template.');
+        showTemplateManagerMessage('Pilihan template event berhasil disimpan.');
+        await loadTemplateManager();
+      } catch (error) {
+        showTemplateManagerMessage(error.message, 'danger');
+      }
+    }
+
+    function resetTemplateForm() {
+      document.getElementById('certificateTemplateForm').reset();
+      document.getElementById('certificateTemplateId').value = '';
+      document.getElementById('certificateTemplateLayout').value = JSON.stringify(defaultCertificateLayout, null, 2);
+      document.getElementById('certificateTemplateSaveButton').innerHTML = '<i class="ti ti-device-floppy me-1"></i> Simpan Template';
+    }
+
+    function editCertificateTemplate(templateId) {
+      const template = availableCertificateTemplates.find(item => item.id === templateId);
+      if (!template) return;
+      document.getElementById('certificateTemplateId').value = template.id;
+      document.getElementById('certificateTemplateName').value = template.nama;
+      document.getElementById('certificateTemplateDefault').checked = template.is_default;
+      document.getElementById('certificateTemplateLayout').value = JSON.stringify(template.layout_config, null, 2);
+      document.getElementById('certificateTemplateSaveButton').innerHTML = '<i class="ti ti-device-floppy me-1"></i> Simpan Perubahan';
+      document.getElementById('certificateTemplateName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function previewCertificateTemplate(templateId) {
+      window.open(`/api/templates/${encodeURIComponent(templateId)}/preview`, '_blank', 'noopener');
+    }
+
+    async function saveCertificateTemplate(event) {
+      event.preventDefault();
+      const id = document.getElementById('certificateTemplateId').value;
+      const file = document.getElementById('certificateTemplateFile').files[0];
+      if (!id && !file) return showTemplateManagerMessage('Pilih file base PDF untuk template baru.', 'warning');
+      const formData = new FormData();
+      formData.append('nama', document.getElementById('certificateTemplateName').value.trim());
+      formData.append('layout_config', document.getElementById('certificateTemplateLayout').value);
+      formData.append('is_default', document.getElementById('certificateTemplateDefault').checked ? 'true' : 'false');
+      if (file) formData.append('templateFile', file);
+
+      const button = document.getElementById('certificateTemplateSaveButton');
+      button.disabled = true;
+      try {
+        const response = await fetch(id ? `/api/templates/${encodeURIComponent(id)}` : '/api/templates', {
+          method: id ? 'PUT' : 'POST',
+          headers: adminHeaders(),
+          body: formData
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Gagal menyimpan template.');
+        showTemplateManagerMessage('Template sertifikat berhasil disimpan.');
+        resetTemplateForm();
+        await loadTemplateManager();
+      } catch (error) {
+        showTemplateManagerMessage(error.message, 'danger');
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     function showToast(msg, type = 'info', nextStep = '') {
       if (window.BPMPComponents && typeof window.BPMPComponents.showToast === 'function') {
@@ -493,7 +720,10 @@
         user: adminUser
       });
 
+      resetTemplateForm();
+      document.getElementById('templateEventSelect').addEventListener('change', syncEventTemplateChoice);
       loadKegiatanList();
+      loadTemplateManager();
     });
   </script>
 </body>

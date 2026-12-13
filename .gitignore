@@ -12,5 +12,9 @@ uploads/lpti/*
 !uploads/lpti/.gitkeep
 uploads/templates/*
 !uploads/templates/.gitkeep
+!uploads/templates/template-senin-berseri-2026.pdf
+assets/fonts/*
+!assets/fonts/*.ttf
+!assets/fonts/*.txt
 .DS_Store
 Thumbs.db

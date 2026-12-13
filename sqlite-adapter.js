@@ -153,6 +153,7 @@ function ensureSchemaAndSeed(db) {
 
   // Upgrade kolom aman jika memakai DB lama
   const alterCols = [
+    ['events', 'template_id', 'TEXT REFERENCES certificate_templates(id) ON DELETE SET NULL'],
     ['events', 'jam_mulai', 'TEXT DEFAULT NULL'],
     ['events', 'jam_selesai', 'TEXT DEFAULT NULL'],
     ['events', 'status_manual', 'TEXT DEFAULT NULL'],
@@ -193,6 +194,19 @@ function ensureSchemaAndSeed(db) {
       }
     } catch (_) {}
   }
+
+  db.exec('CREATE INDEX IF NOT EXISTS idx_events_template_id ON events (template_id)');
+  const defaultTemplateLayout = JSON.stringify(require('./certificate-generator').DEFAULT_LAYOUT_CONFIG);
+  db.prepare(`
+    INSERT OR IGNORE INTO certificate_templates (
+      id, nama, file_path, layout_config, is_default, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, 1, datetime('now'), datetime('now'))
+  `).run(
+    'template-senin-berseri-2026',
+    'Template Resmi BPMP Sultra 2026',
+    'uploads/templates/template-senin-berseri-2026.pdf',
+    defaultTemplateLayout
+  );
 
   // Tabel perangkat proyektor aula & kode pemasangan 6-digit sekali pakai
   db.exec(`
@@ -461,7 +475,8 @@ function formatEventRow(row) {
       ? row.status_manual
       : (schedWin.statusManual || null),
     completedAt: row.completed_at || null,
-    templateId: certSettings.templateId || 'preset-a',
+    templateId: row.template_id || certSettings.templateId || 'preset-a',
+    selectedTemplateId: row.template_id || null,
     certificateTemplate: certTemplate,
     certSettings,
     createdAt: row.created_at || null,
@@ -1328,14 +1343,17 @@ async function saveEvent(eventData) {
       statusManual: eventData.statusManual !== undefined ? (eventData.statusManual || null) : (existingEv?.statusManual || null)
     }
   };
+  const selectedTemplateId = eventData.template_id !== undefined
+    ? (eventData.template_id ? String(eventData.template_id).trim() : null)
+    : (existingEv?.selectedTemplateId || null);
 
   const nowIso = new Date().toISOString();
   const db = getDb();
   db.prepare(`
     INSERT INTO events (
       id, title, jp, category, schedule, location, organizer,
-      active, status, jam_mulai, jam_selesai, status_manual, cert_settings, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?, ?, ?, ?)
+      active, status, jam_mulai, jam_selesai, status_manual, template_id, cert_settings, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       title = excluded.title,
       jp = excluded.jp,
@@ -1346,6 +1364,7 @@ async function saveEvent(eventData) {
       jam_mulai = excluded.jam_mulai,
       jam_selesai = excluded.jam_selesai,
       status_manual = excluded.status_manual,
+      template_id = excluded.template_id,
       cert_settings = excluded.cert_settings,
       updated_at = excluded.updated_at
   `).run(
@@ -1359,6 +1378,7 @@ async function saveEvent(eventData) {
     mergedCert.scheduleWindow.jamMulai,
     mergedCert.scheduleWindow.jamSelesai,
     mergedCert.scheduleWindow.statusManual,
+    selectedTemplateId,
     JSON.stringify(mergedCert),
     existingEv?.createdAt || nowIso,
     nowIso
@@ -1660,13 +1680,21 @@ async function updateEventCertSettings(id, certSettings) {
 async function updateEventTemplateId(id, templateId) {
   const ev = await getEventById(id);
   if (!ev) return null;
-  const cleanTpl = String(templateId || 'preset-a').trim() || 'preset-a';
+  const cleanTpl = templateId ? String(templateId).trim() : null;
   const nextCertSettings = {
     ...(ev.certSettings || {}),
-    templateId: cleanTpl
+    templateId: cleanTpl || 'preset-a'
   };
   const db = getDb();
-  db.prepare('UPDATE events SET cert_settings = ?, updated_at = ? WHERE id = ?').run(
+  const matchingTemplate = cleanTpl
+    ? db.prepare('SELECT id FROM certificate_templates WHERE id = ? LIMIT 1').get(cleanTpl)
+    : null;
+  const legacyPreset = cleanTpl && cleanTpl.startsWith('preset-') && !matchingTemplate;
+  if (cleanTpl && !matchingTemplate && !legacyPreset) {
+    throw new Error('Template sertifikat tidak ditemukan.');
+  }
+  db.prepare('UPDATE events SET template_id = ?, cert_settings = ?, updated_at = ? WHERE id = ?').run(
+    matchingTemplate ? cleanTpl : null,
     JSON.stringify(nextCertSettings),
     new Date().toISOString(),
     String(ev.id)

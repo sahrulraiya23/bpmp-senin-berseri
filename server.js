@@ -6,7 +6,12 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
-const { generateCertificatePdf } = require('./certificate-generator');
+const {
+  DEFAULT_LAYOUT_CONFIG,
+  generateCertificatePdf,
+  invalidateTemplateCache
+} = require('./certificate-generator');
+const { PDFDocument } = require('pdf-lib');
 const certificateService = require('./services/certificate');
 const { 
   signCertificate, 
@@ -458,6 +463,25 @@ const uploadTemplate = multer({
     } else {
       cb(new Error('Format file tidak didukung! Harap unggah Foto (.JPG, .PNG) atau Dokumen PDF (.PDF).'));
     }
+  }
+});
+
+const dataDrivenTemplateUpload = multer({
+  storage: multer.diskStorage({
+    destination(req, file, cb) {
+      if (!fs.existsSync(TEMPLATE_DIR)) fs.mkdirSync(TEMPLATE_DIR, { recursive: true });
+      cb(null, TEMPLATE_DIR);
+    },
+    filename(req, file, cb) {
+      cb(null, `tpl-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.pdf`);
+    }
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter(req, file, cb) {
+    const isPdfExtension = path.extname(file.originalname).toLowerCase() === '.pdf';
+    const isPdfMime = ['application/pdf', 'application/x-pdf'].includes(String(file.mimetype || '').toLowerCase());
+    if (isPdfExtension && isPdfMime) return cb(null, true);
+    return cb(new Error('File template harus berformat PDF (.pdf) dengan MIME application/pdf.'));
   }
 });
 
@@ -2268,58 +2292,37 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
     const event = (targetEventId ? await db.getEventById(targetEventId) : await db.getActiveEvent()) || {};
     const certConfig = event.certSettings || {};
 
-    const templatePath = resolveTemplatePath(event.certificateTemplate?.filePath);
-
-    // Nilai koordinat dapat dioverride langsung dari parameter query untuk Instant Live Testing
-    const parseParam = (param, fallback) => {
-      if (param === undefined || param === null || param === '') return fallback;
-      const n = parseFloat(String(param).replace(',', '.'));
-      if (isNaN(n)) return fallback;
-      return n > 1 ? n / 100 : n;
-    };
-
     const finalPrefix = (req.query.prefix || certConfig.prefix || '800.1.3/SERT-LPTI/2026').trim();
-    const finalNomorY = parseParam(req.query.nomorY, certConfig.nomorYRatio || 0.72);
-    const finalNamaY = parseParam(req.query.namaY, certConfig.namaYRatio || 0.50);
-    const finalNamaSize = parseInt(req.query.namaSize || certConfig.namaFontSize || 26, 10);
-    const finalNomorSize = parseInt(req.query.nomorSize || certConfig.nomorFontSize || 11, 10);
-    const finalShowUnderline = req.query.showUnderline !== undefined ? (req.query.showUnderline === 'true' || req.query.showUnderline === '1') : (certConfig.showUnderline !== false);
-
     const sampleCertNumber = `${finalPrefix}/001`;
     const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
     const host = req.headers['x-forwarded-host'] || req.get('host') || `localhost:${PORT}`;
-    
+    const issuedAt = new Date().toISOString();
     const sampleCrypto = signCertificate({
       certNumber: sampleCertNumber,
       employeeNip: '197606122002121004',
       employeeName: 'Junaiddin Pagala, ST, M.T.',
       eventTitle: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
       eventJp: event.jp || 2,
-      issuedAt: new Date().toISOString()
+      issuedAt
     });
     const sampleVerifyUrl = `${protocol}://${host}/sertifikat/${sampleCrypto.certId}`;
 
     const pdfBuffer = await generateCertificatePdf({
-      templatePath: templatePath,
+      eventId: event.id,
+      templateId: event.selectedTemplateId || null,
       certNumber: sampleCertNumber,
       certId: sampleCrypto.certId,
       employeeName: 'Junaiddin Pagala, ST, M.T.',
       employeeNip: '197606122002121004',
-      employeeJabatan: 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
-      employeeInstansi: 'BPMP Provinsi Sulawesi Tenggara',
       eventTitle: event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN',
-      eventJp: event.jp || 2,
-      eventSchedule: event.schedule || '18 - 20 November 2026',
-      verifier: 'Junaiddin Pagala, ST, M.T.',
-      verifierTitle: 'Kepala Balai Penjaminan Mutu Pendidikan Sultra',
-      verifierNip: '197606122002121004',
-      issuedAt: new Date().toISOString(),
+      issuedAt,
       verifyUrl: sampleVerifyUrl,
-      nomorYRatio: finalNomorY,
-      namaYRatio: finalNamaY,
-      namaFontSize: finalNamaSize,
-      nomorFontSize: finalNomorSize,
-      showUnderline: finalShowUnderline
+      data: {
+        nomor: sampleCertNumber,
+        nama: 'Junaiddin Pagala, ST, M.T.',
+        deskripsi: `${event.title || 'Pelatihan Transformasi Digital & Manajemen Kepegawaian ASN'}${event.jp ? ` (${event.jp} JP)` : ''}${event.schedule ? ` - ${event.schedule}` : ''}`,
+        jabatan_ttd: 'Kepala,'
+      }
     });
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -2328,13 +2331,6 @@ app.get('/api/event/sample-certificate.pdf', async (req, res) => {
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
     res.setHeader('Content-Length', pdfBuffer.length);
-    // Simpan berkas PDF sertifikat ke database (tabel files)
-    if (typeof db.uploadToStorage === 'function') {
-      try {
-        db.uploadToStorage('certificates', filename, Buffer.from(pdfBuffer), 'application/pdf').catch(() => {});
-      } catch (e) {}
-    }
-
     res.send(Buffer.from(pdfBuffer));
   } catch (error) {
     console.error('Error sample cert PDF:', error);
@@ -3085,31 +3081,6 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
       console.warn('Auto-index certificate notice:', saveErr.message);
     }
 
-    // Dapatkan template yang ditentukan event atau preset default
-    const templateId = event.templateId || certRecord.template_id;
-    let customTemplate = null;
-    let eventPreset = 'A';
-    if (templateId && templateId.startsWith('tpl-')) {
-      customTemplate = await db.getCertificateTemplateById(templateId);
-      if (customTemplate) {
-        eventPreset = (customTemplate.base_preset || customTemplate.config_json?.basePreset || 'A').toUpperCase();
-      }
-    } else if (templateId && templateId.startsWith('preset-')) {
-      eventPreset = templateId.replace('preset-', '').toUpperCase();
-    }
-
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-    const host = req.headers['x-forwarded-host'] || req.get('host') || `localhost:${PORT}`;
-    const baseUrl = `${protocol}://${host}`;
-
-    const templateObj = {
-      id: templateId,
-      presetKey: eventPreset,
-      qrPosition: customTemplate?.qr_position || customTemplate?.config_json?.qrPosition || (eventPreset === 'E' || eventPreset === 'B' || eventPreset === 'D' ? 'kiri' : 'kanan'),
-      file_latar: customTemplate ? resolveTemplatePath(customTemplate.file_latar) : resolveTemplatePath(event.certificateTemplate?.filePath),
-      patternIsi: customTemplate?.config_json?.patternIsi
-    };
-
     const certData = {
       nomor: certNumber,
       nama: employee.name,
@@ -3123,15 +3094,22 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
       issuedAt: employee.certificate.issuedAt || certRecord.issued_at || new Date().toISOString()
     };
 
-    const result = await certificateService.generateCertificatePdf({
-      template: templateObj,
+    const pdfBytes = await generateCertificatePdf({
+      eventId: empEvtId || event.id,
+      templateId: event.selectedTemplateId || null,
+      certId: cleanCertId,
+      baseUrl: getProductionBaseUrl(),
+      certNumber,
+      employeeName: employee.name,
+      employeeNip: employee.nip,
+      issuedAt: certData.issuedAt,
       data: {
         ...certData,
+        deskripsi: `${certData.judul}${certData.jp ? ` (${certData.jp} JP)` : ''}${certData.tanggal ? ` - ${certData.tanggal}` : ''}`,
+        jabatan_ttd: 'Kepala,',
         certId: cleanCertId,
         id: cleanCertId
-      },
-      token: cleanCertId,
-      baseUrl: baseUrl
+      }
     });
 
     const isDownload = req.query.download === 'true';
@@ -3142,16 +3120,8 @@ app.get('/api/employees/:id/certificate.pdf', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    res.setHeader('Content-Length', result.pdfBuffer.length);
-
-    // Simpan berkas PDF sertifikat ke database (tabel files) jika storage tersedia
-    if (typeof db.uploadToStorage === 'function') {
-      try {
-        db.uploadToStorage('certificates', filename, result.pdfBuffer, 'application/pdf').catch(() => {});
-      } catch (e) {}
-    }
-
-    res.send(result.pdfBuffer);
+    res.setHeader('Content-Length', pdfBytes.length);
+    res.send(Buffer.from(pdfBytes));
   } catch (error) {
     console.error('Error cert PDF:', error);
     res.status(500).send('Gagal menghasilkan e-sertifikat PDF: ' + error.message);
@@ -3344,34 +3314,28 @@ app.get('/api/certificates/:id/preview.pdf', async (req, res) => {
       return res.redirect(cert.pdf_url);
     }
 
-    // Buat pratinjau PDF on the fly jika belum ada file statis
-    let previewPreset = 'A';
-    const tplId = (cert.template_id || '').toLowerCase();
-    if (tplId.includes('e') || tplId.includes('modern')) previewPreset = 'E';
-    else if (tplId.includes('b')) previewPreset = 'B';
-    else if (tplId.includes('c')) previewPreset = 'C';
-    else if (tplId.includes('d')) previewPreset = 'D';
-
-    const certPdf = await certificateService.generateCertificatePdf({
-      template: { id: cert.template_id, presetKey: previewPreset, qrPosition: previewPreset === 'E' || previewPreset === 'B' || previewPreset === 'D' ? 'kiri' : 'kanan' },
+    const pdfBytes = await generateCertificatePdf({
+      eventId: cert.event_id,
+      templateId: null,
+      certId: cert.id,
+      baseUrl: getProductionBaseUrl(),
+      certNumber: cert.certificate_number || cert.number,
+      employeeName: cert.name,
+      employeeNip: cert.nip || '',
+      issuedAt: cert.issued_at,
       data: {
-        certId: cert.id,
-        nomor: cert.certificate_number,
+        nomor: cert.certificate_number || cert.number,
         nama: cert.name,
-        nip: cert.nip || '-',
-        judul: cert.event_title || 'Pengembangan Kompetensi ASN Senin Berseri',
-        tanggal: 'Tahun 2026',
-        jp: 2,
-        lokasi_instansi: 'Aula Utama BPMP Provinsi Sulawesi Tenggara'
-      },
-      token: cert.id,
-      baseUrl: getProductionBaseUrl()
+        deskripsi: cert.event_title || 'Pengembangan Kompetensi ASN Senin Berseri',
+        jabatan_ttd: 'Kepala,',
+        certId: cert.id
+      }
     });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="Sertifikat-${cert.id}.pdf"`);
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(certPdf.pdfBuffer);
+    res.send(Buffer.from(pdfBytes));
   } catch (err) {
     res.status(500).send('Gagal memuat pratinjau sertifikat: ' + err.message);
   }
@@ -3488,6 +3452,226 @@ function requireAdminMiddleware(req, res, next) {
   req.admin = admin;
   next();
 }
+
+function requirePdfTemplateUpload(req, res, next) {
+  dataDrivenTemplateUpload.single('templateFile')(req, res, (err) => {
+    if (!err) return next();
+    const message = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+      ? 'Ukuran file template maksimal 5 MB.'
+      : err.message;
+    return res.status(400).json({ success: false, message });
+  });
+}
+
+function parseTemplateLayoutConfig(input) {
+  let config = input;
+  if (typeof config === 'string') {
+    if (config.length > 100000) throw new Error('layout_config maksimal 100 KB.');
+    try {
+      config = JSON.parse(config);
+    } catch (error) {
+      throw new Error(`layout_config bukan JSON yang valid: ${error.message}`);
+    }
+  }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('layout_config harus berupa objek JSON.');
+  }
+  if (config.elements !== undefined && (!config.elements || typeof config.elements !== 'object' || Array.isArray(config.elements))) {
+    throw new Error('layout_config.elements harus berupa objek.');
+  }
+  for (const [field, element] of Object.entries(config.elements || {})) {
+    if (!element || typeof element !== 'object' || Array.isArray(element)) {
+      throw new Error(`Elemen ${field} harus berupa objek.`);
+    }
+    for (const key of ['xPct', 'yPct', 'maxWidthPct']) {
+      if (element[key] !== undefined && (!Number.isFinite(Number(element[key])) || Number(element[key]) < 0 || Number(element[key]) > 100)) {
+        throw new Error(`${field}.${key} harus berada pada rentang 0–100.`);
+      }
+    }
+    for (const key of ['sizePt', 'minSize', 'lineHeight', 'captionSizePt']) {
+      if (element[key] !== undefined && (!Number.isFinite(Number(element[key])) || Number(element[key]) <= 0 || Number(element[key]) > 500)) {
+        throw new Error(`${field}.${key} harus berupa angka positif maksimal 500.`);
+      }
+    }
+  }
+  return config;
+}
+
+function validateUploadedTemplatePdf(filePath) {
+  const bytes = fs.readFileSync(filePath);
+  if (bytes.length < 5 || bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('Isi file bukan PDF yang valid.');
+  }
+  return PDFDocument.load(bytes).then((document) => {
+    if (document.getPageCount() !== 1) {
+      throw new Error('Base template harus memiliki tepat satu halaman.');
+    }
+  });
+}
+
+function removeUploadedTemplateFile(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return;
+  try {
+    fs.unlinkSync(filePath);
+  } catch (error) {
+    console.error('Gagal menghapus file upload template yang tidak tersimpan:', error);
+  }
+}
+
+function formatTemplateRecord(row) {
+  return {
+    ...row,
+    is_default: Boolean(row.is_default),
+    layout_config: typeof row.layout_config === 'string' ? JSON.parse(row.layout_config) : row.layout_config
+  };
+}
+
+app.get('/api/templates', requireAdminMiddleware, (req, res) => {
+  try {
+    const rows = db.getDb().prepare('SELECT * FROM certificate_templates ORDER BY is_default DESC, created_at ASC').all();
+    return res.json({ success: true, templates: rows.map(formatTemplateRecord) });
+  } catch (error) {
+    console.error('Gagal memuat template sertifikat:', error);
+    return res.status(500).json({ success: false, message: 'Gagal memuat daftar template.' });
+  }
+});
+
+app.post('/api/templates', requireAdminMiddleware, requirePdfTemplateUpload, async (req, res) => {
+  let filePath = req.file?.path;
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Pilih file base template PDF.' });
+    await validateUploadedTemplatePdf(filePath);
+    const nama = String(req.body.nama || '').trim();
+    if (!nama) {
+      removeUploadedTemplateFile(filePath);
+      return res.status(400).json({ success: false, message: 'Nama template wajib diisi.' });
+    }
+    const layout = parseTemplateLayoutConfig(req.body.layout_config || DEFAULT_LAYOUT_CONFIG);
+    const isDefault = ['true', '1', 'yes'].includes(String(req.body.is_default || '').toLowerCase());
+    const id = `tpl-${crypto.randomBytes(12).toString('hex')}`;
+    const now = new Date().toISOString();
+    const relativePath = path.posix.join('uploads', 'templates', path.basename(filePath));
+    const database = db.getDb();
+    const insertTemplate = database.transaction(() => {
+      if (isDefault) database.prepare('UPDATE certificate_templates SET is_default = 0, updated_at = ?').run(now);
+      database.prepare(`
+        INSERT INTO certificate_templates (id, nama, file_path, layout_config, is_default, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(id, nama, relativePath, JSON.stringify(layout), isDefault ? 1 : 0, now, now);
+    });
+    insertTemplate();
+    invalidateTemplateCache();
+    const row = database.prepare('SELECT * FROM certificate_templates WHERE id = ?').get(id);
+    return res.status(201).json({ success: true, template: formatTemplateRecord(row) });
+  } catch (error) {
+    removeUploadedTemplateFile(filePath);
+    if (error.message && /layout_config|Elemen|Base template|PDF|Nama template|file base|xPct|yPct|maxWidthPct|sizePt|minSize|lineHeight|captionSizePt|JSON/i.test(error.message)) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    console.error('Gagal menambahkan template sertifikat:', error);
+    return res.status(500).json({ success: false, message: 'Gagal menyimpan template sertifikat.' });
+  }
+});
+
+app.put('/api/templates/:id', requireAdminMiddleware, requirePdfTemplateUpload, async (req, res) => {
+  let uploadedPath = req.file?.path;
+  try {
+    const database = db.getDb();
+    const existing = database.prepare('SELECT * FROM certificate_templates WHERE id = ? LIMIT 1').get(req.params.id);
+    if (!existing) {
+      removeUploadedTemplateFile(uploadedPath);
+      return res.status(404).json({ success: false, message: 'Template tidak ditemukan.' });
+    }
+    if (req.file) await validateUploadedTemplatePdf(uploadedPath);
+    const nama = req.body.nama === undefined ? existing.nama : String(req.body.nama).trim();
+    if (!nama) {
+      removeUploadedTemplateFile(uploadedPath);
+      return res.status(400).json({ success: false, message: 'Nama template wajib diisi.' });
+    }
+    const layout = req.body.layout_config === undefined
+      ? JSON.parse(existing.layout_config)
+      : parseTemplateLayoutConfig(req.body.layout_config);
+    const isDefault = req.body.is_default === undefined
+      ? Boolean(existing.is_default)
+      : ['true', '1', 'yes'].includes(String(req.body.is_default).toLowerCase());
+    const now = new Date().toISOString();
+    const relativePath = req.file
+      ? path.posix.join('uploads', 'templates', path.basename(uploadedPath))
+      : existing.file_path;
+    const updateTemplate = database.transaction(() => {
+      if (isDefault) database.prepare('UPDATE certificate_templates SET is_default = 0, updated_at = ?').run(now);
+      else if (existing.is_default) {
+        const otherDefault = database.prepare(
+          'SELECT id FROM certificate_templates WHERE is_default = 1 AND id != ? LIMIT 1'
+        ).get(existing.id);
+        if (!otherDefault) throw new Error('Harus ada minimal satu template default.');
+      }
+      database.prepare(`
+        UPDATE certificate_templates
+        SET nama = ?, file_path = ?, layout_config = ?, is_default = ?, updated_at = ?
+        WHERE id = ?
+      `).run(nama, relativePath, JSON.stringify(layout), isDefault ? 1 : 0, now, existing.id);
+    });
+    updateTemplate();
+    invalidateTemplateCache();
+    const row = database.prepare('SELECT * FROM certificate_templates WHERE id = ?').get(existing.id);
+    return res.json({ success: true, template: formatTemplateRecord(row) });
+  } catch (error) {
+    removeUploadedTemplateFile(uploadedPath);
+    if (error.message && /layout_config|Elemen|Base template|PDF|Nama template|default|xPct|yPct|maxWidthPct|sizePt|minSize|lineHeight|captionSizePt|JSON/i.test(error.message)) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    console.error('Gagal memperbarui template sertifikat:', error);
+    return res.status(500).json({ success: false, message: 'Gagal memperbarui template sertifikat.' });
+  }
+});
+
+app.get('/api/templates/:id/preview', requireAdminMiddleware, async (req, res) => {
+  try {
+    const row = db.getDb().prepare('SELECT * FROM certificate_templates WHERE id = ? LIMIT 1').get(req.params.id);
+    if (!row) return res.status(404).json({ success: false, message: 'Template tidak ditemukan.' });
+    const baseUrl = getProductionBaseUrl();
+    const certId = 'PREVIEW2026';
+    const pdfBytes = await generateCertificatePdf({
+      templateRecord: row,
+      certId,
+      verifyUrl: `${baseUrl}/sertifikat/${certId}`,
+      baseUrl,
+      certNumber: '800.1.3/SERT/2026/00000001',
+      employeeName: 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.',
+      issuedAt: '2026-10-26T09:00:00+08:00',
+      data: {
+        nomor: '800.1.3/SERT/2026/00000001',
+        nama: 'Sri Wahyudi, S.Sos., M.AP., Ph.D., M.Kom., C.P.S.S.',
+        deskripsi: 'Atas partisipasinya dalam kegiatan pengembangan kompetensi dan transformasi digital aparatur sipil negara di lingkungan BPMP Provinsi Sulawesi Tenggara.\nKegiatan dilaksanakan secara kolaboratif untuk meningkatkan mutu layanan pendidikan dan profesionalisme ASN.\nPeserta telah mengikuti seluruh rangkaian pembelajaran, diskusi, praktik, dan evaluasi kegiatan.',
+        tanggal_terbit: 'Kendari, 26 Oktober 2026',
+        jabatan_ttd: 'Kepala,'
+      }
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="Preview-Template-Dummy.pdf"');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(Buffer.from(pdfBytes));
+  } catch (error) {
+    console.error('Gagal membuat preview template:', error);
+    return res.status(500).json({ success: false, message: `Gagal membuat preview: ${error.message}` });
+  }
+});
+
+app.put('/api/events/:id/template', requireAdminMiddleware, async (req, res) => {
+  try {
+    const templateId = req.body?.template_id ? String(req.body.template_id).trim() : null;
+    if (templateId && !db.getDb().prepare('SELECT id FROM certificate_templates WHERE id = ?').get(templateId)) {
+      return res.status(400).json({ success: false, message: 'Template yang dipilih tidak ditemukan.' });
+    }
+    const event = await db.updateEventTemplateId(req.params.id, templateId);
+    if (!event) return res.status(404).json({ success: false, message: 'Event tidak ditemukan.' });
+    return res.json({ success: true, event });
+  } catch (error) {
+    console.error('Gagal mengatur template event:', error);
+    return res.status(500).json({ success: false, message: 'Gagal mengatur template untuk event.' });
+  }
+});
 
 // 0. Endpoint Diagnostik Khusus Admin (Mode Penyimpanan, Env Status)
 app.get(['/api/admin/diagnostik', '/api/diagnostik'], requireAdminMiddleware, async (req, res) => {

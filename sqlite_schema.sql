@@ -8,6 +8,20 @@
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
+-- Data-driven certificate templates.
+CREATE TABLE IF NOT EXISTS certificate_templates (
+  id TEXT NOT NULL PRIMARY KEY,
+  nama TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  layout_config TEXT NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_certificate_templates_single_default
+  ON certificate_templates (is_default)
+  WHERE is_default = 1;
+
 -- 1. TABEL EVENTS (Kegiatan Pelatihan ASN & Jadwal QR)
 CREATE TABLE IF NOT EXISTS events (
   id TEXT NOT NULL PRIMARY KEY,
@@ -26,6 +40,7 @@ CREATE TABLE IF NOT EXISTS events (
   current_qr_token TEXT DEFAULT NULL,
   previous_qr_token TEXT DEFAULT NULL,
   qr_valid_until TEXT DEFAULT NULL,
+  template_id TEXT REFERENCES certificate_templates(id) ON DELETE SET NULL,
   certificate_template TEXT DEFAULT NULL,
   cert_settings TEXT DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

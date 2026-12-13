@@ -197,6 +197,15 @@ npm start
 # Buka http://localhost:3000 di browser
 ```
 
+### Template Sertifikat Data-Driven
+Template dikelola melalui **Manajemen Kegiatan → Template Sertifikat**. Base PDF harus satu halaman; koordinat elemen pada `layout_config` menggunakan persen dari kiri-atas. PDF peserta dirender di memori dan dikirim langsung saat diunduh. QR verifikasi tetap memakai ID sertifikat dan alur ECDSA yang sudah ada.
+
+Untuk migrasi SQLite manual, jalankan sekali pada database proyek sebelum menjalankan versi aplikasi yang menerapkan migrasi otomatis:
+```bash
+node -e "const Database=require('better-sqlite3');const fs=require('fs');const db=new Database(process.env.SQLITE_PATH||'data/senin_berseri.db');db.exec(fs.readFileSync('migrations/005_certificate_templates.sql','utf8'));db.close()"
+```
+Jika adaptor aplikasi sudah membuat kolom `events.template_id` saat startup, jangan jalankan perintah `ALTER TABLE` pada migrasi sekali lagi. Unggahan base PDF baru dibatasi 5 MB dan layout dapat dikalibrasi lewat **Preview PDF Dummy**.
+
 ---
 
 <p align="center">
